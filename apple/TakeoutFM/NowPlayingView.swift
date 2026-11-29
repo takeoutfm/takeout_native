@@ -51,13 +51,18 @@ struct NowPlayingView: View {
                             if drag.translation.width > 60 { player.previous() }
                         })
                     if geo.size.height > geo.size.width {
-                        // Upright (a phone): the cover above the details.
+                        // Upright (a phone, a tall window): the cover above the details. The
+                        // details keep their height (a live station's run to LIVE, progress and
+                        // "Next:") and the cover shrinks to what's left.
                         VStack(spacing: 28) {
                             cover
                             details(item, showQueueButton: true)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .layoutPriority(1)
                         }
                         .padding(.horizontal, 24)
                         .padding(.top, 56)
+                        .padding(.bottom, 24)
                     } else {
                         HStack(alignment: .center, spacing: 40) {
                             cover

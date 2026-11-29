@@ -78,7 +78,7 @@ struct LiveStationTile: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text([station.name, on?.show?.name].compactMap { $0 }.joined(separator: " · "))
                         .font(.headline).lineLimit(1)
-                    Text(on?.line ?? station.description)
+                    Text(on?.line ?? station.description_)
                         .font(.subheadline).lineLimit(2)
                 }
                 .foregroundStyle(.black.opacity(0.87))

@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.Instant
 
 class LiveRadioTest {
@@ -102,14 +103,26 @@ class LiveRadioTest {
     }
 
     @Test
-    fun moreIsFetchedFromTheLastQueuedTracksEnd() = runTest {
+    fun moreIsFetchedFromNowSoTheQueueHoldsAWindow() = runTest {
         val music = repository()
         val queue = music.stationQueue("st-41")
         seen.clear()
-        // only "So What" queued: "Blue in Green" comes after it; nothing before
+        // only "So What" queued, on now: "Blue in Green" comes after it; nothing before
         val more = music.liveMore(queue.items.take(1))
         assertEquals(listOf("Blue in Green"), more.map { it.title })
-        val start = at(t0 + 540_000).replace(":", "%3A")
+        // from now (the default), not from So What's end, or each fetch would add a window
+        assertTrue(!seen.single().contains("start="), seen.single())
+    }
+
+    @Test
+    fun behindLiveMoreIsFetchedFromTheLastTracksEnd() = runTest {
+        val music = repository()
+        // "Freddie Freeloader" queued, which ended before now: from its end, so there's no gap
+        val freddie = music.stationSchedule("st-41", window = 30.minutes)!!.let { it.queueItem(it.tracks[0]) }
+        seen.clear()
+        val more = music.liveMore(listOf(freddie))
+        assertEquals(listOf("So What", "Blue in Green"), more.map { it.title })
+        val start = at(t0).replace(":", "%3A")
         assertTrue(seen.single().startsWith("/api/radio/41/schedule?start=$start"), seen.single())
     }
 

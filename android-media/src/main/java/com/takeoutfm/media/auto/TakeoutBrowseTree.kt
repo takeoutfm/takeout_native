@@ -11,6 +11,8 @@ import com.takeoutfm.shared.music.Artist
 import com.takeoutfm.shared.music.ArtistMix
 import com.takeoutfm.shared.music.MusicHistory
 import com.takeoutfm.shared.music.MusicQueue
+import com.takeoutfm.shared.music.OnNow
+import com.takeoutfm.shared.music.Station
 import com.takeoutfm.shared.music.TakeoutMusicRepository
 import com.takeoutfm.shared.podcast.EpisodeProgress
 import com.takeoutfm.shared.podcast.TakeoutPodcastRepository
@@ -64,9 +66,12 @@ class TakeoutBrowseTree(
         }
         parentId == New -> music.newReleases().first().map(::albumItem)
         parentId == Added -> music.recentlyAdded().first().map(::albumItem)
-        parentId == Radio -> music.radio()
-            .flatMap { it.stations }
-            .map { playable("${PlayPrefix}station:${it.id}", it.name, it.description, it.imageUri) }
+        parentId == Radio -> {
+            val stations = music.radio().flatMap { it.stations }
+            val now = if (stations.any { it.live }) runCatching { music.radioNow() }.getOrNull() else null
+            radioRefreshAtMs = now?.refreshAtMs?.takeIf { it > 0 } ?: if (stations.any { it.live }) System.currentTimeMillis() + RadioRetryMs else 0
+            stations.map { stationItem(it, now?.stations?.get(it.id)) }
+        }
         parentId == Playlists -> music.playlists().map {
             playable("${PlayPrefix}playlist:${it.id}", it.name, "", "")
         }
@@ -111,7 +116,7 @@ class TakeoutBrowseTree(
         val r = music.search(query)
         return r.albums.map { playable("${PlayPrefix}album:${it.id}", it.name, it.artist, it.coverUri) } +
             r.tracks.map { playable("${PlayPrefix}track:${it.id}", it.title, it.artist, it.coverUri) } +
-            r.stations.map { playable("${PlayPrefix}station:${it.id}", it.name, it.description, it.imageUri) }
+            r.stations.map { stationItem(it, null) }
     }
 
     /** The queue a playable id stands for, or null when it isn't one of ours. */
@@ -172,9 +177,38 @@ class TakeoutBrowseTree(
     /** "Play X" from the car's voice search: the server's best match, as the Takeout apps. */
     suspend fun searchQueue(query: String): MusicQueue? {
         if (query.isBlank()) return null
+        // "Play Jazz FM": a station by name tunes in (a live one live), as the app's voice does.
+        stationNamed(query.trim())?.let { return music.stationQueue(it.id) }
         val best = if (query.contains(':')) "" else "&m=1"
         val ref = "/music/search?q=" + encode(query.trim()) + best
         return music.refQueue(ref, query.trim()).takeIf { it.items.isNotEmpty() }
+    }
+
+    /** The station called [name], else the first whose name contains it; null for none. */
+    private suspend fun stationNamed(name: String): Station? {
+        val stations = runCatching { music.radio().flatMap { it.stations } }.getOrNull() ?: return null
+        return stations.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: stations.firstOrNull { it.name.contains(name, ignoreCase = true) }
+    }
+
+    /**
+     * When the Radio folder's "what's on" goes stale (device clock, epoch ms; 0 when it has no
+     * live stations): the service tells browsers it changed then, so they ask again.
+     */
+    @Volatile
+    var radioRefreshAtMs: Long = 0
+        private set
+
+    /**
+     * A station: a live one as what's on, the track's cover (else the show's or station's) and
+     * "Artist – Title" under the station's name (and show); a stream as its own image and
+     * description.
+     */
+    private fun stationItem(station: Station, on: OnNow?): MediaItem {
+        if (on == null) return playable("${PlayPrefix}station:${station.id}", station.name, station.description, station.imageUri)
+        val cover = on.track.imageUri.ifEmpty { on.show?.imageUri.orEmpty() }.ifEmpty { station.imageUri }
+        val name = listOfNotNull(station.name, on.show?.name).joinToString(" · ")
+        return playable("${PlayPrefix}station:${station.id}", name, on.line, cover)
     }
 
     /** Records [queue] in Recently Played and gives its media items, as the app's player does. */
@@ -232,6 +266,7 @@ class TakeoutBrowseTree(
 
     companion object {
         const val Root = "root"
+        private const val RadioRetryMs = 60_000L
         const val Recent = "recent"
         const val New = "new"
         const val Added = "added"

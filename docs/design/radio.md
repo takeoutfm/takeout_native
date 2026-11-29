@@ -10,8 +10,8 @@ streamed for them.
 - `TakeoutMusicRepository`: stations by kind (`StationGroup`, `StationKind.Live`/`Stream`;
   `Station.live`), `radioNow` (what's on each live station, from one schedule request, and when
   to ask again), `stationQueue` (a live station's `liveQueue`, else the stream's playlist),
-  `liveMore` (the schedule after the last queued track's end, so a queue behind live has no
-  gap) and `replayQueue` (a Recently Played live station tunes in again).
+  `liveMore` (the schedule from now for a window, or from the last queued track's end when
+  that's over, so a queue behind live has no gap; tracks after the last queued one are added) and `replayQueue` (a Recently Played live station tunes in again).
 - `LiveRadio.kt`: `RadioSchedule` and `onNow`; `LiveSlot` on a `QueueItem` (station, show,
   start / end by the server's clock, the clock skew when fetched), which is how every player
   knows a live track; and `LiveRadio`'s rules: `check` (as a track starts: as is, seek to the
@@ -22,8 +22,13 @@ streamed for them.
 
 ## Per platform
 
+- Android Auto (`auto/TakeoutBrowseTree`): the Radio folder's live stations are what's on
+  (`radioNow`: the track's cover, station · show, "Artist – Title"); the service tells
+  browsers the folder changed when that track ends, armed only by a browser asking for it. A
+  voice request that names a station plays it through `stationQueue`, so it tunes in.
 - Android (phone, TV, watch: `:android-media`): `LiveFollower` in `TakeoutMusicService`
-  follows the schedule, so every entry point works; the slot rides in the media item's extras
+  follows the schedule, keeping the service's `liveWindow` queued (an hour on the phone and
+  watch, `LiveWindowAway`), so every entry point works; the slot rides in the media item's extras
   (`MediaItem.liveSlot`). Behind live is the session's extras (`BehindLiveKey`) and Jump to live
   a custom command, both through `MusicPlayer`. The system controls lose skip, seek and repeat
   for a live track. The phone's Radio tab (`RadioScreen`) fetches `radioNow` again when the

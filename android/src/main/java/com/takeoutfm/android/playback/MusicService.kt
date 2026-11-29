@@ -29,4 +29,7 @@ class MusicService : TakeoutMusicService() {
     override val repeatSetting get() = settings
     override val downloadService = DownloadService::class.java
     override val sessionActivity = MainActivity::class.java
+
+    /** An hour of a live station queued: it plays on if the network goes (in the car, on a run). */
+    override val liveWindow = TakeoutMusicRepository.LiveWindowAway
 }

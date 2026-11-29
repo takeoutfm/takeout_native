@@ -7,6 +7,7 @@ import com.takeoutfm.shared.music.LiveSlot
 import com.takeoutfm.shared.music.LiveStart
 import com.takeoutfm.shared.music.TakeoutMusicRepository
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -23,6 +24,8 @@ internal class LiveFollower(
     private val player: Player,
     private val music: TakeoutMusicRepository,
     private val scope: CoroutineScope,
+    /** How much of the schedule to keep queued. */
+    private val window: Duration,
     /** Told when [behindLive] changes, for the app's player ("Behind live · Jump to live"). */
     private val onBehindChanged: (Boolean) -> Unit,
 ) : Player.Listener {
@@ -90,7 +93,7 @@ internal class LiveFollower(
         fetching?.cancel()
         tuning = scope.launch {
             val queue = try {
-                music.liveQueue(slot.stationId)
+                music.liveQueue(slot.stationId, window)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -118,7 +121,7 @@ internal class LiveFollower(
         val historyId = player.currentMediaItem?.historyId
         fetching = scope.launch {
             val more = try {
-                music.liveMore(queued)
+                music.liveMore(queued, window)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

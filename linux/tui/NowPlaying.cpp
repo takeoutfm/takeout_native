@@ -137,10 +137,12 @@ Element Tofm::renderNowPlaying(int height)
             : hbox({text(" Queue") | bold, text(QStringLiteral("  %1 of %2").arg(m_player->index() + 1).arg(items.size()).toStdString()) | dim}),
     };
     const int rows = std::max(1, height - int(column.size()));
-    m_queueSelected = std::clamp(m_queueSelected, 0, std::max(0, int(items.size()) - 1));
+    // A live station's schedule starts at what's on: the tracks it has played are gone.
+    const int first = m_player->liveRadio() ? std::max(0, m_player->index()) : 0;
+    m_queueSelected = std::clamp(m_queueSelected, first, std::max(first, int(items.size()) - 1));
     if (m_queueSelected < m_queueScroll) m_queueScroll = m_queueSelected;
     if (m_queueSelected >= m_queueScroll + rows) m_queueScroll = m_queueSelected - rows + 1;
-    m_queueScroll = std::clamp(m_queueScroll, 0, std::max(0, int(items.size()) - rows));
+    m_queueScroll = std::clamp(m_queueScroll, first, std::max(first, int(items.size()) - rows));
     for (int i = m_queueScroll; i < std::min(int(items.size()), m_queueScroll + rows); ++i) {
         const QVariantMap entry = items[i].toMap();
         const bool playing = i == m_player->index();

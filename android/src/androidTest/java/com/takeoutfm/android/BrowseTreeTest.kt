@@ -58,6 +58,8 @@ class BrowseTreeTest {
         val radio = children("radio")
         assertTrue("stations", radio.isNotEmpty())
         assertTrue(radio.all { it.mediaMetadata.isPlayable == true && it.mediaId.startsWith("play:station:") })
+        // Live stations show what's on: "Artist – Title" under the station, with the track's cover.
+        assertTrue("what's on", radio.any { it.mediaMetadata.subtitle?.contains(" – ") == true && it.mediaMetadata.artworkUri != null })
         assertTrue("new releases", children("new").isNotEmpty())
     }
 

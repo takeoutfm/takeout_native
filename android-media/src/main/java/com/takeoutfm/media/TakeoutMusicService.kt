@@ -83,6 +83,12 @@ abstract class TakeoutMusicService : MediaLibraryService() {
     /** Where a live station's schedule comes from, to follow it ([LiveFollower]); null not to. */
     protected open val radio: TakeoutMusicRepository? get() = music
 
+    /**
+     * How much of a live station to keep queued; longer where the network may go (the watch,
+     * the phone with Android Auto).
+     */
+    protected open val liveWindow: kotlin.time.Duration = TakeoutMusicRepository.LiveWindow
+
     /** Where Repeat All is kept between queues and restarts; null to start each player with repeat off. */
     protected open val repeatSetting: RepeatSetting? = null
 
@@ -137,7 +143,7 @@ abstract class TakeoutMusicService : MediaLibraryService() {
         progress?.let { podcastProgress = PodcastProgress(player, it).also { p -> p.attach() } }
         repeatSetting?.let { savedRepeat = SavedRepeat(player, it).also { r -> r.attach() } }
         radio?.let { repository ->
-            liveFollower = LiveFollower(player, repository, scope) { behind ->
+            liveFollower = LiveFollower(player, repository, scope, liveWindow) { behind ->
                 session?.sessionExtras = Bundle().apply { putBoolean(BehindLiveKey, behind) }
             }.also { it.attach() }
         }
@@ -455,12 +461,29 @@ abstract class TakeoutMusicService : MediaLibraryService() {
             val tree = browseTree ?: return@future LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED)
             try {
                 val all = tree.children(parentId)
+                if (parentId == TakeoutBrowseTree.Radio) refreshRadioLater(session, tree.radioRefreshAtMs, all.size)
                 val from = (page * pageSize).coerceAtMost(all.size)
                 LibraryResult.ofItemList(ImmutableList.copyOf(all.subList(from, (from + pageSize).coerceAtMost(all.size))), params)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 LibraryResult.ofError(SessionError.ERROR_IO)
+            }
+        }
+
+        private var radioRefresh: kotlinx.coroutines.Job? = null
+
+        /**
+         * Tells browsers the Radio folder changed when what's on it ends ([atMs]), so a car
+         * showing it asks again (and that asking arms the next one): nothing runs once no one
+         * is browsing it.
+         */
+        private fun refreshRadioLater(session: MediaLibrarySession, atMs: Long, count: Int) {
+            radioRefresh?.cancel()
+            if (atMs <= 0) return
+            radioRefresh = scope.launch {
+                kotlinx.coroutines.delay((atMs - System.currentTimeMillis()).coerceAtLeast(1_000L) + 500)
+                session.notifyChildrenChanged(TakeoutBrowseTree.Radio, count, null)
             }
         }
 

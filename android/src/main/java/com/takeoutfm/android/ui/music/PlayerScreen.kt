@@ -335,7 +335,9 @@ fun LiveBadge(playing: Boolean, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueSheet(playing: NowPlaying, onPlay: (Int) -> Unit, onDismiss: () -> Unit) {
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (playing.index - 2).coerceAtLeast(0))
+    // A live station's schedule starts at what's on: the tracks it has played are gone.
+    val first = if (playing.liveRadio) playing.index.coerceAtLeast(0) else 0
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (playing.index - first - 2).coerceAtLeast(0))
     ModalBottomSheet(onDismissRequest = onDismiss) {
         // A live station's queue is its schedule: what's on and next, not to be picked from.
         val station = playing.current?.live?.stationName
@@ -345,7 +347,8 @@ private fun QueueSheet(playing: NowPlaying, onPlay: (Int) -> Unit, onDismiss: ()
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
         )
         LazyColumn(state = listState) {
-            itemsIndexed(playing.items) { index, item ->
+            itemsIndexed(playing.items.drop(first)) { i, item ->
+                val index = i + first
                 val current = index == playing.index
                 ListItem(
                     leadingContent = { Art(item.imageUri, item.album, Modifier.size(44.dp), RoundedCornerShape(6.dp)) },

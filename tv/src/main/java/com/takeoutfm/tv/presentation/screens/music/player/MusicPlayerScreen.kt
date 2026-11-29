@@ -413,8 +413,10 @@ private fun QueuePanel(
     /** False while it slides out: focus is then let go, back to the Queue button. */
     isOpen: Boolean,
 ) {
+    // A live station's schedule starts at what's on: the tracks it has played are gone.
+    val first = if (state.liveRadio) state.index.coerceAtLeast(0) else 0
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (state.index - 2).coerceAtLeast(0)
+        initialFirstVisibleItemIndex = (state.index - first - 2).coerceAtLeast(0)
     )
     val showCovers = remember(state.items) {
         state.items.map { it.album }.distinct().size > 1
@@ -451,7 +453,8 @@ private fun QueuePanel(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             modifier = Modifier.focusGroup(),
         ) {
-            itemsIndexed(state.items, key = { index, _ -> "q-$index" }) { index, track ->
+            itemsIndexed(state.items.drop(first), key = { i, _ -> "q-${i + first}" }) { i, track ->
+                val index = i + first
                 val isCurrent = index == state.index
                 Surface(
                     onClick = { onPlay(index) },

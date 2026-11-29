@@ -260,11 +260,14 @@ class TakeoutMusicRepository(
 
     /**
      * The live station's tracks after [queued]'s last one, to add to the queue (empty when it
-     * has none): the schedule from that track's end, so a queue behind live has no gap.
+     * has none): the schedule from now for [window], so the queue holds about that much ahead;
+     * or from that track's end when it's already over (behind live), so the queue has no gap.
      */
-    suspend fun liveMore(queued: List<QueueItem>): List<QueueItem> {
+    suspend fun liveMore(queued: List<QueueItem>, window: Duration = LiveWindow): List<QueueItem> {
         val last = queued.lastOrNull { it.live != null }?.live ?: return emptyList()
-        val schedule = stationSchedule(last.stationId, Instant.fromEpochMilliseconds(last.endMs))
+        val now = Clock.System.now().toEpochMilliseconds() + last.skewMs
+        val start = if (last.endMs <= now) Instant.fromEpochMilliseconds(last.endMs) else null
+        val schedule = stationSchedule(last.stationId, start, window)
             ?: return emptyList()
         return LiveRadio.after(queued, schedule.tracks.map(schedule::queueItem))
     }
@@ -537,6 +540,12 @@ class TakeoutMusicRepository(
 
         /** How much of a live station is queued at a time (RADIO.md: about 6–8 tracks). */
         val LiveWindow: Duration = 30.minutes
+
+        /**
+         * For devices that may lose the network (a watch, a phone in the car with Android
+         * Auto), so the station plays on between fetches.
+         */
+        val LiveWindowAway: Duration = 60.minutes
         private const val FeaturedCount = 8
 
         fun numericId(id: String, prefix: String): Int =

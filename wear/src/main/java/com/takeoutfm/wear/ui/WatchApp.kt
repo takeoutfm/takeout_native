@@ -92,6 +92,7 @@ import com.takeoutfm.shared.api.DeviceCode
 import com.takeoutfm.shared.listen.parseStreamTitle
 import com.takeoutfm.shared.music.ArtistMix
 import com.takeoutfm.shared.music.RadioNow
+import com.takeoutfm.shared.music.TakeoutMusicRepository
 import com.takeoutfm.wear.BuildConfig
 import com.takeoutfm.wear.R
 import kotlin.coroutines.cancellation.CancellationException
@@ -318,7 +319,7 @@ private fun Pages(vm: WatchViewModel) {
                     val on = onNow?.stations?.get(s.id)
                     Entry(
                         s.name,
-                        onClick = { play { vm.music.stationQueue(s.id) } },
+                        onClick = { play { vm.music.stationQueue(s.id, window = TakeoutMusicRepository.LiveWindowAway) } },
                         secondary = on?.line,
                         imageUri = on?.track?.imageUri?.ifEmpty { null } ?: s.imageUri,
                     )
@@ -472,13 +473,25 @@ private fun Player(vm: WatchViewModel) {
                         label = { Text(stringResource(R.string.jump_to_live), maxLines = 1) },
                     )
                 } else if (playing.isLive || playing.liveRadio) {
-                    Text(
-                        stringResource(R.string.live),
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        modifier = Modifier.background(Color(0xFFD32F2F), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(R.string.live),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            modifier = Modifier.background(Color(0xFFD32F2F), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                        // A live station's track: the time it has left (the ring is how far in).
+                        if (playing.liveRadio && playing.durationMs > 0) {
+                            val positionMs by vm.positionMs.collectAsStateWithLifecycle()
+                            Text(
+                                "−" + timeLeft(playing.durationMs - positionMs),
+                                style = MaterialTheme.typography.caption2,
+                                color = MaterialTheme.colors.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
                 }
                 // One line, scrolling sideways when it's too long, so the controls stay put.
                 Text(
@@ -496,6 +509,17 @@ private fun Player(vm: WatchViewModel) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // A live station's track: the station, with the show while one is on.
+                item.live?.let {
+                    Text(
+                        it.label,
+                        style = MaterialTheme.typography.caption2,
+                        color = MaterialTheme.colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -625,4 +649,10 @@ private fun SignOut(onConfirm: () -> Unit, onCancel: () -> Unit) {
             style = MaterialTheme.typography.body2,
         )
     }
+}
+
+/** "2:05", the time a live track has left. */
+private fun timeLeft(ms: Long): String {
+    val s = ms.coerceAtLeast(0) / 1000
+    return "%d:%02d".format(s / 60, s % 60)
 }

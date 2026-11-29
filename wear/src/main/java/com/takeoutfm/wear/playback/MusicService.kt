@@ -37,6 +37,9 @@ class MusicService : TakeoutMusicService() {
     @Inject lateinit var streamingNetwork: StreamingNetwork
     override val sessionActivity = MainActivity::class.java
 
+    /** An hour of a live station queued: it plays on if the network goes (in the car, on a run). */
+    override val liveWindow = TakeoutMusicRepository.LiveWindowAway
+
     /**
      * On a watch, music should play to headphones, not the speaker: until one's connected the
      * player holds playback ([onPlayerCreated] opens the system's output picker). Debug builds

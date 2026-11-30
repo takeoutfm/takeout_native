@@ -531,18 +531,27 @@ abstract class TakeoutMusicService : MediaLibraryService() {
             val tree = browseTree
             val single = mediaItems.singleOrNull()
             // A browsed item, or "play …" by voice: the queue it stands for.
-            val queue = if (tree != null && single != null) {
-                runCatching {
+            val failure = runCatching {
+                if (tree != null && single != null) {
                     tree.queue(single.mediaId)
                         ?: single.requestMetadata.searchQuery?.let { q -> tree.searchQueue(q) }
-                }.getOrNull()
-            } else {
-                null
+                } else {
+                    null
+                }
             }
+            val queue = failure.getOrNull()
             if (queue != null && tree != null) {
                 MediaSession.MediaItemsWithStartPosition(tree.startPlaying(queue), queue.startIndex, queue.startPositionMs)
             } else {
-                MediaSession.MediaItemsWithStartPosition(withUris(mediaItems), startIndex, startPositionMs)
+                val items = withUris(mediaItems)
+                // Nothing to play (a voice request for nothing found, the server unreachable): fail
+                // the request rather than hand the player items it can't play, which crashes it.
+                if (items.isEmpty() || items.any { it.localConfiguration == null }) {
+                    val asked = single?.let { "id=${it.mediaId} query=${it.requestMetadata.searchQuery}" } ?: "${mediaItems.size} items"
+                    android.util.Log.w(LogTag, "Nothing to play for $asked", failure.exceptionOrNull())
+                    throw IllegalArgumentException("Nothing to play for $asked")
+                }
+                MediaSession.MediaItemsWithStartPosition(items, startIndex, startPositionMs)
             }
         }
 
@@ -559,6 +568,7 @@ abstract class TakeoutMusicService : MediaLibraryService() {
     }
 }
 
+private const val LogTag = "TakeoutMusicService"
 private const val SeekBackMs = 10_000L
 private const val SeekForwardMs = 30_000L
 private const val SeekBackAction = "takeout.SEEK_BACK"

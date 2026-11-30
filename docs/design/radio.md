@@ -29,7 +29,9 @@ streamed for them.
 - Android Auto (`auto/TakeoutBrowseTree`): the Radio folder's live stations are what's on
   (`radioNow`: the track's cover, station · show, "Artist – Title"); the service tells
   browsers the folder changed when that track ends, armed only by a browser asking for it. A
-  voice request that names a station plays it through `stationQueue`, so it tunes in.
+  voice request that names a station plays it through `stationQueue`, so it tunes in, and its
+  search lists the stations named first. A request that resolves to nothing is refused (logged),
+  never handed to the player without a URI.
 - Android (phone, TV, watch: `:android-media`): `LiveFollower` in `TakeoutMusicService`
   follows the schedule, keeping the service's `liveWindow` queued (an hour on the phone and
   watch, `LiveWindowAway`), so every entry point works; the slot rides in the media item's extras

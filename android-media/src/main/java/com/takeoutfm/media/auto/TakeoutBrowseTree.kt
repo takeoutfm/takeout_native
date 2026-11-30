@@ -111,12 +111,19 @@ class TakeoutBrowseTree(
         else -> emptyList()
     }
 
-    /** Albums, tracks and stations matching [query] (the server's search syntax works). */
+    /**
+     * Albums, tracks and stations matching [query] (the server's search syntax works). Stations
+     * named by it come first, live ones with what's on: the server's search doesn't find live
+     * stations, and "play Deep FM" by voice plays the first result.
+     */
     suspend fun search(query: String): List<MediaItem> {
+        val named = stationsNamed(query.trim())
+        val now = if (named.any { it.live }) runCatching { music.radioNow() }.getOrNull() else null
         val r = music.search(query)
-        return r.albums.map { playable("${PlayPrefix}album:${it.id}", it.name, it.artist, it.coverUri) } +
+        return named.map { stationItem(it, now?.stations?.get(it.id)) } +
+            r.albums.map { playable("${PlayPrefix}album:${it.id}", it.name, it.artist, it.coverUri) } +
             r.tracks.map { playable("${PlayPrefix}track:${it.id}", it.title, it.artist, it.coverUri) } +
-            r.stations.map { stationItem(it, null) }
+            r.stations.filter { s -> named.none { it.id == s.id } }.map { stationItem(it, null) }
     }
 
     /** The queue a playable id stands for, or null when it isn't one of ours. */
@@ -185,10 +192,14 @@ class TakeoutBrowseTree(
     }
 
     /** The station called [name], else the first whose name contains it; null for none. */
-    private suspend fun stationNamed(name: String): Station? {
-        val stations = runCatching { music.radio().flatMap { it.stations } }.getOrNull() ?: return null
-        return stations.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?: stations.firstOrNull { it.name.contains(name, ignoreCase = true) }
+    private suspend fun stationNamed(name: String): Station? = stationsNamed(name).firstOrNull()
+
+    /** The stations called [name], then those whose names contain it (none for a blank name). */
+    private suspend fun stationsNamed(name: String): List<Station> {
+        if (name.isBlank()) return emptyList()
+        val stations = runCatching { music.radio().flatMap { it.stations } }.getOrNull() ?: return emptyList()
+        return stations.filter { it.name.equals(name, ignoreCase = true) } +
+            stations.filter { !it.name.equals(name, ignoreCase = true) && it.name.contains(name, ignoreCase = true) }
     }
 
     /**

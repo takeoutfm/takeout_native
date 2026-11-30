@@ -100,4 +100,66 @@ class BrowseTreeTest {
         }
         assertTrue("queue of $count", count > 1)
     }
+
+    @Test
+    fun searchFindsAStationByName() {
+        onMain { browser.search("deep fm", null) }.get(10, TimeUnit.SECONDS)
+        val results = onMain { browser.getSearchResult("deep fm", 0, 50, null) }.get(30, TimeUnit.SECONDS).value.orEmpty()
+        assertTrue("results: ${results.map { it.mediaId to it.mediaMetadata.title }}", results.any { it.mediaId.startsWith("play:station:") })
+    }
+
+    @Test
+    fun playingByVoiceTunesInToAStation() {
+        // As a car's "play Deep FM on TakeoutFM": an item with only the search query.
+        val voice = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("deep fm").build())
+            .build()
+        onMain {
+            browser.setMediaItem(voice)
+            browser.prepare()
+            browser.play()
+        }
+        var title: CharSequence? = null
+        repeat(40) {
+            Thread.sleep(250)
+            title = onMain { browser.currentMediaItem?.mediaMetadata?.title }
+            if (title != null) return@repeat
+        }
+        val error = onMain { browser.playerError }
+        assertTrue("playing: $title, error: $error", title != null && error == null)
+    }
+
+    @Test
+    fun playFromSearchTunesInToAStation() {
+        // As Android Auto's voice does it: the platform's browser and transport controls.
+        val context = main.targetContext
+        val connected = java.util.concurrent.CountDownLatch(1)
+        lateinit var platform: android.media.browse.MediaBrowser
+        onMain {
+            platform = android.media.browse.MediaBrowser(
+                context,
+                ComponentName(context, MusicService::class.java),
+                object : android.media.browse.MediaBrowser.ConnectionCallback() {
+                    override fun onConnected() = connected.countDown()
+                },
+                null,
+            )
+            platform.connect()
+        }
+        assertTrue("connected", connected.await(10, TimeUnit.SECONDS))
+        val controller = onMain { android.media.session.MediaController(context, platform.sessionToken) }
+        onMain { controller.transportControls.playFromSearch("deep fm", android.os.Bundle()) }
+        var title: CharSequence? = null
+        repeat(40) {
+            Thread.sleep(250)
+            title = onMain { controller.metadata?.description?.title }
+            if (title != null && controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) return@repeat
+        }
+        val state = onMain { controller.playbackState }
+        onMain {
+            controller.transportControls.pause()
+            platform.disconnect()
+        }
+        assertTrue("playing: $title, state: $state", state?.state == android.media.session.PlaybackState.STATE_PLAYING && state.errorMessage == null)
+    }
 }

@@ -94,17 +94,17 @@ AppPage {
         function onWoke() { page.redraw() }
     }
 
-    function time(serverMs) { return Qt.formatTime(new Date(serverMs - skew), Locale.ShortFormat) }
+    function time(serverMs) { return new Date(serverMs - skew).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) }
     function hour(ms) {
         const d = new Date(ms)
         const today = d.toDateString() === new Date().toDateString()
-        return (today ? "" : Qt.locale().dayName(d.getDay(), Locale.ShortFormat) + " ") + Qt.formatTime(d, Locale.ShortFormat)
+        return (today ? "" : Qt.locale().dayName(d.getDay(), Locale.ShortFormat) + " ") + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
     }
     function airing(show) {
         const start = new Date(show.startMs - skew)
         const today = start.toDateString() === new Date().toDateString()
         return (today ? "" : Qt.locale().dayName(start.getDay(), Locale.ShortFormat) + " ")
-            + Qt.formatTime(start, Locale.ShortFormat) + " – " + time(show.endMs)
+            + start.toLocaleTimeString(Qt.locale(), Locale.ShortFormat) + " – " + time(show.endMs)
     }
 
     ColumnLayout {

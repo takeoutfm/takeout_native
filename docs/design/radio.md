@@ -46,7 +46,7 @@ streamed for them.
   (`RecentPage.qml`) from `Core.streamHistory`.
 - Station pages: the phone's `StationScreen` (`StationRoute`; long press on a live tile, or
   the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
-  the card), Linux's `StationPage.qml` (a tile's Schedule button or right-click; Now Playing's
+  the card), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
   station line) and tofm's `stationPage` (→ on a live station; "… Later" loads more). Each moves
   "on now" along when a track ends, only while shown (tofm when reopened).
 - Mac/iOS: `AudioPlayer` follows a live track through `SwiftCalls`' `liveCheck`, `liveResume`

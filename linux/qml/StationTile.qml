@@ -28,20 +28,6 @@ QQC2.ItemDelegate {
         enabled: tile.station.live
         onTapped: tile.openPage()
     }
-    QQC2.ToolButton {
-        visible: tile.station.live && (tile.hovered || activeFocus)
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.margins: Kirigami.Units.smallSpacing * 2
-        icon.name: "view-calendar-list"
-        text: KI18n.i18n("Schedule")
-        display: QQC2.AbstractButton.IconOnly
-        QQC2.ToolTip.text: text
-        QQC2.ToolTip.visible: hovered
-        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-        onClicked: tile.openPage()
-    }
-
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
@@ -68,11 +54,31 @@ QQC2.ItemDelegate {
                 asynchronous: true
             }
         }
-        QQC2.Label {
+        RowLayout {
             Layout.fillWidth: true
-            text: tile.onNow?.show ? `${tile.station.name} · ${tile.onNow.show.name}` : tile.station.name
-            elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            spacing: 0
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: tile.onNow?.show ? `${tile.station.name} · ${tile.onNow.show.name}` : tile.station.name
+                elide: Text.ElideRight
+                font.weight: Font.DemiBold
+            }
+            // A live station's page: its schedule and the shows coming up.
+            QQC2.ToolButton {
+                visible: tile.station.live
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
+                Layout.preferredHeight: Layout.preferredWidth
+                padding: Kirigami.Units.smallSpacing
+                icon.name: "help-about"
+                icon.width: Kirigami.Units.iconSizes.small
+                icon.height: Kirigami.Units.iconSizes.small
+                text: KI18n.i18n("Schedule")
+                display: QQC2.AbstractButton.IconOnly
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: tile.openPage()
+            }
         }
         QQC2.Label {
             Layout.fillWidth: true

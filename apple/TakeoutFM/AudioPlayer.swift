@@ -43,6 +43,8 @@ final class AudioPlayer: ObservableObject {
     /// Why an item couldn't play, as it happens (PLAY-12); the app shows it.
     let failures = PassthroughSubject<String, Never>()
     @Published private(set) var isPlaying = false
+    /// Paused (or stopped), as opposed to playing or waiting for the stream to fill.
+    @Published private(set) var isPaused = true
     /** Where the playing item is, and its length: watched only by the views that show them. */
     let progress = PlaybackProgress()
     var position: Double { progress.position }
@@ -120,7 +122,10 @@ final class AudioPlayer: ObservableObject {
             .map { $0 == .paused }
             .removeDuplicates()
             .receive(on: RunLoop.main)
-            .sink { [weak self] paused in self?.pausedChanged(paused) }
+            .sink { [weak self] paused in
+                self?.isPaused = paused
+                self?.pausedChanged(paused)
+            }
             .store(in: &bag)
         // AVFoundation fails quietly: say why an item couldn't be opened or stopped short, and go
         // on with the next (PLAY-12).

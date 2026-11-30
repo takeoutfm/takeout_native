@@ -2,9 +2,10 @@ import SwiftUI
 import Shared
 
 /**
- * A live station's page (RADIO-14): Listen and what's on now, the shows coming up in the next
- * day, then the schedule after what's on now under hour or show headings, three more hours each time the
- * end comes into view. Its tracks play on their own, next or last, or take a ♥, as any track.
+ * A live station's page (RADIO-14): the station (what it is, Listen), then what's on now, the
+ * shows coming up in the next day, then the schedule after what's on now under hour or show
+ * headings, three more hours each time the end comes into view. Its tracks play on their own,
+ * next or last, or take a ♥, as any track.
  * "On now" moves along as each track ends, while the page is shown.
  */
 struct StationPageView: View {
@@ -43,6 +44,9 @@ struct StationPageView: View {
             }
         }
         .navigationTitle(page?.station.name ?? "")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)  // the page's heading (the Mac's is in the page)
+        #endif
         // Runs while the page is shown: loads it, then catches up as each track ends (a minute
         // at most, so waking from sleep or a station with nothing on catches up too).
         .task { await follow() }
@@ -52,6 +56,7 @@ struct StationPageView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 4) {
                 header(page)
+                if let on = trackOn { onNow(on, page) }
                 if !comingUp.isEmpty {
                     SectionTitle("Coming Up").padding(.top, 20).padding(.bottom, 6)
                     ForEach(comingUp, id: \.startMs) { show in
@@ -78,34 +83,37 @@ struct StationPageView: View {
         }
     }
 
+    /// The station: its name, what it is, and Listen.
     private func header(_ page: StationPage) -> some View {
-        let cover = trackOn?.imageUri.isEmpty == false ? trackOn!.imageUri : page.station.imageUri
-        return HStack(alignment: .top, spacing: 20) {
-            // A new view for each cover: AsyncImage kept the last one as "on now" moved on.
-            Artwork(url: cover, symbol: "dot.radiowaves.left.and.right")
-                .id(cover)
-                .frame(width: 160, height: 160)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 4) {
-                if let on = trackOn {
-                    Text("On now").fontWeight(.semibold).foregroundStyle(.tint)
-                    Text(on.title).font(.title2.bold()).lineLimit(2)
+        VStack(alignment: .leading, spacing: 6) {
+            #if os(macOS)
+            Text(page.station.name).font(.largeTitle.bold())  // the iPhone's large title has it
+            #endif
+            if !page.station.description_.isEmpty {
+                Text(page.station.description_).font(.title3).foregroundStyle(.secondary)
+            }
+            ListenButton(stationId: stationId).padding(.top, 8)
+        }
+    }
+
+    /// What's on now, as the schedule's first entry: its cover, the track, the show and until when.
+    private func onNow(_ on: RadioTrack, _ page: StationPage) -> some View {
+        let cover = on.imageUri.isEmpty ? page.station.imageUri : on.imageUri
+        return VStack(alignment: .leading, spacing: 8) {
+            SectionTitle("On Now").padding(.top, 20)
+            HStack(alignment: .top, spacing: 16) {
+                // A new view for each cover: AsyncImage kept the last one as "on now" moved on.
+                Artwork(url: cover, symbol: "dot.radiowaves.left.and.right")
+                    .id(cover)
+                    .frame(width: 96, height: 96)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(on.title).font(.title3.bold()).lineLimit(2)
                     Text(on.artist).lineLimit(1)
                     Text([on.show, "until \(time(on.endMs))"].filter { !$0.isEmpty }.joined(separator: " · "))
                         .foregroundStyle(.secondary).lineLimit(1)
                 }
-                if !page.station.description_.isEmpty {
-                    Text(page.station.description_).foregroundStyle(.secondary).padding(.top, 2)
-                }
-                Button {
-                    model.play { try await model.calls.stationQueue(stationId: stationId) }
-                } label: {
-                    Label("Listen", systemImage: "play.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, 8)
             }
-            Spacer(minLength: 0)
         }
     }
 
@@ -122,7 +130,7 @@ struct StationPageView: View {
             if let track = row.track {
                 TrackRow(
                     number: time(track.startMs),
-                    numberWidth: 72,
+                    numberWidth: 84,
                     title: track.title,
                     detail: track.artist,
                     imageUri: track.imageUri,
@@ -228,6 +236,45 @@ struct StationPageView: View {
     private func day(_ date: Date) -> String {
         let clock = date.formatted(date: .omitted, time: .shortened)
         return Calendar.current.isDateInToday(date) ? clock : date.formatted(.dateTime.weekday(.abbreviated)) + " " + clock
+    }
+}
+
+/**
+ * Listen, or what the player is doing with this station: Listening (a click pauses), Resume, or
+ * Jump to Live once behind live.
+ */
+private struct ListenButton: View {
+    let stationId: String
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var player: AudioPlayer
+
+    var body: some View {
+        if player.current?.live?.stationId != stationId {
+            Button {
+                model.play { try await model.calls.stationQueue(stationId: stationId) }
+            } label: {
+                Label("Listen", systemImage: "play.fill")
+            }
+            .buttonStyle(.borderedProminent)
+        } else if player.behindLive {
+            Button { player.jumpToLive() } label: {
+                Label("Jump to Live", systemImage: "dot.radiowaves.left.and.right")
+            }
+            .buttonStyle(.borderedProminent)
+        } else if !player.isPaused {
+            // Playing, or filling to play: either way it's this station.
+            Button { player.togglePlay() } label: {
+                Label("Listening", systemImage: "waveform")
+                    .symbolEffect(.variableColor.iterative)
+            }
+            .buttonStyle(.bordered)
+            .help("Pause")
+        } else {
+            Button { player.togglePlay() } label: {
+                Label("Resume", systemImage: "play.fill")
+            }
+            .buttonStyle(.borderedProminent)
+        }
     }
 }
 

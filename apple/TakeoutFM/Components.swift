@@ -286,7 +286,9 @@ struct TrackRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if let number {
-                Text(number).monospacedDigit().foregroundStyle(.secondary).frame(width: numberWidth, alignment: .trailing)
+                Text(number).monospacedDigit().foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .frame(width: numberWidth, alignment: .trailing)
             }
             if let imageUri {
                 Artwork(url: imageUri).frame(width: 36, height: 36)

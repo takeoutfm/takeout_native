@@ -15,6 +15,8 @@ QQC2.ItemDelegate {
     id: row
 
     property string number: ""
+    /** How wide [number] is given (a time needs more than a track number). */
+    property real numberWidth: Kirigami.Units.gridUnit * 1.5
     property string title
     property string subtitle: ""
     property string imageUri: ""
@@ -44,7 +46,7 @@ QQC2.ItemDelegate {
             text: row.number
             opacity: 0.6
             horizontalAlignment: Text.AlignRight
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 1.5
+            Layout.preferredWidth: row.numberWidth
         }
         Image {
             visible: row.imageUri.length > 0

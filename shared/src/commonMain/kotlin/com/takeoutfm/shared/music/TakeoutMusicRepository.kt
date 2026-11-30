@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
@@ -247,6 +248,38 @@ class TakeoutMusicRepository(
         val serverNow = if (view.time > 0) view.time else received.toEpochMilliseconds()
         return view.stations.orEmpty().firstOrNull()?.toSchedule(serverNow - received.toEpochMilliseconds())
     }
+
+    /**
+     * Live station [stationId]'s page: the station, its schedule from now for [window] and the
+     * shows coming up in the next day. Null when it's a stream or off the air.
+     */
+    suspend fun stationPage(stationId: String, window: Duration = StationPageWindow): StationPage? = coroutineScope {
+        val station = async { radio().flatMap { it.stations }.firstOrNull { it.id == stationId } }
+        val shows = async {
+            try {
+                api.radioShows(numericId(stationId, StationPrefix)).shows.orEmpty().map {
+                    ShowAiring(it.name, urls.absolute(it.image), it.description, it.start.toEpochMilliseconds(), it.end.toEpochMilliseconds())
+                }
+            } catch (e: HttpException) {
+                if (e.code == 404) null else throw e // a server before 0.33
+            }
+        }
+        val schedule = stationSchedule(stationId, window = window) ?: return@coroutineScope null
+        val now = Clock.System.now().toEpochMilliseconds() + schedule.skewMs
+        StationPage(
+            station = station.await() ?: Station(stationId, schedule.name, "", schedule.imageUri, live = true),
+            schedule = schedule,
+            comingUp = (shows.await() ?: showAirings(schedule.tracks, schedule.shows)).filter { it.endMs > now },
+        )
+    }
+
+    /**
+     * More of live station [stationId]'s schedule for its page: the [window] from [afterMs]
+     * (server time, the last track's end) on; null when it's gone off the air.
+     */
+    suspend fun stationMore(stationId: String, afterMs: Long, window: Duration = StationPageWindow): RadioSchedule? =
+        stationSchedule(stationId, Instant.fromEpochMilliseconds(afterMs), window)
+            ?.let { s -> s.copy(tracks = s.tracks.filter { it.startMs >= afterMs }) }
 
     /**
      * What tuning in to live station [stationId] plays: the track on now from where it is, then
@@ -546,6 +579,9 @@ class TakeoutMusicRepository(
          * Auto), so the station plays on between fetches.
          */
         val LiveWindowAway: Duration = 60.minutes
+
+        /** How much of a station's schedule its page loads at a time. */
+        val StationPageWindow: Duration = 3.hours
         private const val FeaturedCount = 8
 
         fun numericId(id: String, prefix: String): Int =

@@ -8,6 +8,7 @@
 #include "Text.h"
 
 #include <QDateTime>
+#include <QLocale>
 #include <QFileInfo>
 #include <QProcess>
 #include <QTimer>
@@ -285,6 +286,7 @@ Tofm::Row Tofm::stationRow(const QVariantMap &station)
     const QString id = station.value("id").toString();
     row.stationId = id;
     row.activate = [this, id] { playCall(QStringLiteral("stationQueue"), {{"stationId", id}}); };
+    if (station.value("live").toBool()) row.open = [this, station] { push(stationPage(station)); };
     return row;
 }
 
@@ -305,6 +307,111 @@ Tofm::PagePtr Tofm::radioPage()
         radioNow(weak);
     });
     return page;
+}
+
+namespace {
+/** A server time as a local clock time ("6:04 PM"), with the day when it isn't today. */
+QString clockAt(qint64 serverMs, qint64 skewMs, bool day = false)
+{
+    const QDateTime t = QDateTime::fromMSecsSinceEpoch(serverMs - skewMs);
+    const QString time = QLocale().toString(t.time(), QLocale::ShortFormat);
+    if (!day || t.date() == QDate::currentDate()) return time;
+    return QLocale().dayName(t.date().dayOfWeek(), QLocale::ShortFormat) + QStringLiteral(" ") + time;
+}
+}
+
+Tofm::PagePtr Tofm::stationPage(const QVariantMap &station)
+{
+    auto page = std::make_shared<Page>();
+    const QString id = station.value("id").toString();
+    page->title = station.value("name").toString();
+    load(page, QStringLiteral("stationPage"), {{"stationId", id}}, [this, id](Page &page, const QVariant &result) {
+        if (result.isNull()) {
+            page.error = QStringLiteral("Not on the air.");
+            return;
+        }
+        fillStation(page, id, result.toMap());
+    });
+    return page;
+}
+
+void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &data)
+{
+    const QVariantMap schedule = data.value("schedule").toMap();
+    const qint64 skew = schedule.value("skewMs").toLongLong();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch() + skew;
+    const QVariantList tracks = schedule.value("tracks").toList();
+    page.rows.clear();
+    page.rows.push_back({Row::Action, QStringLiteral("▶ Listen"), data.value("station").toMap().value("description").toString(),
+                         {}, {}, [this, stationId] { playCall(QStringLiteral("stationQueue"), {{"stationId", stationId}}); }});
+    QVariantList coming;
+    for (const QVariant &v : data.value("comingUp").toList())
+        if (v.toMap().value("startMs").toLongLong() > now) coming << v;
+    if (!coming.isEmpty()) {
+        page.rows.push_back({Row::Header, QStringLiteral("Coming up")});
+        for (const QVariant &v : coming) {
+            const QVariantMap show = v.toMap();
+            page.rows.push_back({Row::Note, show.value("name").toString(),
+                                 clockAt(show.value("startMs").toLongLong(), skew, true) + QStringLiteral("–")
+                                     + clockAt(show.value("endMs").toLongLong(), skew)});
+        }
+    }
+    page.rows.push_back({Row::Header, QStringLiteral("Later today")});
+    // The shared rows: tracks under their hour, or their show while it's on.
+    std::weak_ptr<Page> weak;
+    for (const PagePtr &p : m_stack)
+        if (p.get() == &page) weak = p;
+    m_core->call(QStringLiteral("scheduleRows"),
+                 {{"tracks", tracks}, {"shows", schedule.value("shows")}, {"nowMs", now}},
+                 [this, weak, stationId, data, skew, now](const QVariant &result, const QVariant &) {
+        const PagePtr page = weak.lock();
+        if (!page) return;
+        bool first = true;
+        for (const QVariant &v : result.toList()) {
+            const QVariantMap row = v.toMap();
+            const QString kind = row.value("kind").toString();
+            if (kind == "Hour") {
+                page->rows.push_back({Row::Header, clockAt(row.value("startMs").toLongLong(), 0, true)});
+            } else if (kind == "Show") {
+                const QVariantMap show = row.value("show").toMap();
+                page->rows.push_back({Row::Header, show.value("name").toString() + QStringLiteral(" · ")
+                                          + clockAt(show.value("startMs").toLongLong(), skew) + QStringLiteral("–")
+                                          + clockAt(show.value("endMs").toLongLong(), skew)});
+            } else {
+                const QVariantMap track = row.value("track").toMap();
+                const QString trackId = track.value("trackId").toString();
+                Row r = trackRow({{"id", trackId}, {"title", track.value("title")}, {"etag", track.value("etag")}},
+                                 track.value("artist").toString(),
+                                 [this, trackId] { playCall(QStringLiteral("trackQueue"), {{"trackId", trackId}}); });
+                r.right = first ? QStringLiteral("now") : clockAt(track.value("startMs").toLongLong(), skew);
+                page->rows.push_back(r);
+                first = false;
+            }
+        }
+        // The next hours, on request (the server schedules a day ahead).
+        const QVariantList tracks = data.value("schedule").toMap().value("tracks").toList();
+        if (!tracks.isEmpty()) {
+            const qint64 after = tracks.last().toMap().value("endMs").toLongLong();
+            page->rows.push_back({Row::Action, QStringLiteral("… Later"), QStringLiteral("the next hours"), {}, {},
+                                  [this, weak, stationId, data, after] {
+                m_core->call(QStringLiteral("stationMore"), {{"stationId", stationId}, {"afterMs", after}},
+                             [this, weak, stationId, data](const QVariant &more, const QVariant &error) {
+                    const PagePtr page = weak.lock();
+                    if (!page || error.isValid() || more.isNull()) return;
+                    QVariantMap next = data;
+                    QVariantMap schedule = next.value("schedule").toMap();
+                    schedule["tracks"] = schedule.value("tracks").toList() + more.toMap().value("tracks").toList();
+                    schedule["shows"] = schedule.value("shows").toList() + more.toMap().value("shows").toList();
+                    next["schedule"] = schedule;
+                    const int selected = page->selected;
+                    fillStation(*page, stationId, next);
+                    page->selected = selected;
+                    redraw();
+                });
+            }});
+        }
+        redraw();
+    });
 }
 
 void Tofm::radioNow(const std::weak_ptr<Page> &weak)

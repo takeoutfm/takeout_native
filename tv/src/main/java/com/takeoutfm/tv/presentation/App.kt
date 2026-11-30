@@ -239,6 +239,9 @@ private fun AppContent(
                         openPodcast = { seriesId ->
                             navController.navigate(Screens.Podcast.withArgs(seriesId))
                         },
+                        openStation = { stationId ->
+                            navController.navigate(Screens.Station.withArgs(stationId))
+                        },
                         playMusic = { ref ->
                             navController.navigate(Screens.MusicPlayer.withArgs(ref.encode()))
                         },
@@ -353,6 +356,25 @@ private fun AppContent(
                         onAlbumClick = { album ->
                             navController.navigate(Screens.Album.withArgs(album.id))
                         },
+                        onPlay = { ref ->
+                            navController.navigate(Screens.MusicPlayer.withArgs(ref.encode()))
+                        },
+                        onBackPressed = {
+                            if (navController.navigateUp()) {
+                                isComingBackFromDifferentScreen = true
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = Screens.Station(),
+                    arguments = listOf(
+                        navArgument(com.takeoutfm.tv.presentation.screens.music.radio.StationScreen.StationIdBundleKey) {
+                            type = NavType.StringType
+                        }
+                    )
+                ) {
+                    com.takeoutfm.tv.presentation.screens.music.radio.StationScreen(
                         onPlay = { ref ->
                             navController.navigate(Screens.MusicPlayer.withArgs(ref.encode()))
                         },

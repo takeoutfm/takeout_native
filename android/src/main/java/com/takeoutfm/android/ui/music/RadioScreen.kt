@@ -1,7 +1,9 @@
 package com.takeoutfm.android.ui.music
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,7 +55,7 @@ import com.takeoutfm.shared.music.StationKind
  * live stations as coloured tiles with what's on each (RADIO-1), then streams as an artwork row.
  */
 @Composable
-fun RadioScreen(main: MainViewModel, viewModel: MusicTabsViewModel = hiltViewModel()) {
+fun RadioScreen(main: MainViewModel, nav: MusicNav, viewModel: MusicTabsViewModel = hiltViewModel()) {
     val page by viewModel.radio.collectAsStateWithLifecycle(initialValue = null)
     val onNow by viewModel.radioNow.collectAsStateWithLifecycle(initialValue = null)
     TabPage(title = stringResource(R.string.nav_radio)) { padding ->
@@ -98,7 +100,12 @@ fun RadioScreen(main: MainViewModel, viewModel: MusicTabsViewModel = hiltViewMod
                             key = { it.id },
                             span = { GridItemSpan(span) },
                         ) { station ->
-                            LiveTile(station, onNow?.stations?.get(station.id)) { main.playStation(station.id) }
+                            LiveTile(
+                                station,
+                                onNow?.stations?.get(station.id),
+                                onClick = { main.playStation(station.id) },
+                                onLongClick = { nav.openStation(station.id) },
+                            )
                         }
                         if (group.stations.size > limit) {
                             item(key = "more-$key", span = { GridItemSpan(maxLineSpan) }) {
@@ -168,14 +175,15 @@ private fun Modifier.bleed(edge: Dp) = layout { measurable, constraints ->
  * (and the show while one is on) and "Artist – Title".
  */
 @Composable
-private fun LiveTile(station: Station, on: OnNow?, onClick: () -> Unit) {
+@OptIn(ExperimentalFoundationApi::class)
+private fun LiveTile(station: Station, on: OnNow?, onClick: () -> Unit, onLongClick: () -> Unit) {
     val ink = Color.Black.copy(alpha = 0.87f)
     Row(
         Modifier
             .height(72.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(TileColors[Math.floorMod(station.id.hashCode(), TileColors.size)])
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

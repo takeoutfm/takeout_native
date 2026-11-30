@@ -24,6 +24,7 @@ import com.takeoutfm.android.ui.music.QueueScreen
 import com.takeoutfm.android.ui.music.RadioScreen
 import com.takeoutfm.android.ui.music.RecentScreen
 import com.takeoutfm.android.ui.music.SearchScreen
+import com.takeoutfm.android.ui.music.StationScreen
 import com.takeoutfm.android.ui.settings.LinkScreen
 import com.takeoutfm.android.ui.settings.SettingsScreen
 import com.takeoutfm.android.ui.video.GenreScreen
@@ -54,6 +55,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PodcastEpisodeRoute(val seriesId: String, val episodeId: String)
 @Serializable data class PersonRoute(val id: String)
 @Serializable data class GenreRoute(val id: String)
+@Serializable data class StationRoute(val id: String)
 @Serializable data class QueueRoute(val kind: String, val id: String, val title: String)
 
 @Composable
@@ -83,6 +85,7 @@ fun TabHost(
             openDownloads = { navController.navigate(DownloadsRoute) },
             openSearch = { navController.navigate(SearchRoute) },
             openWantList = { id, name -> navController.navigate(WantListRoute(id, name)) },
+            openStation = { navController.navigate(StationRoute(it)) },
             back = { navController.back() },
         )
     }
@@ -104,8 +107,8 @@ fun TabHost(
         }
         composable<ArtistsRoute> { ArtistsScreen(mainViewModel, nav) }
         composable<RecentRoute> { RecentScreen(mainViewModel) }
-        composable<RadioRoute> { RadioScreen(mainViewModel) }
-        composable<PlayerRoute> { PlayerScreen(mainViewModel) }
+        composable<RadioRoute> { RadioScreen(mainViewModel, nav) }
+        composable<PlayerRoute> { PlayerScreen(mainViewModel, nav) }
         composable<SettingsRoute> { SettingsScreen(onBack = nav.back) }
         composable<LinkRoute> { LinkScreen(onBack = nav.back) }
         musicPages(mainViewModel, nav, videoNav)
@@ -119,6 +122,7 @@ private fun NavGraphBuilder.musicPages(main: MainViewModel, nav: MusicNav, video
     composable<ArtistRoute> { ArtistScreen(main, nav) }
     composable<AlbumRoute> { AlbumScreen(main, nav) }
     composable<WantListRoute> { WantListScreen(nav) }
+    composable<StationRoute> { StationScreen(main, nav) }
     composable<SearchRoute> { SearchScreen(main, nav, videoNav) }
     composable<PlaylistsRoute> { PlaylistsScreen(main, nav) }
     composable<QueueRoute> { QueueScreen(main, nav) }

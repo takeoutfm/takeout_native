@@ -113,6 +113,7 @@ fun DashboardScreen(
     openArtist: (artistId: String) -> Unit = {},
     openAlbum: (albumId: String) -> Unit = {},
     openPodcast: (seriesId: String) -> Unit = {},
+    openStation: (stationId: String) -> Unit = {},
     playMusic: (QueueRef) -> Unit = {},
     /** Now Playing, for what was started here (search's tracks). */
     openNowPlaying: () -> Unit = {},
@@ -300,6 +301,7 @@ fun DashboardScreen(
             openArtist = openArtist,
             openAlbum = openAlbum,
             openPodcast = openPodcast,
+            openStation = openStation,
             playMusic = playMusic,
             openNowPlaying = openNowPlaying,
             openPlaylist = openPlaylist,
@@ -342,6 +344,7 @@ private fun Body(
     openArtist: (artistId: String) -> Unit,
     openAlbum: (albumId: String) -> Unit,
     openPodcast: (seriesId: String) -> Unit,
+    openStation: (stationId: String) -> Unit,
     playMusic: (QueueRef) -> Unit,
     openNowPlaying: () -> Unit,
     openPlaylist: (id: String, name: String) -> Unit,
@@ -469,6 +472,7 @@ private fun Body(
         composable(Screens.Radio()) {
             RadioScreen(
                 onStationClick = { playMusic(QueueRef.Station(it.id)) },
+                onStationLongPress = { if (it.live) openStation(it.id) },
                 onScroll = updateTopBarVisibility,
                 isTopBarVisible = isTopBarVisible,
             )

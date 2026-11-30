@@ -135,6 +135,13 @@ Kirigami.Page {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 opacity: 0.6
+                // A live station's name opens its page (its schedule).
+                font.underline: page.live && stationLink.hovered
+                HoverHandler { id: stationLink; enabled: !!page.live; cursorShape: Qt.PointingHandCursor }
+                TapHandler {
+                    enabled: !!page.live
+                    onTapped: applicationWindow().open("StationPage", {stationId: page.live.stationId})
+                }
             }
 
             // A live station: LIVE, or behind it after a pause; the track's progress and time left.

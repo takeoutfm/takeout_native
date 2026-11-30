@@ -16,6 +16,10 @@ streamed for them.
   start / end by the server's clock, the clock skew when fetched), which is how every player
   knows a live track; and `LiveRadio`'s rules: `check` (as a track starts: as is, seek to the
   station, or jump to live), `keepBehind` (resume behind live or jump), `after`.
+- `StationSchedule.kt`: the station page (RADIO-14). `stationPage` (the station, three hours of
+  schedule, the shows coming up from `/api/radio/{id}/shows`, else from the schedule),
+  `stationMore` (the next three hours) and `scheduleRows` (tracks under their hour, or their
+  show while it's on), which every app draws.
 - A stream is a `QueueItem` with no ETag, which is how every player tells it apart (no
   seeking, never cached). `listen/ListenRules.parseStreamTitle` splits an ICY title;
   `music/StreamHistory` keeps the songs heard (database).
@@ -40,6 +44,11 @@ streamed for them.
   ends, only while visible. `Player` also watches mpv's `metadata/by-key/icy-title` and
   reports `streamSongHeard`; the KDE app lists the songs under Recently Played
   (`RecentPage.qml`) from `Core.streamHistory`.
+- Station pages: the phone's `StationScreen` (`StationRoute`; long press on a live tile, or
+  the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
+  the card), Linux's `StationPage.qml` (a tile's Schedule button or right-click; Now Playing's
+  station line) and tofm's `stationPage` (→ on a live station; "… Later" loads more). Each moves
+  "on now" along when a track ends, only while shown (tofm when reopened).
 - Mac/iOS: `AudioPlayer` follows a live track through `SwiftCalls`' `liveCheck`, `liveResume`
   and `liveMore` (the shared rules): as each track starts it keeps to the schedule (seek or
   jump to live) and, when two or fewer are left (`LiveRadio.needsMore`), appends the next ones

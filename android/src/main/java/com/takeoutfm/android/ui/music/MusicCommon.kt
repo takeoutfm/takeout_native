@@ -62,6 +62,8 @@ class MusicNav(
     val openSearch: () -> Unit,
     /** An artist's Want List: (artist id, name). */
     val openWantList: (String, String) -> Unit,
+    /** A live station's page (its schedule), by station id. */
+    val openStation: (String) -> Unit,
     val back: () -> Unit,
 )
 

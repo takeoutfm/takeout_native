@@ -44,6 +44,9 @@ class LiveRadioTest {
 
     private val seen = mutableListOf<String>()
 
+    /** False for a server before 0.33, which has no /api/radio/{id}/shows. */
+    private var showsRoute = true
+
     private fun repository(): TakeoutMusicRepository {
         val session = TakeoutSession(store = null).apply { signIn(server, ApiTokens("access", "media", "refresh")) }
         val engine = MockEngine { request ->
@@ -57,6 +60,16 @@ class LiveRadioTest {
                 )
                 "/api/radio/schedule" -> respond("""{"Time":$serverNow,"Stations":[$jazz]}""", headers = jsonHeaders)
                 "/api/radio/41/schedule" -> respond("""{"Time":$serverNow,"Stations":[$jazz]}""", headers = jsonHeaders)
+                "/api/radio/41/shows" -> if (showsRoute) {
+                    respond(
+                        """{"Time":$serverNow,"Shows":[
+                            {"Name":"Jazz at Night","Image":"/img/show","Start":"${at(t0 + 540_000)}","End":"${at(t0 + 4 * 3_600_000)}"},
+                            {"Name":"Morning Bop","Start":"${at(t0 + 20 * 3_600_000)}","End":"${at(t0 + 22 * 3_600_000)}"}]}""",
+                        headers = jsonHeaders,
+                    )
+                } else {
+                    respondError(HttpStatusCode.NotFound)
+                }
                 "/api/radio/7/schedule" -> respondError(HttpStatusCode.NotFound)
                 "/api/radio/7/playlist" -> respond(
                     """{"playlist":{"title":"KEXP","location":"/api/radio/7",
@@ -145,6 +158,60 @@ class LiveRadioTest {
         seen.clear()
         assertEquals("So What", music.replayQueue(played).items.first().title)
         assertEquals(1, seen.size)
+    }
+
+    // ---- The station page ----
+
+    @Test
+    fun aStationsPageHasItsScheduleAndTheShowsComingUp() = runTest {
+        val page = repository().stationPage("st-41")!!
+        assertEquals("Jazz FM", page.station.name)
+        assertEquals(listOf("Freddie Freeloader", "So What", "Blue in Green"), page.schedule.tracks.map { it.title })
+        assertEquals(listOf("Jazz at Night", "Morning Bop"), page.comingUp.map { it.name })
+        assertEquals("$server/img/show", page.comingUp[0].imageUri)
+    }
+
+    @Test
+    fun anOlderServersShowsComeFromTheSchedule() = runTest {
+        showsRoute = false
+        val page = repository().stationPage("st-41")!!
+        assertEquals(listOf(ShowAiring("Jazz at Night", "$server/img/show", "", t0 + 540_000, t0 + 900_000)), page.comingUp)
+    }
+
+    @Test
+    fun aStreamHasNoPage() = runTest {
+        assertNull(repository().stationPage("st-7"))
+    }
+
+    @Test
+    fun rowsAreTracksUnderTheirHourOrShow() {
+        val zone = kotlinx.datetime.TimeZone.UTC
+        val h = 3_600_000L
+        fun t(start: Long, end: Long, title: String, show: String = "") =
+            RadioTrack(t0 + start, t0 + end, title, "A", "", "", "u", "e", "t-1", show)
+        val tracks = listOf(
+            t(-5 * 60_000, 0, "Over"), // ended before now: left out
+            t(0, 40 * 60_000, "One"),
+            t(40 * 60_000, 70 * 60_000, "Two"), // starts in the 10:00 hour, runs into 11:00
+            t(70 * 60_000, 80 * 60_000, "Three"), // 11:10: a new hour
+            t(80 * 60_000, 2 * h, "Four", show = "Night"),
+            t(2 * h, 3 * h, "Five", show = "Night"),
+            t(3 * h, 3 * h + 60_000, "Six"),
+        )
+        val rows = scheduleRows(tracks, listOf(RadioShow("Night", "night.png")), t0 + 60_000, zone)
+        assertEquals(
+            listOf("Hour 10", "One", "Two", "Hour 11", "Three", "Show Night", "Four", "Five", "Hour 13", "Six"),
+            rows.map {
+                when (it.kind) {
+                    ScheduleRow.Kind.Hour -> "Hour " + kotlinx.datetime.Instant.fromEpochMilliseconds(it.startMs).toString().substring(11, 13)
+                    ScheduleRow.Kind.Show -> "Show " + it.show!!.name
+                    ScheduleRow.Kind.Track -> it.track!!.title
+                }
+            },
+        )
+        val show = rows.first { it.kind == ScheduleRow.Kind.Show }.show!!
+        assertEquals(t0 + 80 * 60_000 to t0 + 3 * h, show.startMs to show.endMs)
+        assertEquals("night.png", show.imageUri)
     }
 
     // ---- The player's rules ----

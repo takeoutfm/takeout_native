@@ -78,7 +78,7 @@ import com.takeoutfm.shared.listen.parseStreamTitle
  * time left, what's next, and play/pause only (RADIO-10, RADIO-11).
  */
 @Composable
-fun PlayerScreen(main: MainViewModel) {
+fun PlayerScreen(main: MainViewModel, nav: MusicNav) {
     val playing by main.nowPlaying.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val item = playing.current
@@ -107,6 +107,7 @@ fun PlayerScreen(main: MainViewModel) {
             val details = @Composable {
                 PlayerDetails(
                     playing = playing,
+                    onStation = { item.live?.let { nav.openStation(it.stationId) } },
                     favorite = item.etag in favorites,
                     main = main,
                     onQueue = { showQueue = true },
@@ -156,6 +157,8 @@ private fun PlayerDetails(
     favorite: Boolean,
     main: MainViewModel,
     onQueue: () -> Unit,
+    /** A live station's line opens its page (its schedule). */
+    onStation: () -> Unit,
 ) {
     val item = playing.current ?: return
     val onAir = playing.streamTitle?.let(::parseStreamTitle)
@@ -177,6 +180,7 @@ private fun PlayerDetails(
         minLines = 1,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = if (item.live != null && error == null) Modifier.clickable(onClick = onStation) else Modifier,
     )
 
     if (playing.isLive) {

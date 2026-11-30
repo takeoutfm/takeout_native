@@ -10,6 +10,9 @@ import com.takeoutfm.shared.music.LiveRadio
 import com.takeoutfm.shared.music.LiveSlot
 import com.takeoutfm.shared.music.LiveStart
 import com.takeoutfm.shared.music.MusicQueue
+import com.takeoutfm.shared.music.RadioShow
+import com.takeoutfm.shared.music.RadioTrack
+import com.takeoutfm.shared.music.scheduleRows
 import com.takeoutfm.shared.music.QueueItem
 import com.takeoutfm.shared.music.StreamSong
 import com.takeoutfm.shared.listen.parseStreamTitle
@@ -215,6 +218,12 @@ class LinuxCalls(private val core: LinuxCore) {
         call("radio") { core.music.radio() }
         call("stationQueue") { a -> core.music.stationQueue(a.get("stationId")) }
         call("radioNow") { core.music.radioNow() }
+        // A live station's page: its schedule from now, more as it scrolls, the rows to draw.
+        call("stationPage") { a -> core.music.stationPage(a.get("stationId")) }
+        call("stationMore") { a -> core.music.stationMore(a.get("stationId"), a.get("afterMs")) }
+        call("scheduleRows") { a ->
+            scheduleRows(a.get<List<RadioTrack>>("tracks"), a.get<List<RadioShow>>("shows"), a.get("nowMs"))
+        }
         call("replayQueue") { a ->
             core.history.find(a.get("id"))?.let { core.music.replayQueue(it) } ?: error("Gone from history")
         }

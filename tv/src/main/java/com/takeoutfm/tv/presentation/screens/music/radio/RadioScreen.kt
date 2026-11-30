@@ -57,6 +57,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun RadioScreen(
     onStationClick: (Station) -> Unit,
+    /** A live station's page (its schedule). */
+    onStationLongPress: (Station) -> Unit,
     onScroll: (isTopBarVisible: Boolean) -> Unit,
     isTopBarVisible: Boolean,
     viewModel: RadioViewModel = hiltViewModel(),
@@ -96,6 +98,7 @@ fun RadioScreen(
                         title = stringResource(group.kind.titleRes),
                         titleStyle = MaterialTheme.typography.titleMedium,
                         onItemSelected = onStationClick,
+                        onItemLongPressed = onStationLongPress,
                         focusMemory = focusMemory,
                     )
                 }

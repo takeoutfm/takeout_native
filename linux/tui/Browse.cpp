@@ -817,7 +817,9 @@ bool Tofm::onPageEvent(Page &page, const Event &event)
     else if (event == Event::Home || event == Event::Character('g')) moveSelection(page, -int(shown.size()));
     else if (event == Event::End || event == Event::Character('G')) moveSelection(page, int(shown.size()));
     else if (wheel(event)) moveSelection(page, 3 * wheel(event));
-    else if (event == Event::Return || event == Event::ArrowRight || event == Event::Character('l')) {
+    else if (row && row->open && (event == Event::ArrowRight || event == Event::Character('l'))) {
+        row->open();
+    } else if (event == Event::Return || event == Event::ArrowRight || event == Event::Character('l')) {
         if (row && row->activate) row->activate();
     } else if (event == Event::ArrowLeft || event == Event::Character('h') || event == Event::Backspace) {
         back();

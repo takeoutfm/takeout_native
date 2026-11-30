@@ -154,6 +154,22 @@ data class ApiRadioShow(
     @SerialName("Description") val description: String = "",
 )
 
+/** /api/radio/{id}/shows: when shows air on one live station. */
+@Serializable
+data class ApiRadioShows(
+    @SerialName("Time") val time: Long = 0,
+    @SerialName("Shows") val shows: List<ApiRadioShowSlot>? = null,
+)
+
+@Serializable
+data class ApiRadioShowSlot(
+    @SerialName("Name") val name: String = "",
+    @SerialName("Image") val image: String = "",
+    @SerialName("Description") val description: String = "",
+    @SerialName("Start") val start: Instant,
+    @SerialName("End") val end: Instant,
+)
+
 /** A scheduled track; [id] is its track row. */
 @Serializable
 data class ApiRadioTrack(

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 
 /**
  * A radio station: its image (streams have one) or an icon, name and description. A live
@@ -17,6 +18,29 @@ QQC2.ItemDelegate {
 
     padding: Kirigami.Units.smallSpacing
     onClicked: applicationWindow().playCall("stationQueue", {stationId: station.id})
+
+    /** A live station's page: its schedule and the shows coming up. */
+    function openPage() { applicationWindow().open("StationPage", {stationId: station.id, station: station}) }
+
+    // Right-click opens a live station's page too.
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: tile.station.live
+        onTapped: tile.openPage()
+    }
+    QQC2.ToolButton {
+        visible: tile.station.live && (tile.hovered || activeFocus)
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Kirigami.Units.smallSpacing * 2
+        icon.name: "view-calendar-list"
+        text: KI18n.i18n("Schedule")
+        display: QQC2.AbstractButton.IconOnly
+        QQC2.ToolTip.text: text
+        QQC2.ToolTip.visible: hovered
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        onClicked: tile.openPage()
+    }
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

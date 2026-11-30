@@ -71,6 +71,8 @@ private:
         QString favoriteArtist;
         /** A station's row ("st-<id>"): a live one shows what's on. */
         QString stationId;
+        /** → or l: open its page when that's not what Enter does (a live station's schedule). */
+        std::function<void()> open;
     };
 
     /** A page of rows: a sidebar section, or what it opened (an artist, an album). */
@@ -174,6 +176,9 @@ private:
     PagePtr radioPage();
     /** Fills the Radio page's live stations with what's on, and again as tracks end. */
     void radioNow(const std::weak_ptr<Page> &page);
+    /** A live station's page: Listen, the shows coming up, its schedule; more on request. */
+    PagePtr stationPage(const QVariantMap &station);
+    void fillStation(Page &page, const QString &stationId, const QVariantMap &data);
     PagePtr podcastsPage();
     PagePtr podcastPage(const QVariantMap &series);
     PagePtr videoListPage(const QString &title, const QString &call);

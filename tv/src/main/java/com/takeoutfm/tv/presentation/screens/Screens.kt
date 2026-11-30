@@ -65,6 +65,7 @@ enum class Screens(
     Album(listOf(AlbumScreen.AlbumIdBundleKey)),
     Playlist(listOf(PlaylistScreen.PlaylistIdBundleKey, PlaylistScreen.PlaylistNameBundleKey)),
     Podcast(listOf(PodcastScreen.SeriesIdBundleKey)),
+    Station(listOf(com.takeoutfm.tv.presentation.screens.music.radio.StationScreen.StationIdBundleKey)),
     PodcastEpisode(listOf(PodcastScreen.SeriesIdBundleKey, PodcastScreen.EpisodeIdBundleKey)),
     MusicPlayer(listOf(MusicPlayerScreen.QueueBundleKey)),
     NowPlaying;

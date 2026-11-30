@@ -25,6 +25,7 @@ import com.takeoutfm.shared.model.ApiPodcastsView
 import com.takeoutfm.shared.model.ApiPopularView
 import com.takeoutfm.shared.model.ApiProfileView
 import com.takeoutfm.shared.model.ApiRadioSchedule
+import com.takeoutfm.shared.model.ApiRadioShows
 import com.takeoutfm.shared.model.ApiRadioView
 import com.takeoutfm.shared.model.ApiRefreshTokens
 import com.takeoutfm.shared.model.ApiReleaseView
@@ -389,6 +390,13 @@ class TakeoutApi internal constructor(
      * every station's, or only station [stationId]'s (an [HttpException] 404 when it's a stream
      * or not on the air). Never kept: it's about now.
      */
+    /**
+     * When shows air on live station [stationId] from now to the server's horizon (24 hours).
+     * Servers before 0.33 don't have it: an [HttpException] 404, as for a stream.
+     */
+    suspend fun radioShows(stationId: Int): ApiRadioShows =
+        decode(ApiRadioShows.serializer(), authed("/api/radio/$stationId/shows"))
+
     suspend fun radioSchedule(stationId: Int? = null, start: Instant? = null, end: Instant? = null): ApiRadioSchedule {
         val query = listOfNotNull(
             start?.let { "start=${it.toString().encodeURLParameter()}" },

@@ -15,6 +15,12 @@ AppPage {
 
     title: KI18n.i18n("Recently Played")
 
+    /** As the shared PlayedQueue.coverUri: its own image, the track left on's, else any track's. */
+    function cover(entry) {
+        return entry.imageUri || (entry.items[entry.index]?.imageUri ?? "")
+            || (entry.items.find(i => i.imageUri)?.imageUri ?? "")
+    }
+
     /** A PlayedQueue as the MusicQueue that plays it again (as the shared toQueue). */
     function toQueue(entry) {
         return {
@@ -101,7 +107,7 @@ AppPage {
                 Image {
                     Layout.preferredWidth: Kirigami.Units.iconSizes.large
                     Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                    source: row.queue ? (row.entry.imageUri || (row.entry.items[0]?.imageUri ?? "")) : row.song.imageUri
+                    source: row.queue ? page.cover(row.entry) : row.song.imageUri
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     sourceSize.width: width * Screen.devicePixelRatio

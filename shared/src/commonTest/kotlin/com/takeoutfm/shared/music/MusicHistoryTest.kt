@@ -41,4 +41,18 @@ class MusicHistoryTest {
         assertEquals(MaxEntries, list.size)
         assertEquals("/${MaxEntries + 4}", list.first().location)
     }
+
+    @Test
+    fun coverIsTheQueuesThenTheTrackLeftOnThenAnyTracks() {
+        val items = listOf(
+            PlayedItem("a", uri = "/a"),
+            PlayedItem("b", imageUri = "/b.jpg", uri = "/b"),
+            PlayedItem("c", imageUri = "/c.jpg", uri = "/c"),
+        )
+        assertEquals("/q.jpg", PlayedQueue("h1", "Q", imageUri = "/q.jpg", items = items).coverUri)
+        assertEquals("/c.jpg", PlayedQueue("h1", "Q", items = items, index = 2).coverUri)
+        // A live station whose first track has no cover.
+        assertEquals("/b.jpg", PlayedQueue("h1", "Q", items = items).coverUri)
+        assertEquals("", PlayedQueue("h1", "Q", items = items.take(1)).coverUri)
+    }
 }

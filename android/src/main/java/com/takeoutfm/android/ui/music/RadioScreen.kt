@@ -83,7 +83,10 @@ fun RadioScreen(main: MainViewModel, nav: MusicNav, viewModel: MusicTabsViewMode
             ) {
                 if (p.recent.isNotEmpty()) {
                     header("recent", R.string.recently_played)
-                    artworkRow("recent", p.recent, main::playStation)
+                    // A live station shows what's on, as its tile does.
+                    artworkRow("recent", p.recent, main::playStation) { station ->
+                        onNow?.stations?.get(station.id)?.track?.imageUri?.ifEmpty { null } ?: station.imageUri
+                    }
                 }
                 p.groups.forEach { group ->
                     header(group.kind.name, group.kind.label())
@@ -139,7 +142,12 @@ private fun LazyGridScope.header(key: String, title: Int) {
 }
 
 /** A full-width row of station artwork with names, scrolling sideways. */
-private fun LazyGridScope.artworkRow(key: String, stations: List<Station>, play: (String) -> Unit) {
+private fun LazyGridScope.artworkRow(
+    key: String,
+    stations: List<Station>,
+    play: (String) -> Unit,
+    image: (Station) -> String = { it.imageUri },
+) {
     item(key = "row-$key", span = { GridItemSpan(maxLineSpan) }) {
         // Bleeds to the screen edges so the row scrolls under them, aligned with the grid.
         LazyRow(
@@ -149,7 +157,7 @@ private fun LazyGridScope.artworkRow(key: String, stations: List<Station>, play:
         ) {
             items(stations, key = { it.id }) { station ->
                 Column(Modifier.width(112.dp).clickable { play(station.id) }) {
-                    Art(station.imageUri, station.name, Modifier.size(112.dp), RoundedCornerShape(8.dp))
+                    Art(image(station), station.name, Modifier.size(112.dp), RoundedCornerShape(8.dp))
                     Text(
                         station.name,
                         style = MaterialTheme.typography.bodySmall,

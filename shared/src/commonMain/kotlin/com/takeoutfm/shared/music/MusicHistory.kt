@@ -45,8 +45,15 @@ data class PlayedQueue(
     /** A live station ("st-<id>"): replaying it tunes in to what's on now, not these tracks. */
     val liveStationId: String? get() = items.firstOrNull()?.live?.stationId
 
-    /** The cover shown for it: the queue's own image, else its first track's. */
-    val coverUri: String get() = imageUri.ifEmpty { items.firstOrNull()?.imageUri.orEmpty() }
+    /**
+     * The cover shown for it: the queue's own image, else the cover of the track it was left on,
+     * else the first track's that has one (a live station's tracks don't all have covers).
+     */
+    val coverUri: String
+        get() = imageUri.ifEmpty {
+            items.getOrNull(index)?.imageUri?.ifEmpty { null }
+                ?: items.firstOrNull { it.imageUri.isNotEmpty() }?.imageUri.orEmpty()
+        }
 }
 
 @Serializable

@@ -6,7 +6,8 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 - **RADIO-1** Stations by kind: **Live** (scheduled from the library) then **Streams**
   (internet radio), each in the server's order. Each live station shows what's on, not its own
   image and description: the track's cover, "Artist – Title" and the show while one is on,
-  refreshed when that track ends; also in Android Auto's Radio folder.
+  refreshed when that track ends; also in Android Auto's Radio folder, and a live station
+  among the phone's recently played stations shows the cover of what's on.
 - **RADIO-2** A stream plays as a queue of its sources from the server (**PLAY-1**). A live
   station that has nothing on plays its playlist, the schedule as plain tracks.
 - **RADIO-3** A live stream has no length: no seeking, no skipping; the player shows it's

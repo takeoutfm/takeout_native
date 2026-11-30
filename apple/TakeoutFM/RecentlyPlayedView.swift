@@ -28,7 +28,9 @@ struct RecentlyPlayedView: View {
                                             Text(detail(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                         }
                                         Spacer()
-                                        Text(ago(entry.playedAt)).foregroundStyle(.secondary)
+                                        TimelineView(.everyMinute) { t in
+                                            Text(ago(entry.playedAt, now: t.date)).foregroundStyle(.secondary)
+                                        }
                                     }
                                     .contentShape(Rectangle())
                                 }
@@ -73,16 +75,24 @@ private struct StreamSongRow: View {
             Artwork(url: song.imageUri, symbol: "dot.radiowaves.left.and.right").frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(parsed?.second as String? ?? song.title).lineLimit(1)
-                Text([parsed?.first as String?, song.station, ago(song.heardAt)]
-                        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                TimelineView(.everyMinute) { t in
+                    Text([parsed?.first as String?, song.station, ago(song.heardAt, now: t.date)]
+                            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
         .textSelection(.enabled)
     }
 }
 
-/** "3 minutes ago", "yesterday", from epoch ms. */
-private func ago(_ epochMs: Int64) -> String {
-    Date(timeIntervalSince1970: Double(epochMs) / 1000).formatted(.relative(presentation: .named))
+/**
+ * "3 minutes ago", "yesterday", from epoch ms, as of [now]: within a minute it's "now", since the
+ * text moves on each minute (FRESH-6) and "9 seconds ago" would stand for a minute.
+ */
+private func ago(_ epochMs: Int64, now: Date) -> String {
+    let date = Date(timeIntervalSince1970: Double(epochMs) / 1000)
+    let formatter = RelativeDateTimeFormatter()
+    formatter.dateTimeStyle = .named
+    return formatter.localizedString(for: now.timeIntervalSince(date) < 60 ? now : date, relativeTo: now)
 }

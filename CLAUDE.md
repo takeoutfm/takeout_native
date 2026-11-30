@@ -131,6 +131,10 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   while needed and `repeat` (a one-shot that re-arms itself stops for good if one tick goes
   wrong: the Live guide stayed on yesterday). QML `Timer`s are coarse (up to 5% early): never
   act on "the time has come" without checking the clock.
+- A page that shows anything time-based (what's on, a schedule, time left, "5 minutes ago")
+  keeps itself current however long it's open, and catches up when seen again or after sleep
+  (`docs/requirements/keeping-current.md`): live TV and live radio both showed stale schedules.
+  Android's `delay()` and Qt's timers stop during sleep; Swift's `Task.sleep` doesn't.
 - State that several pages show or edit (playlists, favorites, subscriptions, progress) is a `StateFlow` in the shared
   repository that its edits update and pages observe, not a reload counter or "changed" signal
   in an app: a Mac page under a pushed one never reappears to reload (decision 017).

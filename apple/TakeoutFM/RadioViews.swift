@@ -3,7 +3,8 @@ import Shared
 
 /**
  * The stations by kind: live stations with what's on each (RADIO-1), then streams; clicking one
- * tunes in. What's on is fetched again as the first of those tracks ends, while shown.
+ * tunes in. What's on is fetched again as the first of those tracks ends, while shown
+ * ([followOnNow]).
  */
 struct RadioView: View {
     @EnvironmentObject private var model: AppModel
@@ -34,19 +35,7 @@ struct RadioView: View {
             }
         }
         .navigationTitle("Radio")
-        .task { await followOnNow() }
-    }
-
-    /// What's on, again when the first of those tracks ends (or a minute after a failure); the
-    /// task ends when the page goes.
-    private func followOnNow() async {
-        while !Task.isCancelled {
-            let now = try? await model.calls.radioNow()
-            if let now { onNow = now }
-            let refreshAt = now.map { Double($0.refreshAtMs) / 1000 } ?? 0
-            let wait = refreshAt > 0 ? refreshAt - Date().timeIntervalSince1970 : 60
-            try? await Task.sleep(for: .seconds(min(max(wait, 2), 600)))
-        }
+        .task { await followOnNow(model.calls) { onNow = $0 } }
     }
 
     private func title(_ kind: StationKind) -> String {
@@ -150,8 +139,8 @@ struct StationCard: View {
 }
 
 /**
- * A titled, horizontally scrolling row of stations, live ones with what's on (fetched once);
- * hidden when there are none.
+ * A titled, horizontally scrolling row of stations (search's), live ones with what's on, kept
+ * current while shown; hidden when there are none.
  */
 struct StationRow: View {
     let title: String
@@ -171,9 +160,26 @@ struct StationRow: View {
                 }
             }
             .task {
-                if stations.contains(where: \.live) { onNow = try? await model.calls.radioNow() }
+                if stations.contains(where: \.live) { await followOnNow(model.calls) { onNow = $0 } }
             }
         }
+    }
+}
+
+/**
+ * What's on each live station, passed to [update] now and again when the first of those tracks
+ * ends (a minute after a failure), until the calling task ends: a page's `.task`, which ends
+ * when the page goes and starts again when it's back (FRESH-1, FRESH-2). `Task.sleep` counts
+ * time asleep, so a Mac waking catches up when the wait ends.
+ */
+@MainActor
+func followOnNow(_ calls: SwiftCalls, _ update: (RadioNow) -> Void) async {
+    while !Task.isCancelled {
+        let now = try? await calls.radioNow()
+        if let now { update(now) }
+        let refreshAt = now.map { Double($0.refreshAtMs) / 1000 } ?? 0
+        let wait = refreshAt > 0 ? refreshAt - Date().timeIntervalSince1970 : 60
+        try? await Task.sleep(for: .seconds(min(max(wait, 2), 600)))
     }
 }
 

@@ -30,6 +30,7 @@ rules learned the hard way).
 | Play reporting: Track Activity and ListenBrainz | [requirements/play-reporting.md](requirements/play-reporting.md) |
 | Settings | [requirements/settings.md](requirements/settings.md) |
 | Platform integration | [requirements/platform-integration.md](requirements/platform-integration.md) |
+| Keeping time-based pages current (every app) | [requirements/keeping-current.md](requirements/keeping-current.md) |
 
 The status tables were settled against the code on 2026-11-14; ❌ and ⚠️ cells are the open
 gaps, collected in `PLAN.md`. The old feature checklists and phase log: `git show
@@ -54,6 +55,7 @@ gaps, collected in `PLAN.md`. The old feature checklists and phase log: `git sho
 | Downloads and the cache | [design/downloads-and-cache.md](design/downloads-and-cache.md) |
 | Play reporting | [design/play-reporting.md](design/play-reporting.md) |
 | Platform integration | [design/platform-integration.md](design/platform-integration.md) |
+| Keeping time-based pages current | [design/keeping-current.md](design/keeping-current.md) |
 
 ## Decisions
 

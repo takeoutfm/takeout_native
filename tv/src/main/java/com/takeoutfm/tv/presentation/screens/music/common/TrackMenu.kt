@@ -41,6 +41,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.takeoutfm.tv.presentation.utils.ignoreHeldSelect
 
 /**
  * What a long press on a track offers (PLAY-4): Play Next puts it after the track playing, Add
@@ -72,7 +73,8 @@ fun TrackMenuDialog(
             shape = JetStreamCardShape,
             colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Column(Modifier.padding(24.dp)) {
+            // Opened by a long press: the select key still held doesn't press the first item.
+            Column(Modifier.ignoreHeldSelect().padding(24.dp)) {
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.headlineSmall,

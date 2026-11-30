@@ -60,6 +60,7 @@ import com.takeoutfm.tv.presentation.screens.dashboard.rememberChildPadding
 import com.takeoutfm.tv.presentation.utils.FocusMemory
 import com.takeoutfm.tv.presentation.utils.RestoreRememberedFocus
 import com.takeoutfm.tv.presentation.utils.rememberFocusMemory
+import com.takeoutfm.tv.presentation.utils.ignoreHeldSelect
 
 object MovieDetailsScreen {
     const val MovieIdBundleKey = "movieId"
@@ -106,7 +107,9 @@ fun MovieDetailsScreen(
                 openSeries = openSeries,
                 onBackPressed = onBackPressed,
                 refreshScreenWithNewMovie = refreshScreenWithNewMovie,
+                // Opened by holding select in the Live guide: the key still held doesn't press Play.
                 modifier = Modifier
+                    .ignoreHeldSelect()
                     .fillMaxSize()
                     .animateContentSize()
             )

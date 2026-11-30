@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.takeoutfm.tv.presentation.utils.ignoreHeldSelect
 
 object PlaylistScreen {
     const val PlaylistIdBundleKey = "playlistId"
@@ -221,7 +222,8 @@ private fun PlaylistItemMenu(
             shape = JetStreamCardShape,
             colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Column(Modifier.padding(24.dp)) {
+            // Opened by a long press: the select key still held doesn't press the first item.
+            Column(Modifier.ignoreHeldSelect().padding(24.dp)) {
                 Text(item.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOf(item.artist, item.album).filter { it.isNotEmpty() }.joinToString(" · "),

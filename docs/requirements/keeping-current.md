@@ -40,8 +40,8 @@ keeps current (FRESH-1–5; FRESH-6 for the relative-time row).
 |---|---|---|---|---|---|---|
 | Live: On Now and the guide | ✅ | ✅ | — | ✅ | ✅ | — |
 | Live player (the slot's end, behind live) | ✅ | ✅ | — | ✅ | ✅ | — |
-| Radio: what's on each live station | ✅ | ✅ | ⚠️ polls while composed, also when not shown; no catch-up on waking | ✅ | ✅ | ⚠️ no catch-up after the computer sleeps; polls each minute while kept but not shown |
-| A live station's page | ⚠️ stops when the loaded hours run out (no fetch afresh); no catch-up when the app or screen comes back | ⚠️ as the phone | — | ✅ | ✅ | ⚠️ stops when the loaded hours run out; no catch-up after sleep |
+| Radio: what's on each live station | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| A live station's page | ✅ | ✅ | — | ✅ | ✅ | ✅ |
 | A live station playing (queue, next, behind live) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Android Auto's Radio folder | ✅ | — | — | — | — | — |
 | Search results' live stations (what's on) | — | — | — | ✅ | — | — |

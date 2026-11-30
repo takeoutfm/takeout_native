@@ -22,16 +22,27 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -53,7 +64,11 @@ import com.takeoutfm.shared.music.ScheduleRow
 import com.takeoutfm.shared.music.ShowAiring
 import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.TakeoutMusicRepository
-import com.takeoutfm.shared.music.scheduleRows
+import com.takeoutfm.shared.music.laterRows
+import com.takeoutfm.shared.music.trackOn
+import com.takeoutfm.shared.music.showOn
+import com.takeoutfm.media.MusicPlayer
+import com.takeoutfm.media.NowPlaying
 import com.takeoutfm.tv.R
 import com.takeoutfm.tv.presentation.common.Error
 import com.takeoutfm.tv.presentation.common.MusicHomeSkeleton
@@ -94,8 +109,15 @@ sealed interface StationState {
 class StationViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val music: TakeoutMusicRepository,
+    private val player: MusicPlayer,
 ) : ViewModel() {
     val stationId: String = checkNotNull(saved[StationScreen.StationIdBundleKey])
+    /** What the player is doing, for Listen (Listening, Resume, Jump to live while it's this station). */
+    val playing: StateFlow<NowPlaying> = player.state
+    fun togglePlay() = player.playPause()
+    fun jumpToLive() = player.jumpToLive()
+    /** When the page was last fetched (device clock), so a station with nothing on isn't asked each minute. */
+    private var fetchedAt = 0L
     private val _state = MutableStateFlow<StationState>(StationState.Loading)
     val state: StateFlow<StationState> = _state.asStateFlow()
     private val moreLock = Mutex()
@@ -107,14 +129,19 @@ class StationViewModel @Inject constructor(
 
     fun load() {
         _state.value = StationState.Loading
-        viewModelScope.launch {
-            _state.value = try {
-                music.stationPage(stationId)?.let { StationState.Ready(it, now(it)) } ?: StationState.Gone
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                StationState.Error
-            }
+        viewModelScope.launch { _state.value = fetch() ?: StationState.Error }
+    }
+
+    /** The page afresh, or null when that failed. */
+    private suspend fun fetch(): StationState? {
+        fetchedAt = System.currentTimeMillis()
+        return try {
+            noMore = false
+            music.stationPage(stationId)?.let { StationState.Ready(it, now(it)) } ?: StationState.Gone
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -152,14 +179,34 @@ class StationViewModel @Inject constructor(
         }
     }
 
-    /** Moves "on now" along as tracks end, while the screen is shown. */
-    suspend fun followNow() {
+    /**
+     * Keeps the page current while it's shown (FRESH-1, FRESH-2): run from STARTED, so it
+     * catches up at once when the screen or the app comes back. Moves "on now" along as each
+     * track ends (a minute at most, or when nothing's on), and fetches the page afresh once the
+     * loaded schedule has under 30 minutes left; not more than once a minute, and a failure
+     * keeps what's shown.
+     */
+    suspend fun follow() {
         while (true) {
-            val s = _state.value as? StationState.Ready ?: return
-            val nowMs = now(s.page)
-            val ends = s.page.schedule.tracks.firstOrNull { it.endMs > nowMs }?.endMs ?: return
-            delay((ends - nowMs).coerceAtLeast(1_000L) + 500)
-            _state.update { st -> if (st is StationState.Ready) st.copy(nowMs = now(st.page)) else st }
+            val s = _state.value
+            if (s is StationState.Ready) {
+                val end = s.page.schedule.tracks.lastOrNull()?.endMs ?: 0L
+                val fresh = if (end - now(s.page) < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 60_000L) fetch() else null
+                _state.update { st -> fresh ?: if (st is StationState.Ready) st.copy(nowMs = now(st.page)) else st }
+            } else if (s is StationState.Gone && System.currentTimeMillis() - fetchedAt > 60_000L) {
+                fetch()?.let { _state.value = it }
+            }
+            val st = _state.value as? StationState.Ready
+            val nowMs = st?.let { now(it.page) } ?: 0L
+            // The next change: the end of the track on now, or the start of the next one.
+            val next = st?.page?.schedule?.tracks?.firstNotNullOfOrNull { t ->
+                when {
+                    t.startMs > nowMs -> t.startMs
+                    t.endMs > nowMs -> t.endMs
+                    else -> null
+                }
+            }
+            delay(if (next == null) 60_000L else (next - nowMs + 500).coerceIn(1_000L, 60_000L))
         }
     }
 
@@ -167,9 +214,9 @@ class StationViewModel @Inject constructor(
 }
 
 /**
- * A live station's page (RADIO-14), from a long press on its card: the station and what's on
- * (Listen focused), then the shows coming up and the schedule by hour and show, loading more as
- * it scrolls.
+ * A live station's page (RADIO-14), from a long press on its card: the station (what it is,
+ * Listen focused), then what's on now, the shows coming up and the schedule after what's on now
+ * by hour and show, loading more as it scrolls.
  */
 @Composable
 fun StationScreen(
@@ -179,97 +226,179 @@ fun StationScreen(
 ) {
     BackHandler(onBack = onBackPressed)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val playing by viewModel.playing.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
     when (val s = state) {
         StationState.Loading -> MusicHomeSkeleton(Modifier.fillMaxSize())
         StationState.Error -> Error(Modifier.fillMaxSize(), onRetry = viewModel::load)
         StationState.Gone -> MusicMessage(stringResource(R.string.music_no_stations))
         is StationState.Ready -> {
-            LaunchedEffect(Unit) { viewModel.followNow() }
             // Opened by a long press: the select key still held doesn't press Listen.
             Box(Modifier.ignoreHeldSelect()) {
-                StationContent(s, onListen = { onPlay(QueueRef.Station(viewModel.stationId)) }, onNearEnd = viewModel::more)
+                StationContent(
+                    s,
+                    listen = {
+                        ListenButton(viewModel.stationId, playing, it, onListen = { onPlay(QueueRef.Station(viewModel.stationId)) }, viewModel)
+                    },
+                    onNearEnd = viewModel::more,
+                )
             }
         }
     }
 }
 
+/**
+ * The page as a hero band and rows: what's on now across the top, over its own cover dimmed and
+ * blurred (the cover, the station and show on air, the track, how far into it, Listen); then
+ * the tracks up next in a row, and the shows coming up in another.
+ */
 @Composable
-private fun StationContent(s: StationState.Ready, onListen: () -> Unit, onNearEnd: () -> Unit) {
+private fun StationContent(s: StationState.Ready, listen: @Composable (Modifier) -> Unit, onNearEnd: () -> Unit) {
     val page = s.page
     val skew = page.schedule.skewMs
-    val rows = remember(page.schedule, s.nowMs) { scheduleRows(page.schedule.tracks, page.schedule.shows, s.nowMs) }
-    val now = rows.firstOrNull { it.kind == ScheduleRow.Kind.Track }?.track
+    val now = remember(page.schedule, s.nowMs) { trackOn(page.schedule.tracks, s.nowMs) }
+    val show = remember(page, s.nowMs) { showOn(page, s.nowMs) }
+    // Across the row each card has its time, so no hour headings; a show's still marks its start.
+    val rows = remember(page.schedule, s.nowMs) {
+        laterRows(page.schedule.tracks, page.schedule.shows, s.nowMs).filter { it.kind != ScheduleRow.Kind.Hour }
+    }
     val coming = page.comingUp.filter { it.startMs > s.nowMs }
-    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp)) {
-        Column(Modifier.width(320.dp)) {
-            MusicImage(
-                url = now?.imageUri?.ifEmpty { null } ?: page.station.imageUri,
-                contentDescription = page.station.name,
-                modifier = Modifier.size(260.dp).clip(JetStreamCardShape),
-                placeholderKey = page.station.id,
-                fallbackText = page.station.name,
-            )
-            Text(page.station.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
-            if (now != null) {
-                Text(stringResource(R.string.music_on_now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
-                Text("${now.artist} – ${now.title}", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(now.show.ifEmpty { null }, stringResource(R.string.music_until, clock(now.endMs, skew))).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
-                )
-            }
-            val focused = remember { mutableStateOf(false) }
-            Button(onClick = onListen, modifier = Modifier.padding(top = 16.dp).focusOnInitialVisibility(focused)) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.music_listen), modifier = Modifier.padding(start = 8.dp))
+    // The hero stays put (Listen focused in a scrolling list scrolled the page down); the rows
+    // below scroll.
+    Column(Modifier.fillMaxSize()) {
+    Hero(page, now, show, skew, listen)
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 48.dp)) {
+        if (rows.isNotEmpty()) {
+            item(key = "later") {
+                RowTitle(stringResource(R.string.music_station_up_next))
+                val list = rememberLazyListState()
+                val nearEnd by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 6 } == true } }
+                LaunchedEffect(list) { snapshotFlow { nearEnd }.distinctUntilChanged().filter { it }.collect { onNearEnd() } }
+                LazyRow(
+                    state = list,
+                    contentPadding = PaddingValues(horizontal = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    items(rows, key = { "${it.kind}-${it.startMs}" }) { row ->
+                        when (row.kind) {
+                            ScheduleRow.Kind.Hour -> {}
+                            ScheduleRow.Kind.Show -> RowMarker(row.show!!.name, airingLabel(row.show!!, skew))
+                            ScheduleRow.Kind.Track -> TrackCard(row.track!!, skew)
+                        }
+                    }
+                }
             }
         }
-        val list = rememberLazyListState()
-        val nearEnd by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 6 } == true } }
-        LaunchedEffect(list) { snapshotFlow { nearEnd }.distinctUntilChanged().filter { it }.collect { onNearEnd() } }
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxHeight().weight(1f).padding(start = 48.dp),
-            contentPadding = PaddingValues(bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            if (coming.isNotEmpty()) {
-                item(key = "coming") { Heading(stringResource(R.string.music_coming_up)) }
-                items(coming, key = { "c-${it.name}-${it.startMs}" }) { show -> ShowLine(show, skew) }
-            }
-            item(key = "later") { Heading(stringResource(R.string.music_later_today)) }
-            items(rows, key = { "${it.kind}-${it.startMs}" }) { row ->
-                when (row.kind) {
-                    ScheduleRow.Kind.Hour -> Text(
-                        hourLabel(row.startMs),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
-                    )
-                    ScheduleRow.Kind.Show -> ShowLine(row.show!!, skew)
-                    ScheduleRow.Kind.Track -> TrackLine(row.track!!, skew, onNow = row.track == now)
+        if (coming.isNotEmpty()) {
+            item(key = "coming") {
+                RowTitle(stringResource(R.string.music_coming_up))
+                LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(coming, key = { "c-${it.name}-${it.startMs}" }) { ShowCard(it, skew) }
                 }
             }
         }
     }
+    }
 }
 
+/** What's on now, over its own cover dimmed and blurred; else the station and Listen. */
 @Composable
-private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
-}
-
-/** A show: its image, name, when and what it is; focusable so the list scrolls through it. */
-@Composable
-private fun ShowLine(show: ShowAiring, skew: Long) {
-    Focusable { focused ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (show.imageUri.isNotEmpty()) {
-                MusicImage(show.imageUri, show.name, Modifier.size(56.dp).clip(JetStreamCardShape), placeholderKey = show.name)
+private fun Hero(page: StationPage, now: RadioTrack?, show: ShowAiring?, skew: Long, listen: @Composable (Modifier) -> Unit) {
+    val cover = now?.imageUri?.ifEmpty { null } ?: page.station.imageUri
+    Box(Modifier.fillMaxWidth().height(292.dp)) {
+        if (cover.isNotEmpty()) {
+            MusicImage(cover, null, Modifier.matchParentSize().blur(40.dp), placeholderKey = page.station.id)
+        }
+        // Dark enough for white text on any cover, fading into the page below.
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    0f to MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                    1f to MaterialTheme.colorScheme.surface,
+                )
+            )
+        )
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 48.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            MusicImage(
+                url = cover,
+                contentDescription = now?.album ?: page.station.name,
+                modifier = Modifier.size(252.dp).clip(JetStreamCardShape),
+                placeholderKey = page.station.id,
+                fallbackText = page.station.name,
+            )
+            Column(Modifier.weight(1f).padding(start = 32.dp, end = 32.dp)) {
+                if (now != null) {
+                    OnAir(page.station.name, show, skew)
+                    Text(
+                        now.title,
+                        style = MaterialTheme.typography.displaySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    Text(
+                        now.artist,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TrackProgress(now, skew, Modifier.padding(top = 16.dp).width(480.dp))
+                } else {
+                    Text(page.station.name, style = MaterialTheme.typography.displaySmall)
+                    if (page.station.description.isNotEmpty()) {
+                        Text(page.station.description, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(show.name, style = MaterialTheme.typography.titleSmall, color = if (focused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.primary)
+            val focused = remember { mutableStateOf(false) }
+            listen(Modifier.focusOnInitialVisibility(focused))
+        }
+    }
+}
+
+@Composable
+private fun RowTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 48.dp, top = 8.dp, bottom = 8.dp))
+}
+
+/** A later track: its cover, when it starts, the title and artist. */
+@Composable
+private fun TrackCard(track: RadioTrack, skew: Long) {
+    Focusable { _ ->
+        Column(Modifier.width(120.dp)) {
+            MusicImage(track.imageUri, track.album, Modifier.size(120.dp).clip(JetStreamCardShape), placeholderKey = track.album)
+            Text(clock(track.startMs, skew), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+            Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Where an hour or a show starts in the row: its name (and when a show airs), beside the tracks. */
+@Composable
+private fun RowMarker(title: String, detail: String?) {
+    Column(Modifier.width(120.dp).padding(top = 40.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A show coming up: its image (if any), name and when it airs. */
+@Composable
+private fun ShowCard(show: ShowAiring, skew: Long) {
+    Focusable { _ ->
+        Row(Modifier.width(360.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (show.imageUri.isNotEmpty()) {
+                MusicImage(show.imageUri, show.name, Modifier.size(72.dp).clip(JetStreamCardShape), placeholderKey = show.name)
+                Spacer(Modifier.width(12.dp))
+            }
+            Column {
+                Text(show.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOf(airingLabel(show, skew), show.description).filter { it.isNotEmpty() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -281,21 +410,86 @@ private fun ShowLine(show: ShowAiring, skew: Long) {
     }
 }
 
+/**
+ * Listen, or what the player is doing with this station: Listening (select pauses), Resume, or
+ * Jump to live once behind live.
+ */
 @Composable
-private fun TrackLine(track: RadioTrack, skew: Long, onNow: Boolean) {
-    Focusable { _ ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (onNow) stringResource(R.string.music_now) else clock(track.startMs, skew),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.width(88.dp),
-            )
-            MusicImage(track.imageUri, track.album, Modifier.size(40.dp).clip(JetStreamCardShape), placeholderKey = track.album)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun ListenButton(stationId: String, playing: NowPlaying, modifier: Modifier, onListen: () -> Unit, viewModel: StationViewModel) {
+    val tunedIn = playing.current?.live?.stationId == stationId
+    val (icon, label, action) = when {
+        !tunedIn -> Triple(Icons.Default.PlayArrow, R.string.music_listen, onListen)
+        playing.behindLive -> Triple(Icons.Default.SkipNext, R.string.music_jump_to_live, viewModel::jumpToLive)
+        // Playing, or filling to play: either way it's this station.
+        playing.playWhenReady -> Triple(Icons.Default.GraphicEq, R.string.music_listening, viewModel::togglePlay)
+        else -> Triple(Icons.Default.PlayArrow, R.string.music_resume, viewModel::togglePlay)
+    }
+    Button(onClick = action, modifier = modifier) {
+        Icon(icon, contentDescription = null)
+        Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/**
+ * How far into the track on now the station is, and until when: a thin bar that moves along
+ * every few seconds while the screen is shown.
+ */
+@Composable
+private fun TrackProgress(track: RadioTrack, skew: Long, modifier: Modifier = Modifier) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var deviceNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                deviceNow = System.currentTimeMillis()
+                delay(5_000)
             }
         }
+    }
+    val length = (track.endMs - track.startMs).coerceAtLeast(1)
+    val done = ((deviceNow + skew - track.startMs).toFloat() / length).coerceIn(0f, 1f)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f))
+        ) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(done).background(MaterialTheme.colorScheme.primary))
+        }
+        Text(
+            stringResource(R.string.music_until, clock(track.endMs, skew)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            modifier = Modifier.padding(start = 12.dp),
+        )
+    }
+}
+
+/** Where what's on comes from: ON AIR, the station, and the show on and until when. */
+@Composable
+private fun OnAir(station: String, show: ShowAiring?, skew: Long, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.music_on_air),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+        Text(
+            listOfNotNull(
+                station,
+                show?.let { it.name + " " + stringResource(R.string.music_until, clock(it.endMs, skew)) },
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp),
+        )
     }
 }
 
@@ -320,12 +514,6 @@ private fun Focusable(content: @Composable (focused: Boolean) -> Unit) {
 
 @Composable
 private fun clock(serverMs: Long, skew: Long): String = DateFormat.getTimeFormat(LocalContext.current).format(Date(serverMs - skew))
-
-@Composable
-private fun hourLabel(ms: Long): String {
-    val flags = DateUtils.FORMAT_SHOW_TIME or (if (DateUtils.isToday(ms)) 0 else DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY)
-    return DateUtils.formatDateTime(LocalContext.current, ms, flags)
-}
 
 @Composable
 private fun airingLabel(show: ShowAiring, skew: Long): String {

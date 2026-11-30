@@ -73,6 +73,8 @@ private:
         QString stationId;
         /** → or l: open its page when that's not what Enter does (a live station's schedule). */
         std::function<void()> open;
+        /** A station page's Listen row (this station's id): it follows what the player is doing. */
+        QString listenTo;
     };
 
     /** A page of rows: a sidebar section, or what it opened (an artist, an album). */
@@ -96,9 +98,13 @@ private:
         QString coverUri;
         /** The playlist this page shows, if it's one: shown again after an edit. */
         QVariant playlistId;
-        /** A live station's page: what it shows (StationPage), and which fill is the latest. */
+        /** A live station's page: what it shows (StationPage), and when it was fetched. */
         QVariantMap station;
-        int stationFill = 0;
+        qint64 fetchedAt = 0;
+        /** A page that keeps up with the time: which fill (or Radio's ask) is the latest. */
+        int follow = 0;
+        /** Brings a time-based page up to now: run when it's seen again and when the computer wakes. */
+        std::function<void()> catchUp;
         /** Rows to show: all, or those matching the filter (headings and actions hidden). */
         std::vector<int> visibleRows() const;
     };
@@ -179,6 +185,11 @@ private:
     PagePtr radioPage();
     /** Fills the Radio page's live stations with what's on, and again as tracks end. */
     void radioNow(const std::weak_ptr<Page> &page);
+    /** A station page's Listen row: Listen, or Listening / Resume / Jump to live while it's playing. */
+    Row listenRow(const QString &stationId);
+    void refreshListen();
+    /** The page on screen catches up, if it's one that keeps up with the time. */
+    void catchUp();
     /** A live station's page: Listen, the shows coming up, its schedule; more on request. */
     PagePtr stationPage(const QVariantMap &station);
     void fillStation(Page &page, const QString &stationId, const QVariantMap &data);

@@ -239,10 +239,17 @@ class LiveRadioTest {
         // In the gap nothing is on, and the list starts with what's next.
         assertNull(trackOn(tracks, t0 + 50 * 60_000))
         assertEquals("Two", names(laterRows(tracks, emptyList(), t0 + 50 * 60_000, zone))[1])
-        // A show on now keeps its heading, from its own start, while more of it is to come.
-        val rows = laterRows(tracks, emptyList(), t0 + 90 * 60_000, zone)
-        assertEquals(listOf("Show Night", "Four"), names(rows))
-        assertEquals(t0 + 80 * 60_000, rows.first().show!!.startMs)
+        // The rest of the show on now is listed by the hour, not under the show's name.
+        assertEquals(listOf("Hour 12", "Four"), names(laterRows(tracks, emptyList(), t0 + 90 * 60_000, zone)))
+        // Before the show, it has its heading.
+        assertEquals(listOf("Show Night", "Three", "Four"), names(laterRows(tracks, emptyList(), t0 + 75 * 60_000, zone)))
+        // The show on now: from the shows coming up when they have it, else from its tracks.
+        val schedule = RadioSchedule("st-1", "Jazz FM", "", tracks, listOf(RadioShow("Night", description = "Late")), 0)
+        val page = StationPage(Station("st-1", "Jazz FM", "", "", live = true), schedule, emptyList())
+        assertEquals(ShowAiring("Night", "", "Late", t0 + 80 * 60_000, t0 + 3 * h), showOn(page, t0 + 90 * 60_000))
+        val aired = ShowAiring("Night", "n.png", "All night", t0 + 60 * 60_000, t0 + 4 * h)
+        assertEquals(aired, showOn(page.copy(comingUp = listOf(aired)), t0 + 90 * 60_000))
+        assertNull(showOn(page, t0 + 75 * 60_000))
         // Its last track on now: nothing later in the loaded hours.
         assertEquals(emptyList(), laterRows(tracks, emptyList(), t0 + 2 * h + 60_000, zone))
     }

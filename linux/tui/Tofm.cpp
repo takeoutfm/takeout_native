@@ -64,6 +64,17 @@ Tofm::Tofm(TakeoutCore *core, Player *player)
             : detail;
         flash(title.isEmpty() ? QStringLiteral("Can't play this: %1").arg(why) : QStringLiteral("Can't play “%1”: %2").arg(title, why));
     });
+    // The computer woke: the page on screen catches up (Qt's timers stopped while it slept).
+    QObject::connect(core, &TakeoutCore::woke, core, [this] {
+        catchUp();
+        redraw();
+    });
+    // A station page's Listen follows the player.
+    for (auto signal : {&Player::currentChanged, &Player::playingChanged, &Player::behindLiveChanged})
+        QObject::connect(player, signal, core, [this] {
+            refreshListen();
+            redraw();
+        });
     for (auto signal : {&Player::itemsChanged, &Player::currentChanged, &Player::playingChanged,
                         &Player::positionChanged, &Player::durationChanged, &Player::repeatModeChanged})
         QObject::connect(player, signal, core, [this] { redraw(); });

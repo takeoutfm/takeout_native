@@ -7,7 +7,7 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 
-// A live station's page: what's on, what's on later today and the shows coming up. Every app
+// A live station's page: what's on, what's up next and the shows coming up. Every app
 // draws the same rows (scheduleRows), so they read alike.
 
 /** One airing of a show on a live station; times are the server's, in epoch ms. */
@@ -92,8 +92,9 @@ fun trackOn(tracks: List<RadioTrack>, nowMs: Long): RadioTrack? =
 
 /**
  * A station page's schedule list (RADIO-14): [scheduleRows] after the track on now, which the
- * page shows on its own above. A heading left with no tracks under it goes too; the heading of
- * a show that's on stays while more of it is to come, with the show's own start.
+ * page shows on its own above, with its show. The rest of the show on now is listed by the hour,
+ * not under the show's name again (that's what's on, not what's later); a heading left with no
+ * tracks under it goes too.
  */
 fun laterRows(
     tracks: List<RadioTrack>,
@@ -102,11 +103,42 @@ fun laterRows(
     zone: TimeZone = TimeZone.currentSystemDefault(),
 ): List<ScheduleRow> {
     val on = trackOn(tracks, nowMs)
-    val rows = scheduleRows(tracks, shows, nowMs, zone)
-        .filterNot { it.kind == ScheduleRow.Kind.Track && it.track == on }
+    var listed = tracks
+    if (on != null && on.show.isNotEmpty()) {
+        // The show on now runs as long as its tracks are back to back from the one on.
+        val from = tracks.indexOf(on)
+        var end = from
+        while (end + 1 < tracks.size && tracks[end + 1].show == on.show && tracks[end + 1].startMs <= tracks[end].endMs) end++
+        listed = tracks.mapIndexed { i, t -> if (i in from..end) t.copy(show = "") else t }
+    }
+    val rows = scheduleRows(listed, shows, nowMs, zone)
+        .filterNot { it.kind == ScheduleRow.Kind.Track && it.startMs == on?.startMs }
     return rows.filterIndexed { i, row ->
         row.kind == ScheduleRow.Kind.Track || rows.getOrNull(i + 1)?.kind == ScheduleRow.Kind.Track
     }
+}
+
+/**
+ * The show on at [nowMs] (server time) on a station's page, or null when none is: its airing from
+ * the shows coming up (its end and description), else from the loaded schedule (its tracks back
+ * to back from the one on). Its start may be no earlier than the loaded schedule's (the shows
+ * coming up come from the schedule too before the server's shows API), so pages say until when.
+ */
+fun showOn(page: StationPage, nowMs: Long): ShowAiring? =
+    showOn(page.schedule.tracks, page.schedule.shows, page.comingUp, nowMs)
+
+/** [showOn] from a page's parts: its loaded [tracks] and [shows], and the shows [comingUp]. */
+fun showOn(tracks: List<RadioTrack>, shows: List<RadioShow>, comingUp: List<ShowAiring>, nowMs: Long): ShowAiring? {
+    val on = trackOn(tracks, nowMs) ?: return null
+    if (on.show.isEmpty()) return null
+    comingUp.firstOrNull { it.name == on.show && it.startMs <= nowMs && it.endMs > nowMs }?.let { return it }
+    val i = tracks.indexOf(on)
+    var first = i
+    while (first > 0 && tracks[first - 1].show == on.show && tracks[first - 1].endMs >= tracks[first].startMs) first--
+    var last = i
+    while (last + 1 < tracks.size && tracks[last + 1].show == on.show && tracks[last + 1].startMs <= tracks[last].endMs) last++
+    val info = shows.firstOrNull { it.name == on.show }
+    return ShowAiring(on.show, info?.imageUri.orEmpty(), info?.description.orEmpty(), tracks[first].startMs, tracks[last].endMs)
 }
 
 /** The start of the hour (by the clock in [zone]) that [ms] is in. */

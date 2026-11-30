@@ -2,14 +2,15 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import TakeoutFM
 import org.kde.ki18n
 
 /**
- * A live station's page (RADIO-14): Listen and what's on now, the shows coming up, then the
- * schedule by hour and show, loading more as it scrolls to the end. Its tracks have the usual
- * track menu; the station itself can only be tuned in to.
+ * A live station's page (RADIO-14): what's on now as a band over its own cover blurred (the
+ * cover, ON AIR with the station and the show on, the track, how far into it, Listen), the
+ * shows coming up, then what's up next by hour and show, loading more as it scrolls to the end. Its tracks have the usual track menu; the station itself can only be tuned in to.
  */
 AppPage {
     id: page
@@ -28,12 +29,16 @@ AppPage {
     /** The server's time at the last catch-up (epoch ms), and when the schedule was fetched. */
     property real now: Date.now()
     property real fetchedAt: 0
+    /** The device clock for the progress bar, moved every few seconds while the page is seen. */
+    property real clock: Date.now()
 
     readonly property var shown: data?.station ?? station
     readonly property real skew: data?.schedule?.skewMs ?? 0
-    /** The track on now (the first left in the rows), or null: set with the rows, since as a
-     * binding on them (`rows.find(…)`) it read as undefined and "On now" never showed. */
+    /** The track on now, or null (off the air, or a gap), and the show on: set with the rows. */
     property var trackOn: null
+    property var showOn: null
+    /** This station is the one the player has. */
+    readonly property bool tunedIn: Player.current?.live?.stationId === stationId
     readonly property var comingUp: (data?.comingUp ?? []).filter(s => s.startMs > now)
     title: shown?.name ?? ""
 
@@ -67,12 +72,15 @@ AppPage {
         else redraw()
     }
 
-    /** The rows for now: tracks that have ended drop off. */
+    /** What's on now and the rows after it: tracks that have ended drop off. */
     function redraw() {
         now = Date.now() + skew
-        Core.call("scheduleRows", {tracks: tracks, shows: shows, nowMs: now}, result => {
-            rows = result ?? []
-            trackOn = rows.find(r => r.kind === "Track")?.track ?? null
+        Core.call("laterRows", {tracks: tracks, shows: shows, comingUp: data?.comingUp ?? [], nowMs: now}, result => {
+            trackOn = result?.on ?? null
+            showOn = result?.show ?? null
+            // Each track has its time, so no hour headings (tofm keeps them); a show's still
+            // marks its start.
+            rows = (result?.rows ?? []).filter(r => r.kind !== "Hour")
             following.arm()
         })
     }
@@ -117,6 +125,13 @@ AppPage {
             interval = page.trackOn ? Math.max(1000, Math.min(page.trackOn.endMs - page.skew - Date.now() + 500, 60000)) : 60000
         }
     }
+    Timer {
+        interval: 5000
+        repeat: true
+        running: following.running && !!page.trackOn
+        triggeredOnStart: true
+        onTriggered: page.clock = Date.now()
+    }
     Connections {
         target: Core
         function onWoke() { page.catchUp() }
@@ -144,58 +159,130 @@ AppPage {
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        RowLayout {
+        // What's on now, over its own cover blurred: the cover, ON AIR with the station and the
+        // show on, the track and how far into it, and Listen (or what the player is doing).
+        Item {
+            id: hero
             Layout.fillWidth: true
-            spacing: Kirigami.Units.largeSpacing * 2
+            implicitHeight: heroRow.implicitHeight + Kirigami.Units.gridUnit * 2
+            readonly property string cover: page.trackOn?.imageUri || (page.shown?.imageUri ?? "")
+            clip: true
 
             Art {
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 10
-                Layout.alignment: Qt.AlignTop
-                url: page.trackOn?.imageUri || (page.shown?.imageUri ?? "")
-                fillMode: Image.PreserveAspectFit
+                id: backdrop
+                anchors.fill: parent
+                url: hero.cover
+                visible: false
             }
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignTop
-                QQC2.Label {
-                    visible: !!page.trackOn
-                    text: KI18n.i18n("On now")
-                    color: Kirigami.Theme.highlightColor
-                    font.weight: Font.DemiBold
+            MultiEffect {
+                anchors.fill: parent
+                source: backdrop
+                visible: hero.cover.length > 0
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 64
+                saturation: 0.2
+            }
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.55) }
+                    GradientStop { position: 1; color: Kirigami.Theme.backgroundColor }
                 }
-                Kirigami.Heading {
-                    Layout.fillWidth: true
-                    visible: !!page.trackOn
-                    level: 2
-                    text: page.trackOn?.title ?? ""
-                    elide: Text.ElideRight
+            }
+
+            RowLayout {
+                id: heroRow
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Kirigami.Units.gridUnit
+                spacing: Kirigami.Units.gridUnit * 1.5
+
+                Art {
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+                    Layout.alignment: Qt.AlignBottom
+                    url: hero.cover
                 }
-                QQC2.Label {
+                ColumnLayout {
                     Layout.fillWidth: true
-                    visible: !!page.trackOn
-                    text: page.trackOn?.artist ?? ""
-                    elide: Text.ElideRight
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    visible: !!page.trackOn
-                    text: [page.trackOn?.show ?? "", page.trackOn ? KI18n.i18n("until %1", page.time(page.trackOn.endMs)) : ""]
-                        .filter(s => s).join(" · ")
-                    opacity: 0.7
-                }
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    text: page.shown?.description ?? ""
-                    visible: text.length > 0
-                    wrapMode: Text.Wrap
-                    opacity: 0.7
+                    Layout.alignment: Qt.AlignBottom
+                    spacing: Kirigami.Units.smallSpacing
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing * 2
+                        QQC2.Label {
+                            visible: !!page.trackOn
+                            text: KI18n.i18n("ON AIR")
+                            color: Kirigami.Theme.highlightedTextColor
+                            font.weight: Font.DemiBold
+                            leftPadding: Kirigami.Units.smallSpacing * 1.5
+                            rightPadding: leftPadding
+                            background: Rectangle { color: Kirigami.Theme.highlightColor; radius: Kirigami.Units.cornerRadius }
+                        }
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: [page.shown?.name ?? "",
+                                   page.showOn ? KI18n.i18n("%1 until %2", page.showOn.name, page.time(page.showOn.endMs)) : ""]
+                                .filter(s => s).join(" · ")
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Kirigami.Heading {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        level: 1
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2.2
+                        text: page.trackOn?.title ?? (page.shown?.description ?? "")
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        visible: !!page.trackOn
+                        text: page.trackOn?.artist ?? ""
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
+                        opacity: 0.8
+                        elide: Text.ElideRight
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Kirigami.Units.largeSpacing
+                        visible: !!page.trackOn
+                        spacing: Kirigami.Units.largeSpacing
+                        QQC2.ProgressBar {
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+                            from: 0
+                            to: 1
+                            value: page.trackOn ? Math.max(0, Math.min(1, (page.clock + page.skew - page.trackOn.startMs) / (page.trackOn.endMs - page.trackOn.startMs))) : 0
+                        }
+                        QQC2.Label {
+                            text: page.trackOn ? KI18n.i18n("until %1", page.time(page.trackOn.endMs)) : ""
+                            opacity: 0.7
+                        }
+                    }
                 }
                 QQC2.Button {
-                    Layout.topMargin: Kirigami.Units.smallSpacing
-                    text: KI18n.i18n("Listen")
-                    icon.name: "media-playback-start"
-                    onClicked: applicationWindow().playCall("stationQueue", {stationId: page.stationId})
+                    Layout.alignment: Qt.AlignBottom
+                    readonly property string mode: !page.tunedIn ? "listen"
+                        : Player.behindLive ? "behind" : Player.playing ? "listening" : "paused"
+                    text: mode === "behind" ? KI18n.i18n("Jump to Live")
+                        : mode === "listening" ? KI18n.i18n("Listening")
+                        : mode === "paused" ? KI18n.i18n("Resume") : KI18n.i18n("Listen")
+                    icon.name: mode === "behind" ? "go-last" : mode === "listening" ? "media-playback-playing"
+                        : "media-playback-start"
+                    highlighted: mode !== "listening"
+                    QQC2.ToolTip.text: KI18n.i18n("Pause")
+                    QQC2.ToolTip.visible: mode === "listening" && hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    onClicked: {
+                        if (mode === "behind") Player.jumpToLive()
+                        else if (mode === "listening") Player.pause()
+                        else if (mode === "paused") Player.resume()
+                        else applicationWindow().playCall("stationQueue", {stationId: page.stationId})
+                    }
                 }
             }
         }
@@ -222,7 +309,7 @@ AppPage {
 
         SectionHeading {
             visible: page.rows.length > 0
-            text: KI18n.i18n("Later today")
+            text: KI18n.i18n("Up next")
         }
         Repeater {
             model: page.rows
@@ -247,15 +334,13 @@ AppPage {
                 Component {
                     id: trackRow
                     TrackRow {
-                        readonly property bool now: entry.modelData.kind === "Track" && entry.modelData.track.startMs === page.trackOn?.startMs
-                        number: now ? KI18n.i18n("Now") : page.time(entry.modelData.track.startMs)
+                        number: page.time(entry.modelData.track.startMs)
                         numberWidth: Kirigami.Units.gridUnit * 4
                         title: entry.modelData.track.title
                         subtitle: entry.modelData.track.artist
                         imageUri: entry.modelData.track.imageUri
                         trackId: entry.modelData.track.trackId
                         etag: entry.modelData.track.etag
-                        font.bold: now
                     }
                 }
             }

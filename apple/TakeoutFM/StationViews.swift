@@ -64,7 +64,7 @@ struct StationPageView: View {
                     }
                 }
                 if !rows.isEmpty {
-                    SectionTitle("Later Today").padding(.top, 20).padding(.bottom, 6)
+                    SectionTitle("Up Next").padding(.top, 20).padding(.bottom, 6)
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         self.row(row)
                     }

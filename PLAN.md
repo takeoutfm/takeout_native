@@ -44,10 +44,7 @@ would notice. Fixing one updates its status table in the same commit.
 | Mark an episode played | watch | POD-7 |
 | Subscribe to a podcast; repeat | watch | POD-1, PLAY-5 |
 | Connect ListenBrainz | watch | LISTEN-5 |
-| A live station's page: the station first (Listen showing when it's the one playing), then on now as its own entry; the list after it (`trackOn`, `laterRows`) | phone, TV, Linux, tofm | RADIO-14 |
-| A live station's page fetches afresh and catches up on return | phone, TV, tofm | FRESH-1, FRESH-2 |
 | Relative times ("5 minutes ago") move on while shown | phone, TV, Linux, tofm | FRESH-6 |
-| Radio's what's-on catches up on waking, and stops when not shown | watch, tofm | FRESH-2, FRESH-3 |
 | Want List (an artist's missing albums) | TV, Mac/iOS, Linux, tofm | LIB-16 |
 | Sizes and order on the Downloads page | watch | CACHE-17 |
 | Picture-in-picture for video and live TV | iOS (waits for VLCKit 4, still alpha; the Mac floats on top instead) | VIDEO-9, LIVE-13 |

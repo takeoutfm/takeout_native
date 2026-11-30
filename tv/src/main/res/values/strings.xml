@@ -106,11 +106,14 @@ https://www.apache.org/licenses/LICENSE-2.0
     <string name="music_behind_live">Behind live</string>
     <string name="music_jump_to_live">Jump to live</string>
     <string name="music_on_now">On now</string>
+    <string name="music_on_air">ON AIR</string>
     <string name="music_until">until %1$s</string>
     <string name="music_listen">Listen</string>
+    <string name="music_listening">Listening</string>
+    <string name="music_resume">Resume</string>
     <string name="music_now">Now</string>
     <string name="music_coming_up">Coming up</string>
-    <string name="music_later_today">Later today</string>
+    <string name="music_station_up_next">Up next</string>
     <string name="music_up_next_on">Up next on %1$s</string>
     <string name="music_new_release">New release</string>
     <string name="music_stop">Stop</string>

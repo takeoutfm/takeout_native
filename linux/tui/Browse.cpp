@@ -109,9 +109,18 @@ void Tofm::push(const PagePtr &page)
 
 void Tofm::back()
 {
-    if (m_stack.size() > 1) m_stack.pop_back();
-    else m_sidebarFocused = true;
+    if (m_stack.size() > 1) {
+        m_stack.pop_back();
+        catchUp(); // the page under it may have fallen behind
+    } else {
+        m_sidebarFocused = true;
+    }
     redraw();
+}
+
+void Tofm::catchUp()
+{
+    if (Page *page = currentPage(); page && page->catchUp) page->catchUp();
 }
 
 std::vector<Tofm::Section> Tofm::sections() const

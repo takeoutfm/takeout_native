@@ -61,10 +61,10 @@
     <!-- Radio -->
     <string name="radio_live">Live</string>
     <string name="coming_up">Coming up</string>
-    <string name="later_today">Later today</string>
     <string name="on_now">On now</string>
     <string name="until_time">until %1$s</string>
     <string name="listen">Listen</string>
+    <string name="listening">Listening</string>
     <string name="now">Now</string>
     <string name="station_schedule">Schedule</string>
     <string name="radio_streams">Streams</string>

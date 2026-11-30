@@ -29,9 +29,9 @@ are.
   started before the screen went off ends that much late. So the loop must restart when the
   screen is back: collect with `collectAsStateWithLifecycle` (a `Flow` that loops, as
   `MusicTabsViewModel.radioNow`), or run it in `repeatOnLifecycle(STARTED)` (the phone's Live
-  `keepUp`), or catch up on `ON_RESUME` (the TV's `LiveScreen`). A bare `LaunchedEffect` or
-  `produceState` loop keeps running while stopped and doesn't catch up on return (the station
-  pages, the watch's Radio page). Android Auto's Radio folder tells browsers it changed at
+  `keepUp`, the station pages' `follow`, the watch's Radio page), or catch up on `ON_RESUME`
+  (the TV's `LiveScreen`). A bare `LaunchedEffect` or `produceState` loop keeps running while
+  stopped and doesn't catch up on return. Android Auto's Radio folder tells browsers it changed at
   `refreshAtMs` (`notifyChildrenChanged`), so only a car showing it asks again.
 - **Mac/iOS.** A `.task` loop on the page: cancelled when it disappears, started again when it
   appears. `Task.sleep(for:)` is on the `ContinuousClock`, which counts time asleep, so a wait
@@ -43,9 +43,10 @@ are.
   fires (QML timers can fire up to 5% early). Catch-up on `Core.woke` (logind's
   `PrepareForSleep`), on the application becoming active and when the timer starts running
   again (`RadioPage`, `StationPage`, `LivePage`).
-- **tofm.** `QTimer::singleShot` on Qt's monotonic clock, which stops while the computer sleeps,
-  and no wake signal yet: it needs `woke` from the core, as the KDE app has, and its station
-  page needs the 30-minute fetch afresh.
+- **tofm.** `QTimer::singleShot` on Qt's monotonic clock, which stops while the computer sleeps.
+  A page that keeps up has a `catchUp` (the Radio page, a station page), run on the core's
+  `woke` and when the page is shown again (back to it); its timer acts only while the page is
+  the one on screen, and a counter (`Page::follow`) retires the timers of earlier fills.
 
 ## Relative times
 

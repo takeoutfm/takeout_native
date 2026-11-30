@@ -20,10 +20,12 @@ streamed for them.
   schedule, the shows coming up from `/api/radio/{id}/shows`, else from the schedule),
   `stationMore` (the next three hours) and `scheduleRows` (tracks under their hour, or their
   show while it's on). A page shows `trackOn` (the track on now, or none in a gap) above the
-  list and draws `laterRows`: `scheduleRows` without that track, and without a heading left
-  empty (a show on now keeps its heading, from the show's start, while more of it is to come).
-  Mac/iOS draws `laterRows`; the phone, TV, Linux and tofm still draw `scheduleRows` and take
-  its first track as on now, so their lists repeat it.
+  list and draws `laterRows`: `scheduleRows` without that track, the rest of the show on now
+  under its hours rather than the show's heading (the show is said with what's on), and
+  without a heading left empty.
+  Every app draws them (Linux and tofm through the core's `laterRows` call, which returns both).
+  The page puts the station first (what it is, and Listen, which shows what the player is doing
+  with it: Listening, Resume or Jump to live), then on now as its own entry.
 - A stream is a `QueueItem` with no ETag, which is how every player tells it apart (no
   seeking, never cached). `listen/ListenRules.parseStreamTitle` splits an ICY title;
   `music/StreamHistory` keeps the songs heard (database).
@@ -52,7 +54,7 @@ streamed for them.
   (`RecentPage.qml`) from `Core.streamHistory`.
 - Station pages: the phone's `StationScreen` (`StationRoute`; long press on a live tile, or
   the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
-  the card), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
+  the card; a fixed hero of what's on, its show from the shared `showOn`, above rows that scroll), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
   station line), the Mac/iOS `StationPageView` (`Route.station`; a live tile's ⓘ, or the station
   line in Now Playing: pushed on the Mac and iPad, a sheet over the iPhone's card) and tofm's
   `stationPage` (→ on a live station; "… Later" loads more). Each moves
@@ -60,7 +62,9 @@ streamed for them.
   catches up like the Live guide (shown again, wake, the app brought back) and fetches the page
   again once the loaded schedule has under 30 minutes left, so one left open overnight isn't
   empty. The Mac/iOS page does the same from one `.task` loop, sleeping until the track on
-  now ends (a minute at most, so waking from sleep catches up too).
+  now ends (a minute at most, so waking from sleep catches up too); the phone and TV from
+  `StationViewModel.follow`, run in `repeatOnLifecycle(STARTED)`; tofm from its page's
+  `catchUp` (shown again, `woke`).
 - Mac/iOS: `AudioPlayer` follows a live track through `SwiftCalls`' `liveCheck`, `liveResume`
   and `liveMore` (the shared rules): as each track starts it keeps to the schedule (seek or
   jump to live) and, when two or fewer are left (`LiveRadio.needsMore`), appends the next ones

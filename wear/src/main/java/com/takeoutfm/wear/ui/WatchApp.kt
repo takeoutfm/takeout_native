@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -297,9 +298,12 @@ private fun Pages(vm: WatchViewModel) {
         }
         composable("radio") {
             val state = load("radio") { vm.music.radio().flatMap { it.stations } }
-            // What's on each live station, again when the first of those tracks ends.
-            val onNow by produceState<RadioNow?>(null) {
-                while (true) {
+            // What's on each live station, again when the first of those tracks ends; only while
+            // the page is shown (STARTED), so it stops when not seen and catches up at once when
+            // it's back (the screen on, the page returned to).
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            val onNow by produceState<RadioNow?>(null, lifecycle) {
+                lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) { while (true) {
                     value = try {
                         vm.music.radioNow()
                     } catch (e: CancellationException) {
@@ -309,7 +313,7 @@ private fun Pages(vm: WatchViewModel) {
                     }
                     val wait = value?.refreshAtMs?.takeIf { it > 0 }?.let { it - System.currentTimeMillis() } ?: 60_000L
                     delay(wait.coerceIn(2_000L, 10 * 60_000L))
-                }
+                } }
             }
             ListPage(stringResource(R.string.radio)) {
                 status(state)

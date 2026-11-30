@@ -22,6 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.OutlinedButton
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
@@ -64,7 +70,9 @@ import com.takeoutfm.shared.music.ScheduleRow
 import com.takeoutfm.shared.music.ShowAiring
 import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.TakeoutMusicRepository
-import com.takeoutfm.shared.music.scheduleRows
+import com.takeoutfm.shared.music.laterRows
+import com.takeoutfm.shared.music.trackOn
+import com.takeoutfm.media.NowPlaying
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Date
 import javax.inject.Inject
@@ -93,6 +101,8 @@ class StationViewModel @Inject constructor(
     val state: StateFlow<Load<StationState?>> = _state.asStateFlow()
     private val moreLock = Mutex()
     private var noMore = false
+    /** When the page was last fetched (device clock), so a station with nothing on isn't asked each minute. */
+    private var fetchedAt = 0L
 
     init {
         load()
@@ -100,13 +110,20 @@ class StationViewModel @Inject constructor(
 
     fun load() {
         viewModelScope.launch {
-            _state.value = try {
-                Load.Loaded(music.stationPage(stationId)?.let { StationState(it, serverNow(it.schedule)) })
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Load.Failed
-            }
+            _state.value = fetch() ?: Load.Failed
+        }
+    }
+
+    /** The page afresh, or null when that failed (a station off the air is Loaded(null)). */
+    private suspend fun fetch(): Load<StationState?>? {
+        fetchedAt = System.currentTimeMillis()
+        return try {
+            noMore = false
+            Load.Loaded(music.stationPage(stationId)?.let { StationState(it, serverNow(it.schedule)) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
         }
     }
 
@@ -146,17 +163,41 @@ class StationViewModel @Inject constructor(
         }
     }
 
-    /** Moves "on now" along as tracks end, while the page is shown. */
-    suspend fun followNow() {
+    /**
+     * Keeps the page current while it's shown (FRESH-1, FRESH-2): run from STARTED, so it
+     * catches up at once when the page or the screen comes back. Moves "on now" along as each
+     * track ends (a minute at most, or when nothing's on), and fetches the page afresh once the
+     * loaded schedule has under 30 minutes left (left open overnight, it had ended); not more
+     * than once a minute, and a failure keeps what's shown.
+     */
+    suspend fun follow() {
         while (true) {
             val s = (_state.value as? Load.Loaded)?.value
-            val nowMs = s?.let { serverNow(it.page.schedule) } ?: return
-            val ends = s.page.schedule.tracks.firstOrNull { it.endMs > nowMs }?.endMs ?: return
-            delay((ends - nowMs).coerceAtLeast(1_000L) + 500)
-            _state.update { load ->
-                val st = (load as? Load.Loaded)?.value ?: return@update load
-                Load.Loaded(st.copy(nowMs = serverNow(st.page.schedule)))
+            if (s != null) {
+                val nowMs = serverNow(s.page.schedule)
+                val end = s.page.schedule.tracks.lastOrNull()?.endMs ?: 0L
+                val fresh = if (end - nowMs < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 60_000L) fetch() else null
+                _state.update { load ->
+                    when {
+                        fresh != null -> fresh
+                        load is Load.Loaded && load.value != null -> Load.Loaded(load.value.copy(nowMs = serverNow(load.value.page.schedule)))
+                        else -> load
+                    }
+                }
+            } else if (_state.value is Load.Failed || _state.value == Load.Loaded(null)) {
+                if (System.currentTimeMillis() - fetchedAt > 60_000L) fetch()?.let { _state.value = it }
             }
+            val st = (_state.value as? Load.Loaded)?.value
+            val nowMs = st?.let { serverNow(it.page.schedule) } ?: 0L
+            // The next change: the end of the track on now, or the start of the next one.
+            val next = st?.page?.schedule?.tracks?.firstNotNullOfOrNull { t ->
+                when {
+                    t.startMs > nowMs -> t.startMs
+                    t.endMs > nowMs -> t.endMs
+                    else -> null
+                }
+            }
+            delay(if (next == null) 60_000L else (next - nowMs + 500).coerceIn(1_000L, 60_000L))
         }
     }
 
@@ -164,26 +205,29 @@ class StationViewModel @Inject constructor(
 }
 
 /**
- * A live station's page (RADIO-14): Listen, what's on now and until when, the shows coming up,
- * then the schedule by hour and show, loading more as it scrolls. A track can be played on its
+ * A live station's page (RADIO-14): the station (what it is, Listen), what's on now and until
+ * when, the shows coming up, then the schedule after what's on now by hour and show, loading
+ * more as it scrolls. A track can be played on its
  * own, queued or ♥'d; the station itself can only be tuned in to.
  */
 @Composable
 fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
+    val playing by main.nowPlaying.collectAsStateWithLifecycle()
     val s = (state as? Load.Loaded)?.value
-    LaunchedEffect(s != null) { if (s != null) viewModel.followNow() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
     MusicPage(title = s?.page?.station?.name.orEmpty(), onBack = nav.back) { padding ->
         if (s == null) {
             LoadingOrEmpty(state is Load.Loading, stringResource(R.string.cant_load), Modifier.padding(padding))
             return@MusicPage
         }
         val page = s.page
+        val now = remember(page.schedule, s.nowMs) { trackOn(page.schedule.tracks, s.nowMs) }
         val rows = remember(page.schedule, s.nowMs) {
-            scheduleRows(page.schedule.tracks, page.schedule.shows, s.nowMs)
+            laterRows(page.schedule.tracks, page.schedule.shows, s.nowMs)
         }
-        val now = rows.firstOrNull { it.kind == ScheduleRow.Kind.Track }?.track
         val coming = page.comingUp.filter { it.startMs > s.nowMs }
         val list = rememberLazyListState()
         // More of the schedule as the end comes into view.
@@ -192,8 +236,12 @@ fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewMode
             snapshotFlow { nearEnd }.distinctUntilChanged().filter { it }.collect { viewModel.more() }
         }
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 96.dp)) {
-            item(key = "header") {
-                StationHeader(page, now, onListen = { main.playStation(page.station.id) })
+            item(key = "header") { StationHeader(page, playing, main) }
+            if (now != null) {
+                item(key = "now") {
+                    SectionTitle(stringResource(R.string.on_now))
+                    OnNow(now, page)
+                }
             }
             if (coming.isNotEmpty()) {
                 item(key = "coming") {
@@ -203,7 +251,7 @@ fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewMode
                     }
                 }
             }
-            item(key = "later") { SectionTitle(stringResource(R.string.later_today)) }
+            if (rows.isNotEmpty()) item(key = "later") { SectionTitle(stringResource(R.string.up_next)) }
             items(rows, key = { "${it.kind}-${it.startMs}" }) { row ->
                 when (row.kind) {
                     ScheduleRow.Kind.Hour -> Text(
@@ -218,7 +266,6 @@ fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewMode
                         ScheduleTrack(
                             track = track,
                             skewMs = page.schedule.skewMs,
-                            onNow = track == now,
                             favorite = track.etag in favorites,
                             main = main,
                         )
@@ -229,37 +276,64 @@ fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewMode
     }
 }
 
+/** The station: what it is, and Listen (or what the player is doing with it). */
 @Composable
-private fun StationHeader(page: StationPage, now: RadioTrack?, onListen: () -> Unit) {
-    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        val cover = now?.imageUri?.ifEmpty { null } ?: page.station.imageUri
-        Art(cover, page.station.name, Modifier.size(112.dp), RoundedCornerShape(8.dp))
+private fun StationHeader(page: StationPage, playing: NowPlaying, main: MainViewModel) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        if (page.station.description.isNotEmpty()) {
+            Text(
+                page.station.description,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ListenButton(page.station.id, playing, main, Modifier.padding(top = 12.dp))
+    }
+}
+
+/**
+ * Listen, or what the player is doing with this station: Listening (a tap pauses), Resume, or
+ * Jump to live once behind live.
+ */
+@Composable
+private fun ListenButton(stationId: String, playing: NowPlaying, main: MainViewModel, modifier: Modifier = Modifier) {
+    val tunedIn = playing.current?.live?.stationId == stationId
+    when {
+        !tunedIn -> Button(onClick = { main.playStation(stationId) }, modifier = modifier) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Text(stringResource(R.string.listen), modifier = Modifier.padding(start = 4.dp))
+        }
+        playing.behindLive -> Button(onClick = { main.jumpToLive() }, modifier = modifier) {
+            Icon(Icons.Filled.SkipNext, contentDescription = null)
+            Text(stringResource(R.string.jump_to_live), modifier = Modifier.padding(start = 4.dp))
+        }
+        // Playing, or filling to play: either way it's this station.
+        playing.playWhenReady -> OutlinedButton(onClick = { main.togglePlay() }, modifier = modifier) {
+            Icon(Icons.Filled.GraphicEq, contentDescription = null)
+            Text(stringResource(R.string.listening), modifier = Modifier.padding(start = 4.dp))
+        }
+        else -> Button(onClick = { main.togglePlay() }, modifier = modifier) {
+            Icon(Icons.Filled.PlayArrow, contentDescription = null)
+            Text(stringResource(R.string.resume), modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/** What's on now, as its own entry: the cover, the track, the show and until when. */
+@Composable
+private fun OnNow(now: RadioTrack, page: StationPage) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val cover = now.imageUri.ifEmpty { page.station.imageUri }
+        Art(cover, now.album, Modifier.size(88.dp), RoundedCornerShape(8.dp))
         Column(Modifier.padding(start = 16.dp).weight(1f)) {
-            Text(stringResource(R.string.on_now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            if (now != null) {
-                Text(now.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(now.artist, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(now.show.ifEmpty { null }, stringResource(R.string.until_time, clock(now.endMs, page.schedule.skewMs)))
-                        .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (page.station.description.isNotEmpty()) {
-                Text(
-                    page.station.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            Button(onClick = onListen, modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.listen), modifier = Modifier.padding(start = 4.dp))
-            }
+            Text(now.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(now.artist, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(now.show.ifEmpty { null }, stringResource(R.string.until_time, clock(now.endMs, page.schedule.skewMs)))
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -303,22 +377,22 @@ private fun ShowHeading(show: ShowAiring, skewMs: Long) {
  * own, play it next or add it to the queue, ♥.
  */
 @Composable
-private fun ScheduleTrack(track: RadioTrack, skewMs: Long, onNow: Boolean, favorite: Boolean, main: MainViewModel) {
+private fun ScheduleTrack(track: RadioTrack, skewMs: Long, favorite: Boolean, main: MainViewModel) {
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().clickable { menu = true }.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (onNow) stringResource(R.string.now) else clock(track.startMs, skewMs),
+            clock(track.startMs, skewMs),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (onNow) FontWeight.Bold else null,
-            color = if (onNow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(72.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.width(80.dp),
         )
         Art(track.imageUri, track.album, Modifier.size(44.dp), RoundedCornerShape(6.dp))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (onNow) FontWeight.SemiBold else null)
+            Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 track.artist,
                 style = MaterialTheme.typography.bodyMedium,

@@ -12,7 +12,10 @@ import com.takeoutfm.shared.music.LiveStart
 import com.takeoutfm.shared.music.MusicQueue
 import com.takeoutfm.shared.music.RadioShow
 import com.takeoutfm.shared.music.RadioTrack
-import com.takeoutfm.shared.music.scheduleRows
+import com.takeoutfm.shared.music.laterRows
+import com.takeoutfm.shared.music.trackOn
+import com.takeoutfm.shared.music.showOn
+import com.takeoutfm.shared.music.ShowAiring
 import com.takeoutfm.shared.music.QueueItem
 import com.takeoutfm.shared.music.StreamSong
 import com.takeoutfm.shared.listen.parseStreamTitle
@@ -218,11 +221,19 @@ class LinuxCalls(private val core: LinuxCore) {
         call("radio") { core.music.radio() }
         call("stationQueue") { a -> core.music.stationQueue(a.get("stationId")) }
         call("radioNow") { core.music.radioNow() }
-        // A live station's page: its schedule from now, more as it scrolls, the rows to draw.
+        // A live station's page: its schedule from now, more as it scrolls, what's on now and
+        // the list after it (laterRows: hours, shows, tracks), with the track on now as `on`.
         call("stationPage") { a -> core.music.stationPage(a.get("stationId")) }
         call("stationMore") { a -> core.music.stationMore(a.get("stationId"), a.get("afterMs")) }
-        call("scheduleRows") { a ->
-            scheduleRows(a.get<List<RadioTrack>>("tracks"), a.get<List<RadioShow>>("shows"), a.get("nowMs"))
+        call("laterRows") { a ->
+            val tracks = a.get<List<RadioTrack>>("tracks")
+            val now = a.get<Long>("nowMs")
+            val shows = a.get<List<RadioShow>>("shows")
+            LaterRows(
+                trackOn(tracks, now),
+                showOn(tracks, shows, a.get<List<ShowAiring>>("comingUp", emptyList()), now),
+                laterRows(tracks, shows, now),
+            )
         }
         call("replayQueue") { a ->
             core.history.find(a.get("id"))?.let { core.music.replayQueue(it) } ?: error("Gone from history")
@@ -427,3 +438,7 @@ class LinuxCalls(private val core: LinuxCore) {
 /** What [Player.cpp] does next on a live station: "asIs", "seek" (to [positionMs]), "jump", "live", "behind". */
 @Serializable
 data class LiveAction(val action: String, val positionMs: Long = 0)
+
+/** A station page at a moment: the track on now (null in a gap), the show on, and the list after it. */
+@Serializable
+data class LaterRows(val on: RadioTrack?, val show: ShowAiring?, val rows: List<com.takeoutfm.shared.music.ScheduleRow>)

@@ -62,6 +62,7 @@ import com.takeoutfm.tv.presentation.screens.music.common.MusicMessage
 import com.takeoutfm.tv.presentation.screens.music.player.QueueRef
 import com.takeoutfm.tv.presentation.theme.JetStreamCardShape
 import com.takeoutfm.tv.presentation.utils.focusOnInitialVisibility
+import com.takeoutfm.tv.presentation.utils.ignoreHeldSelect
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Date
 import javax.inject.Inject
@@ -184,7 +185,10 @@ fun StationScreen(
         StationState.Gone -> MusicMessage(stringResource(R.string.music_no_stations))
         is StationState.Ready -> {
             LaunchedEffect(Unit) { viewModel.followNow() }
-            StationContent(s, onListen = { onPlay(QueueRef.Station(viewModel.stationId)) }, onNearEnd = viewModel::more)
+            // Opened by a long press: the select key still held doesn't press Listen.
+            Box(Modifier.ignoreHeldSelect()) {
+                StationContent(s, onListen = { onPlay(QueueRef.Station(viewModel.stationId)) }, onNearEnd = viewModel::more)
+            }
         }
     }
 }

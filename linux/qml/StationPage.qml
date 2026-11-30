@@ -25,11 +25,16 @@ AppPage {
     property bool fetchingMore: false
     property bool noMore: false
     property var error: null
+    /** The server's time at the last catch-up (epoch ms), and when the schedule was fetched. */
+    property real now: Date.now()
+    property real fetchedAt: 0
 
     readonly property var shown: data?.station ?? station
     readonly property real skew: data?.schedule?.skewMs ?? 0
-    readonly property var onNow: rows.find(r => r.kind === "Track")?.track ?? null
-    readonly property var comingUp: (data?.comingUp ?? []).filter(s => s.startMs > Date.now() + skew)
+    /** The track on now (the first left in the rows), or null: set with the rows, since as a
+     * binding on them (`rows.find(…)`) it read as undefined and "On now" never showed. */
+    property var trackOn: null
+    readonly property var comingUp: (data?.comingUp ?? []).filter(s => s.startMs > now)
     title: shown?.name ?? ""
 
     function load() {
@@ -40,18 +45,35 @@ AppPage {
             error = failure
             if (!result) return
             data = result
+            fetchedAt = Date.now()
             tracks = result.schedule.tracks
             shows = result.schedule.shows
+            noMore = false
             redraw()
         })
     }
     Component.onCompleted: load()
 
+    /**
+     * Keeps up with the time (the timer, the page shown again, the computer waking, the app
+     * brought back): a fresh page once the loaded schedule has less than 30 minutes left (left
+     * open overnight it had ended, with nothing on), else the rows for now. Not more than once a
+     * minute, so a station with nothing scheduled isn't asked again and again.
+     */
+    function catchUp() {
+        now = Date.now() + skew
+        const end = tracks.length > 0 ? tracks[tracks.length - 1].endMs : 0
+        if (!loading && end - now < 30 * 60 * 1000 && Date.now() - fetchedAt > 60 * 1000) load()
+        else redraw()
+    }
+
     /** The rows for now: tracks that have ended drop off. */
     function redraw() {
-        Core.call("scheduleRows", {tracks: tracks, shows: shows, nowMs: Date.now() + skew}, result => {
+        now = Date.now() + skew
+        Core.call("scheduleRows", {tracks: tracks, shows: shows, nowMs: now}, result => {
             rows = result ?? []
-            following.restart()
+            trackOn = rows.find(r => r.kind === "Track")?.track ?? null
+            following.arm()
         })
     }
 
@@ -80,18 +102,30 @@ AppPage {
         }
     }
 
-    // "On now" moves on as the track ends, only while the page can be seen; repeating, and
-    // checking the clock, since a QML Timer can fire a little early.
+    // "On now" moves on as the track ends (else each minute, with nothing on), only while the
+    // page can be seen, catching up at once when it starts (the page shown again, the window
+    // back from minimized); repeating, and checking the clock, since a QML Timer can fire a
+    // little early.
     Timer {
         id: following
         repeat: true
-        running: page.visible && !!page.onNow && applicationWindow().visibility !== Window.Minimized
-        interval: Math.max(1000, (page.onNow?.endMs ?? 0) - page.skew - Date.now() + 500)
-        onTriggered: if (page.onNow && page.onNow.endMs - page.skew <= Date.now()) page.redraw()
+        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        interval: 60000
+        onRunningChanged: if (running && page.data) page.catchUp()
+        onTriggered: if (!page.trackOn || page.trackOn.endMs - page.skew <= Date.now()) page.catchUp()
+        function arm() {
+            interval = page.trackOn ? Math.max(1000, Math.min(page.trackOn.endMs - page.skew - Date.now() + 500, 60000)) : 60000
+        }
     }
     Connections {
         target: Core
-        function onWoke() { page.redraw() }
+        function onWoke() { page.catchUp() }
+    }
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (Qt.application.state === Qt.ApplicationActive && page.data) page.catchUp()
+        }
     }
 
     function time(serverMs) { return new Date(serverMs - skew).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) }
@@ -118,35 +152,35 @@ AppPage {
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 10
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 10
                 Layout.alignment: Qt.AlignTop
-                url: page.onNow?.imageUri || (page.shown?.imageUri ?? "")
+                url: page.trackOn?.imageUri || (page.shown?.imageUri ?? "")
                 fillMode: Image.PreserveAspectFit
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 QQC2.Label {
-                    visible: !!page.onNow
+                    visible: !!page.trackOn
                     text: KI18n.i18n("On now")
                     color: Kirigami.Theme.highlightColor
                     font.weight: Font.DemiBold
                 }
                 Kirigami.Heading {
                     Layout.fillWidth: true
-                    visible: !!page.onNow
+                    visible: !!page.trackOn
                     level: 2
-                    text: page.onNow?.title ?? ""
+                    text: page.trackOn?.title ?? ""
                     elide: Text.ElideRight
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
-                    visible: !!page.onNow
-                    text: page.onNow?.artist ?? ""
+                    visible: !!page.trackOn
+                    text: page.trackOn?.artist ?? ""
                     elide: Text.ElideRight
                 }
                 QQC2.Label {
                     Layout.fillWidth: true
-                    visible: !!page.onNow
-                    text: [page.onNow?.show ?? "", page.onNow ? KI18n.i18n("until %1", page.time(page.onNow.endMs)) : ""]
+                    visible: !!page.trackOn
+                    text: [page.trackOn?.show ?? "", page.trackOn ? KI18n.i18n("until %1", page.time(page.trackOn.endMs)) : ""]
                         .filter(s => s).join(" · ")
                     opacity: 0.7
                 }
@@ -213,7 +247,7 @@ AppPage {
                 Component {
                     id: trackRow
                     TrackRow {
-                        readonly property bool now: entry.modelData.track === page.onNow
+                        readonly property bool now: entry.modelData.kind === "Track" && entry.modelData.track.startMs === page.trackOn?.startMs
                         number: now ? KI18n.i18n("Now") : page.time(entry.modelData.track.startMs)
                         numberWidth: Kirigami.Units.gridUnit * 4
                         title: entry.modelData.track.title

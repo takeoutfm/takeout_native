@@ -166,6 +166,11 @@ AppPage {
             Layout.fillWidth: true
             implicitHeight: heroRow.implicitHeight + Kirigami.Units.gridUnit * 2
             readonly property string cover: page.trackOn?.imageUri || (page.shown?.imageUri ?? "")
+            // Sized by the page's width: the cover a quarter of it (5 to 12 grid units), the title
+            // smaller in a narrow window.
+            readonly property real coverSize: Math.round(Math.max(Kirigami.Units.gridUnit * 5,
+                Math.min(Kirigami.Units.gridUnit * 12, width * 0.25)))
+            readonly property bool narrow: width < Kirigami.Units.gridUnit * 34
             clip: true
 
             Art {
@@ -197,16 +202,17 @@ AppPage {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: Kirigami.Units.gridUnit
-                spacing: Kirigami.Units.gridUnit * 1.5
+                spacing: hero.narrow ? Kirigami.Units.largeSpacing : Kirigami.Units.gridUnit * 1.5
 
                 Art {
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 12
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+                    Layout.preferredWidth: hero.coverSize
+                    Layout.preferredHeight: hero.coverSize
                     Layout.alignment: Qt.AlignBottom
                     url: hero.cover
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignBottom
                     spacing: Kirigami.Units.smallSpacing
                     RowLayout {
@@ -233,7 +239,7 @@ AppPage {
                         Layout.fillWidth: true
                         Layout.topMargin: Kirigami.Units.smallSpacing
                         level: 1
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 2.2
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * (hero.narrow ? 1.6 : 2.2)
                         text: page.trackOn?.title ?? (page.shown?.description ?? "")
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
@@ -243,7 +249,7 @@ AppPage {
                         Layout.fillWidth: true
                         visible: !!page.trackOn
                         text: page.trackOn?.artist ?? ""
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * (hero.narrow ? 1.1 : 1.4)
                         opacity: 0.8
                         elide: Text.ElideRight
                     }
@@ -253,7 +259,9 @@ AppPage {
                         visible: !!page.trackOn
                         spacing: Kirigami.Units.largeSpacing
                         QQC2.ProgressBar {
-                            Layout.preferredWidth: Kirigami.Units.gridUnit * 18
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: Kirigami.Units.gridUnit * 3
+                            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                             from: 0
                             to: 1
                             value: page.trackOn ? Math.max(0, Math.min(1, (page.clock + page.skew - page.trackOn.startMs) / (page.trackOn.endMs - page.trackOn.startMs))) : 0
@@ -263,25 +271,26 @@ AppPage {
                             opacity: 0.7
                         }
                     }
-                }
-                QQC2.Button {
-                    Layout.alignment: Qt.AlignBottom
-                    readonly property string mode: !page.tunedIn ? "listen"
-                        : Player.behindLive ? "behind" : Player.playing ? "listening" : "paused"
-                    text: mode === "behind" ? KI18n.i18n("Jump to Live")
-                        : mode === "listening" ? KI18n.i18n("Listening")
-                        : mode === "paused" ? KI18n.i18n("Resume") : KI18n.i18n("Listen")
-                    icon.name: mode === "behind" ? "go-last" : mode === "listening" ? "media-playback-playing"
-                        : "media-playback-start"
-                    highlighted: mode !== "listening"
-                    QQC2.ToolTip.text: KI18n.i18n("Pause")
-                    QQC2.ToolTip.visible: mode === "listening" && hovered
-                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
-                    onClicked: {
-                        if (mode === "behind") Player.jumpToLive()
-                        else if (mode === "listening") Player.pause()
-                        else if (mode === "paused") Player.resume()
-                        else applicationWindow().playCall("stationQueue", {stationId: page.stationId})
+                    // Under what's on, so a narrow window keeps the text its room.
+                    QQC2.Button {
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        readonly property string mode: !page.tunedIn ? "listen"
+                            : Player.behindLive ? "behind" : Player.playing ? "listening" : "paused"
+                        text: mode === "behind" ? KI18n.i18n("Jump to Live")
+                            : mode === "listening" ? KI18n.i18n("Listening")
+                            : mode === "paused" ? KI18n.i18n("Resume") : KI18n.i18n("Listen")
+                        icon.name: mode === "behind" ? "go-last" : mode === "listening" ? "media-playback-playing"
+                            : "media-playback-start"
+                        highlighted: mode !== "listening"
+                        QQC2.ToolTip.text: KI18n.i18n("Pause")
+                        QQC2.ToolTip.visible: mode === "listening" && hovered
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onClicked: {
+                            if (mode === "behind") Player.jumpToLive()
+                            else if (mode === "listening") Player.pause()
+                            else if (mode === "paused") Player.resume()
+                            else applicationWindow().playCall("stationQueue", {stationId: page.stationId})
+                        }
                     }
                 }
             }

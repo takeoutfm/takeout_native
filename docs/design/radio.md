@@ -52,7 +52,7 @@ streamed for them.
   ends, only while visible. `Player` also watches mpv's `metadata/by-key/icy-title` and
   reports `streamSongHeard`; the KDE app lists the songs under Recently Played
   (`RecentPage.qml`) from `Core.streamHistory`.
-- Station pages: the phone's `StationScreen` (`StationRoute`; long press on a live tile, or
+- Station pages: the phone's `StationScreen` (`StationRoute`; a live tile's ⓘ, or
   the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
   the card; a fixed hero of what's on, its show from the shared `showOn`, above rows that scroll), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
   station line), the Mac/iOS `StationPageView` (`Route.station`; a live tile's ⓘ, or the station

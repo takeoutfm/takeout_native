@@ -1,9 +1,11 @@
 package com.takeoutfm.android.ui.music
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -107,7 +109,7 @@ fun RadioScreen(main: MainViewModel, nav: MusicNav, viewModel: MusicTabsViewMode
                                 station,
                                 onNow?.stations?.get(station.id),
                                 onClick = { main.playStation(station.id) },
-                                onLongClick = { nav.openStation(station.id) },
+                                onInfo = { nav.openStation(station.id) },
                             )
                         }
                         if (group.stations.size > limit) {
@@ -180,26 +182,25 @@ private fun Modifier.bleed(edge: Dp) = layout { measurable, constraints ->
 
 /**
  * A live station on a colour picked from its id: the cover of what's on, the station's name
- * (and the show while one is on) and "Artist – Title".
+ * (and the show while one is on) and "Artist – Title"; a tap tunes in, ⓘ opens its page.
  */
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
-private fun LiveTile(station: Station, on: OnNow?, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun LiveTile(station: Station, on: OnNow?, onClick: () -> Unit, onInfo: () -> Unit) {
     val ink = Color.Black.copy(alpha = 0.87f)
     Row(
         Modifier
             .height(72.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(TileColors[Math.floorMod(station.id.hashCode(), TileColors.size)])
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(8.dp),
+            .clickable(onClick = onClick)
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val cover = on?.track?.imageUri?.ifEmpty { null } ?: on?.show?.imageUri?.ifEmpty { null } ?: station.imageUri
         if (cover.isNotEmpty()) {
             Art(cover, station.name, Modifier.size(56.dp), RoundedCornerShape(6.dp))
         }
-        Column(Modifier.padding(horizontal = 8.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
                 listOfNotNull(station.name, on?.show?.name).joinToString(" · "),
                 style = MaterialTheme.typography.titleSmall,
@@ -214,6 +215,9 @@ private fun LiveTile(station: Station, on: OnNow?, onClick: () -> Unit, onLongCl
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        IconButton(onClick = onInfo) {
+            Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.station_page), tint = ink)
         }
     }
 }

@@ -37,7 +37,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   to live. Jump to live tunes in again at any time.
 - **RADIO-13** Scheduled tracks are library tracks: listens as for any track (**LISTEN-1**),
   ♥ works.
-- **RADIO-14** A live station's page, from its tile (long press, an info button or →) and from
+- **RADIO-14** A live station's page, from its tile (an info button, a long press on the TV, or →) and from
   the station's name in Now Playing: the station first (its name, what it is, Listen: while the
   station is the one playing, Listening, which pauses, Resume when paused, or Jump to Live when
   behind live), then
@@ -45,7 +45,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   the shows coming up in the next day ("Fri 6:00–9:00 PM"); then Up next: the schedule after
   what's on now (not again in the list), under each hour, or under a show's heading while one
   is on (but not the show on now: that's said with what's on, and the rest of it comes under
-  its hours), loading more as it scrolls. The TV and Linux lay it out as a hero: what's on now
+  its hours), loading more as it scrolls. The phone, TV and Linux lay it out as a hero: what's on now
   over its own cover blurred (the cover, ON AIR with the station and the show on, the track,
   how far into it, Listen), and Up next without hour headings (each track has its time; a
   show's heading stays). On the TV, Up next is a row of covers, then the shows coming up. Its tracks can be played on their own, queued or ♥'d. Not on the

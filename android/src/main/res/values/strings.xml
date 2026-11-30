@@ -62,6 +62,7 @@
     <string name="radio_live">Live</string>
     <string name="coming_up">Coming up</string>
     <string name="on_now">On now</string>
+    <string name="on_air">ON AIR</string>
     <string name="until_time">until %1$s</string>
     <string name="listen">Listen</string>
     <string name="listening">Listening</string>
@@ -141,6 +142,7 @@
     <string name="live">LIVE</string>
     <string name="now_on_air">Now: %1$s</string>
     <string name="up_next">Up next</string>
+    <string name="station_page">Station schedule</string>
 
     <!-- History and activity -->
     <string name="recently_played">Recently Played</string>

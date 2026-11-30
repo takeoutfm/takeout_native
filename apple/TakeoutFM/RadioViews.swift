@@ -60,7 +60,8 @@ struct RadioView: View {
 
 /**
  * A live station on a colour picked from its id, as on the phone: the cover of what's on, the
- * station's name (and the show while one is on) and "Artist – Title".
+ * station's name (and the show while one is on) and "Artist – Title"; its ⓘ opens the station's
+ * page.
  */
 struct LiveStationTile: View {
     let station: Station
@@ -90,6 +91,19 @@ struct LiveStationTile: View {
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
+        // The station's page: its schedule and the shows coming up (RADIO-14).
+        .overlay(alignment: .topTrailing) {
+            NavigationLink(value: Route.station(station.id)) {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .foregroundStyle(.black.opacity(0.6))
+                    .padding(8)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Schedule")
+            .accessibilityLabel("\(station.name) schedule")
+        }
     }
 
     private var cover: String {

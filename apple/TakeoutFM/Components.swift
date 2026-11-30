@@ -100,6 +100,7 @@ struct RouteView: View {
         case .podcast(let id): PodcastView(seriesId: id)
         case .podcastEpisode(let seriesId, let episodeId): PodcastEpisodeView(seriesId: seriesId, episodeId: episodeId)
         case .list(let list): ListPage(list: list)
+        case .station(let id): StationPageView(stationId: id)
         }
     }
 }
@@ -159,6 +160,8 @@ enum Route: Hashable {
     case podcastEpisode(seriesId: String, episodeId: String)
     /** A whole list page, for the iPhone's Library tab (the sidebar shows these directly). */
     case list(LibraryList)
+    /** A live station's page ("st-"): its schedule (RADIO-14). */
+    case station(String)
 }
 
 enum LibraryList: Hashable {
@@ -262,6 +265,8 @@ struct Artwork: View {
 /** A track in a list; a click or tap (or Play in its menu) plays from it. With an [etag], a ♥ button. */
 struct TrackRow: View {
     var number: String?
+    /// Room for [number] ("12", or a time on a station's page).
+    var numberWidth: CGFloat = 32
     let title: String
     var detail = ""
     var imageUri: String?
@@ -281,7 +286,7 @@ struct TrackRow: View {
     var body: some View {
         HStack(spacing: 12) {
             if let number {
-                Text(number).monospacedDigit().foregroundStyle(.secondary).frame(width: 32, alignment: .trailing)
+                Text(number).monospacedDigit().foregroundStyle(.secondary).frame(width: numberWidth, alignment: .trailing)
             }
             if let imageUri {
                 Artwork(url: imageUri).frame(width: 36, height: 36)

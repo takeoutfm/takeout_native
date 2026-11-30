@@ -30,6 +30,11 @@ import com.takeoutfm.shared.music.MusicSearchResults
 import com.takeoutfm.shared.music.PlayedQueue
 import com.takeoutfm.shared.music.QueueItem
 import com.takeoutfm.shared.music.RadioNow
+import com.takeoutfm.shared.music.RadioSchedule
+import com.takeoutfm.shared.music.RadioShow
+import com.takeoutfm.shared.music.RadioTrack
+import com.takeoutfm.shared.music.ScheduleRow
+import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.StationGroup
 import com.takeoutfm.shared.music.Track
 import com.takeoutfm.shared.model.ApiOffset
@@ -118,6 +123,18 @@ class SwiftCalls(private val core: TakeoutCore) {
     /** What's on each live station now (RADIO-1). */
     @Throws(Throwable::class)
     suspend fun radioNow(): RadioNow = core.music.radioNow()
+
+    /** Live station [stationId]'s page (RADIO-14); null when it's a stream or off the air. */
+    @Throws(Throwable::class)
+    suspend fun stationPage(stationId: String): StationPage? = core.music.stationPage(stationId)
+
+    /** The next hours of [stationId]'s schedule from [afterMs] (server time), for its page. */
+    @Throws(Throwable::class)
+    suspend fun stationMore(stationId: String, afterMs: Long): RadioSchedule? = core.music.stationMore(stationId, afterMs)
+
+    /** A station page's rows from the track on at [nowMs] (server time): hours, shows, tracks. */
+    fun scheduleRows(tracks: List<RadioTrack>, shows: List<RadioShow>, nowMs: Long): List<ScheduleRow> =
+        com.takeoutfm.shared.music.scheduleRows(tracks, shows, nowMs)
 
     /** Replaying Recently Played [entry]: a live station tunes in again. */
     @Throws(Throwable::class)

@@ -57,4 +57,4 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-10/11 live controls | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RADIO-14 station page | ✅ | ✅ | — | ❌ | ✅ | ✅ (more on request) |
+| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) |

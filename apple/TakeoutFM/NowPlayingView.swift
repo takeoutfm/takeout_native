@@ -18,8 +18,25 @@ struct NowPlayingView: View {
     @State private var scrub: Double?
     /// Bumped on each play/pause press, for its haptic (not on buffering changes).
     @State private var presses = 0
+    /// The live station whose page is open over the card.
+    @State private var stationSheet: String?
 
     var body: some View {
+        page
+            .sheet(item: Binding(get: { stationSheet.map(SheetStation.init) }, set: { stationSheet = $0?.id })) { s in
+                NavigationStack {
+                    StationPageView(stationId: s.id)
+                        .toolbar { Button("Done") { stationSheet = nil } }
+                }
+                .environmentObject(model)
+                .environmentObject(player)
+                .environmentObject(model.cache)
+            }
+    }
+
+    private struct SheetStation: Identifiable { let id: String }
+
+    private var page: some View {
         GeometryReader { geo in
             ZStack {
                 // The backdrop runs under the safe areas (on iPhone, past the card's bottom edge).
@@ -105,7 +122,7 @@ struct NowPlayingView: View {
             MarqueeText(text: player.displayTitle, font: .largeTitle.bold())
             Text(player.streamTitle == nil ? item.artist : player.displaySubtitle).font(.title2).lineLimit(1)
             if let slot = item.live {
-                Text(slot.label).font(.title3).foregroundStyle(.secondary).lineLimit(1)
+                stationLink(slot)
             } else if !player.isLive && !item.album.isEmpty && item.album != item.artist {
                 Text(item.album).font(.title3).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -173,6 +190,27 @@ struct NowPlayingView: View {
             }
         }
         .buttonStyle(.borderless)
+    }
+
+    /// The station (and show): it opens the station's page (RADIO-14), in the window's stack
+    /// on a page, else (the iPhone's card) on a sheet of its own.
+    @ViewBuilder
+    private func stationLink(_ slot: LiveSlot) -> some View {
+        let label = HStack(spacing: 4) {
+            Text(slot.label).lineLimit(1)
+            Image(systemName: "chevron.right").font(.caption)
+        }
+        .font(.title3)
+        .foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        if asPage {
+            NavigationLink(value: Route.station(slot.stationId)) { label }
+                .buttonStyle(.plain)
+                .help("Schedule")
+        } else {
+            Button { stationSheet = slot.stationId } label: { label }
+                .buttonStyle(.plain)
+        }
     }
 
     private var playPause: some View {

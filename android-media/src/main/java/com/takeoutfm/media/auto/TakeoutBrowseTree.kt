@@ -113,8 +113,9 @@ class TakeoutBrowseTree(
 
     /**
      * Albums, tracks and stations matching [query] (the server's search syntax works). Stations
-     * named by it come first, live ones with what's on: the server's search doesn't find live
-     * stations, and "play Deep FM" by voice plays the first result.
+     * named by it come first, live ones with what's on: the server lists stations after up to its
+     * search limit of tracks, past the first page Auto asks for, and "play Deep FM" by voice
+     * plays the first result.
      */
     suspend fun search(query: String): List<MediaItem> {
         val named = stationsNamed(query.trim())

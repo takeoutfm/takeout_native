@@ -392,7 +392,7 @@ class TakeoutApi internal constructor(
      */
     /**
      * When shows air on live station [stationId] from now to the server's horizon (24 hours).
-     * Servers before 0.33 don't have it: an [HttpException] 404, as for a stream.
+     * Servers before 0.32.2 don't have it: an [HttpException] 404, as for a stream.
      */
     suspend fun radioShows(stationId: Int): ApiRadioShows =
         decode(ApiRadioShows.serializer(), authed("/api/radio/$stationId/shows"))

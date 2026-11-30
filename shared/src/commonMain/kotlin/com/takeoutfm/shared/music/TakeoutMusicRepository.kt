@@ -261,7 +261,7 @@ class TakeoutMusicRepository(
                     ShowAiring(it.name, urls.absolute(it.image), it.description, it.start.toEpochMilliseconds(), it.end.toEpochMilliseconds())
                 }
             } catch (e: HttpException) {
-                if (e.code == 404) null else throw e // a server before 0.33
+                if (e.code == 404) null else throw e // a server before 0.32.2
             }
         }
         val schedule = stationSchedule(stationId, window = window) ?: return@coroutineScope null

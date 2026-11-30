@@ -120,7 +120,11 @@ void Tofm::back()
 
 void Tofm::catchUp()
 {
-    if (Page *page = currentPage(); page && page->catchUp) page->catchUp();
+    // A copy: Recently Played's replaces the page (and the function with it) as it runs.
+    if (Page *page = currentPage(); page && page->catchUp) {
+        const auto catchUp = page->catchUp;
+        catchUp();
+    }
 }
 
 std::vector<Tofm::Section> Tofm::sections() const
@@ -203,6 +207,8 @@ Tofm::PagePtr Tofm::recentPage()
 {
     auto page = std::make_shared<Page>();
     page->title = QStringLiteral("Recently Played");
+    // Seen again (the computer awake): its times are as of now.
+    page->catchUp = [this] { refreshRecent(); };
     const QVariantList entries = m_core->recentlyPlayed();
     for (const QVariant &value : entries) {
         const QVariantMap entry = value.toMap();

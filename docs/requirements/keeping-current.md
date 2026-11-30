@@ -45,4 +45,4 @@ keeps current (FRESH-1–5; FRESH-6 for the relative-time row).
 | A live station playing (queue, next, behind live) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Android Auto's Radio folder | ✅ | — | — | — | — | — |
 | Search results' live stations (what's on) | — | — | — | ✅ | — | — |
-| Relative times: Recently Played, Stream History, an episode's date | ⚠️ set when drawn | ⚠️ set when drawn | — | ✅ | ⚠️ set when drawn | ⚠️ set when the rows are built |
+| Relative times: Recently Played, Stream History, an episode's date | ✅ | ✅ | — | ✅ | ✅ | ✅ |

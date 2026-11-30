@@ -47,6 +47,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.takeoutfm.media.offline.CacheStatus
 import com.takeoutfm.android.R
+import com.takeoutfm.android.ui.common.rememberMinuteClock
 import com.takeoutfm.android.ui.common.Art
 import com.takeoutfm.android.ui.common.LoadingOrEmpty
 import com.takeoutfm.android.ui.main.MainViewModel
@@ -120,6 +121,7 @@ class PodcastEpisodeViewModel @Inject constructor(
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PodcastEpisodeScreen(main: MainViewModel, nav: MusicNav, viewModel: PodcastEpisodeViewModel = hiltViewModel()) {
+    val clock = rememberMinuteClock()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
@@ -153,7 +155,7 @@ fun PodcastEpisodeScreen(main: MainViewModel, nav: MusicNav, viewModel: PodcastE
                         modifier = Modifier.clickable { nav.openPodcast(series.id) },
                     )
                     Text(
-                        listOfNotNull(published(episode.date), progressLabel(episode.progress)).joinToString(" · "),
+                        listOfNotNull(published(episode.date, clock), progressLabel(episode.progress)).joinToString(" · "),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

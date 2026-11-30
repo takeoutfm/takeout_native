@@ -112,6 +112,7 @@ https://www.apache.org/licenses/LICENSE-2.0
     <string name="music_listening">Listening</string>
     <string name="music_resume">Resume</string>
     <string name="music_now">Now</string>
+    <string name="music_just_now">now</string>
     <string name="music_coming_up">Coming up</string>
     <string name="music_station_up_next">Up next</string>
     <string name="music_up_next_on">Up next on %1$s</string>

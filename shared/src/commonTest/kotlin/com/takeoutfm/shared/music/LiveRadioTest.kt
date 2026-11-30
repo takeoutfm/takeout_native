@@ -44,7 +44,7 @@ class LiveRadioTest {
 
     private val seen = mutableListOf<String>()
 
-    /** False for a server before 0.33, which has no /api/radio/{id}/shows. */
+    /** False for a server before 0.32.2, which has no /api/radio/{id}/shows. */
     private var showsRoute = true
 
     private fun repository(): TakeoutMusicRepository {

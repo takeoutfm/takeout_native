@@ -57,6 +57,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.takeoutfm.android.R
+import com.takeoutfm.android.ui.common.rememberMinuteClock
 import com.takeoutfm.android.ui.common.Art
 import com.takeoutfm.android.ui.common.LoadingOrEmpty
 import com.takeoutfm.android.ui.common.TileItem
@@ -98,6 +99,7 @@ class RecentViewModel @Inject constructor(
 fun RecentScreen(main: MainViewModel, viewModel: RecentViewModel = hiltViewModel()) {
     val played by viewModel.played.collectAsStateWithLifecycle()
     val songs by viewModel.songs.collectAsStateWithLifecycle()
+    val clock = rememberMinuteClock()
     var confirm by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
@@ -138,7 +140,7 @@ fun RecentScreen(main: MainViewModel, viewModel: RecentViewModel = hiltViewModel
                     Text(stringResource(R.string.stream_history), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
                 }
                 items(songs, key = { "${it.heardAt}-${it.title}" }, span = { GridItemSpan(maxLineSpan) }) { song ->
-                    StreamSongRow(song)
+                    StreamSongRow(song, clock)
                 }
             }
         }
@@ -154,14 +156,14 @@ fun RecentScreen(main: MainViewModel, viewModel: RecentViewModel = hiltViewModel
 }
 
 @Composable
-private fun StreamSongRow(song: StreamSong) {
+private fun StreamSongRow(song: StreamSong, nowMs: Long) {
     val parsed = com.takeoutfm.shared.listen.parseStreamTitle(song.title)
     ListItem(
         leadingContent = { Art(song.imageUri, song.station, Modifier.size(44.dp), RoundedCornerShape(6.dp)) },
         headlineContent = { Text(parsed?.second ?: song.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             Text(
-                listOfNotNull(parsed?.first, song.station, ago(song.heardAt)).joinToString(" · "),
+                listOfNotNull(parsed?.first, song.station, ago(song.heardAt, nowMs)).joinToString(" · "),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -169,9 +171,11 @@ private fun StreamSongRow(song: StreamSong) {
     )
 }
 
-/** "3 minutes ago", "2 days ago". */
-fun ago(epochMs: Long): String =
-    DateUtils.getRelativeTimeSpanString(epochMs, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+/** "now" under a minute, else "3 minutes ago", "2 days ago", as of [nowMs] (a [rememberMinuteClock]). */
+@Composable
+fun ago(epochMs: Long, nowMs: Long): String =
+    if (nowMs - epochMs in 0 until 60_000) stringResource(R.string.just_now)
+    else DateUtils.getRelativeTimeSpanString(epochMs, nowMs, DateUtils.MINUTE_IN_MILLIS).toString()
 
 @HiltViewModel
 class RecentTracksViewModel @Inject constructor(music: TakeoutMusicRepository) : ViewModel() {

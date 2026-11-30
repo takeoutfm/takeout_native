@@ -67,6 +67,7 @@
     <string name="listen">Listen</string>
     <string name="listening">Listening</string>
     <string name="now">Now</string>
+    <string name="just_now">now</string>
     <string name="station_schedule">Schedule</string>
     <string name="radio_streams">Streams</string>
     <string name="behind_live">Behind live</string>

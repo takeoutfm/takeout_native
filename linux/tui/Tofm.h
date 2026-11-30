@@ -190,6 +190,8 @@ private:
     void refreshListen();
     /** The page on screen catches up, if it's one that keeps up with the time. */
     void catchUp();
+    /** Recently Played built again (new entries, or its times moved on). */
+    void refreshRecent();
     /** A live station's page: Listen, the shows coming up, its schedule; more on request. */
     PagePtr stationPage(const QVariantMap &station);
     void fillStation(Page &page, const QString &stationId, const QVariantMap &data);
@@ -269,6 +271,8 @@ private:
     Screen m_screenState = Screen::Starting;
     QString m_flash;
     QTimer m_flashTimer;
+    /** Each minute: Recently Played's relative times, while it's shown. */
+    QTimer m_minute;
 
     // Sign-in.
     std::string m_server;

@@ -27,6 +27,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.takeoutfm.tv.R
+import com.takeoutfm.tv.presentation.utils.rememberMinuteClock
 import com.takeoutfm.shared.music.Album
 import com.takeoutfm.shared.music.FeaturedAlbum
 import com.takeoutfm.shared.music.MusicHistory
@@ -66,6 +67,8 @@ fun MusicHomeScreen(
     val recentlyPlayed by viewModel.recentlyPlayed.collectAsStateWithLifecycle()
     val featured by viewModel.featured.collectAsStateWithLifecycle()
     val streamSongs by viewModel.streamSongs.collectAsStateWithLifecycle()
+    // "5 minutes ago" moves on while shown (FRESH-6).
+    val clock = rememberMinuteClock()
     // Only what the row shows: playing updates each entry's position every few seconds, and a
     // list that compares different would make the row re-animate and drop focus from the card.
     val playedTiles = remember(recentlyPlayed) {
@@ -172,7 +175,8 @@ fun MusicHomeScreen(
                 placeholderKey = song.station,
                 title = parsed?.second ?: song.title,
                 subtitle = listOfNotNull(parsed?.first, song.station).joinToString(" · "),
-                trailing = DateUtils.getRelativeTimeSpanString(song.heardAt).toString(),
+                trailing = if (clock - song.heardAt in 0 until 60_000) stringResource(R.string.music_just_now)
+                    else DateUtils.getRelativeTimeSpanString(song.heardAt, clock, DateUtils.MINUTE_IN_MILLIS).toString(),
                 onClick = {},
                 modifier = Modifier.padding(horizontal = childPadding.start),
             )

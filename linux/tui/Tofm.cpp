@@ -35,17 +35,16 @@ Tofm::Tofm(TakeoutCore *core, Player *player)
         refreshDownloads();
         refreshSettings();
     });
-    // Recently Played and Stream History, shown as they change (the selection stays).
-    auto refreshRecent = [this] {
-        if (m_section == Section::Recent && m_stack.size() == 1) {
-            const int selected = m_stack[0]->selected;
-            m_stack[0] = recentPage();
-            m_stack[0]->selected = std::max(0, std::min(selected, int(m_stack[0]->visibleRows().size()) - 1));
-        }
-        redraw();
-    };
-    QObject::connect(core, &TakeoutCore::recentlyPlayedChanged, core, refreshRecent);
-    QObject::connect(core, &TakeoutCore::streamHistoryChanged, core, refreshRecent);
+    // Recently Played and Stream History, shown as they change (the selection stays), and their
+    // "5m ago" moved on each minute while that page is the one shown (FRESH-6).
+    QObject::connect(core, &TakeoutCore::recentlyPlayedChanged, core, [this] { refreshRecent(); });
+    QObject::connect(core, &TakeoutCore::streamHistoryChanged, core, [this] { refreshRecent(); });
+    m_minute.setSingleShot(true);
+    QObject::connect(&m_minute, &QTimer::timeout, core, [this] {
+        if (m_section == Section::Recent && m_stack.size() == 1) refreshRecent();
+        m_minute.start(int(60000 - QDateTime::currentMSecsSinceEpoch() % 60000 + 250));
+    });
+    m_minute.start(int(60000 - QDateTime::currentMSecsSinceEpoch() % 60000 + 250));
     // The playlists as they change (one made, deleted, or its track count).
     QObject::connect(core, &TakeoutCore::playlistsChanged, core, [this] {
         if (m_section == Section::Playlists && !m_stack.empty()) {
@@ -405,4 +404,14 @@ Element Tofm::renderCode()
         lines.push_back(text("Waiting for approval · expires in " + str(clock(secondsLeft()))) | dim | hcenter);
     lines.push_back(hbox({keyHint("n", "new code"), keyHint("Esc", "back"), keyHint("q", "quit")}) | hcenter);
     return vbox(lines);
+}
+
+void Tofm::refreshRecent()
+{
+    if (m_section == Section::Recent && m_stack.size() == 1) {
+        const int selected = m_stack[0]->selected;
+        m_stack[0] = recentPage();
+        m_stack[0]->selected = std::max(0, std::min(selected, int(m_stack[0]->visibleRows().size()) - 1));
+    }
+    redraw();
 }

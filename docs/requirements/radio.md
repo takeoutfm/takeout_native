@@ -49,7 +49,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   over its own cover blurred (the cover, ON AIR with the station and the show on, the track,
   how far into it, Listen), and Up next without hour headings (each track has its time; a
   show's heading stays). On the TV, Up next is a row of covers, then the shows coming up. Its tracks can be played on their own, queued or ♥'d. Not on the
-  watch or Android Auto. The shows coming up need the server's `/api/radio/{id}/shows` (0.33);
+  watch or Android Auto. The shows coming up need the server's `/api/radio/{id}/shows` (0.32.2);
   before that, only those in the loaded schedule.
 
 ## Status

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.delegates as KD
 import TakeoutFM
@@ -42,9 +43,36 @@ AppPage {
         return entry.creator && entry.creator !== entry.title ? `${entry.creator} · ${tracks}` : tracks
     }
 
-    /** When, relative to now: "5 minutes ago", "yesterday", "3 days ago", else the date. */
-    function played(ms) {
-        const minutes = Math.floor((Date.now() - ms) / 60000)
+    /**
+     * Now, for the relative times (FRESH-6): moved on each minute while the page can be seen,
+     * and at once when it's seen again (shown, the window back, the computer awake).
+     */
+    property real now: Date.now()
+
+    Timer {
+        id: minutes
+        repeat: true
+        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        // At each minute (a QML Timer can fire a little early, so a moment after it).
+        interval: 60000 - Date.now() % 60000 + 250
+        onRunningChanged: if (running) page.now = Date.now()
+        onTriggered: {
+            page.now = Date.now()
+            interval = 60000 - page.now % 60000 + 250
+        }
+    }
+    Connections {
+        target: Core
+        function onWoke() { page.now = Date.now() }
+    }
+    Connections {
+        target: Qt.application
+        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) page.now = Date.now() }
+    }
+
+    /** When, relative to [now]: "5 minutes ago", "yesterday", "3 days ago", else the date. */
+    function played(ms, now) {
+        const minutes = Math.floor((now - ms) / 60000)
         if (minutes < 1) return KI18n.i18n("just now")
         if (minutes < 60) return KI18n.i18np("1 minute ago", "%1 minutes ago", minutes)
         const hours = Math.floor(minutes / 60)
@@ -119,7 +147,7 @@ AppPage {
                     subtitle: row.subtitle
                 }
                 QQC2.Label {
-                    text: page.played(row.queue ? row.entry.playedAt : row.song.heardAt)
+                    text: page.played(row.queue ? row.entry.playedAt : row.song.heardAt, page.now)
                     opacity: 0.7
                 }
             }

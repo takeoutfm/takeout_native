@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.takeoutfm.android.R
+import com.takeoutfm.android.ui.common.rememberMinuteClock
 import com.takeoutfm.android.ui.common.Art
 import com.takeoutfm.android.ui.common.LoadingOrEmpty
 import com.takeoutfm.android.ui.main.MainViewModel
@@ -102,6 +103,7 @@ class PodcastViewModel @Inject constructor(
 /** A podcast: cover, author, Subscribe, description, then episodes with their progress. */
 @Composable
 fun PodcastScreen(main: MainViewModel, nav: MusicNav, viewModel: PodcastViewModel = hiltViewModel()) {
+    val clock = rememberMinuteClock()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
@@ -155,7 +157,7 @@ fun PodcastScreen(main: MainViewModel, nav: MusicNav, viewModel: PodcastViewMode
                                     )
                                 }
                                 Text(
-                                    listOfNotNull(published(e.date), progressLabel(e.progress)).joinToString(" · "),
+                                    listOfNotNull(published(e.date, clock), progressLabel(e.progress)).joinToString(" · "),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -187,9 +189,10 @@ internal fun progressLabel(p: EpisodeProgress): String? = when (p) {
     is EpisodeProgress.Started -> if (p.minutesLeft > 0) stringResource(R.string.minutes_left, p.minutesLeft) else null
 }
 
-/** "3 days ago" for an ISO date; null when unknown. */
-internal fun published(date: String): String? =
-    runCatching { Instant.parse(date).toEpochMilliseconds() }.getOrNull()?.takeIf { it > 0 }?.let(::ago)
+/** "3 days ago" for an ISO date, as of [nowMs]; null when unknown. */
+@Composable
+internal fun published(date: String, nowMs: Long): String? =
+    runCatching { Instant.parse(date).toEpochMilliseconds() }.getOrNull()?.takeIf { it > 0 }?.let { ago(it, nowMs) }
 
 /** Podcast descriptions are often HTML; show them as plain text. */
 internal fun plain(html: String): String =

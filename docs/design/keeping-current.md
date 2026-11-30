@@ -50,8 +50,11 @@ are.
 
 ## Relative times
 
-"5 minutes ago" is a function of now, so the text must be redrawn as now moves: SwiftUI's
-`TimelineView(.everyMinute)` (Recently Played and Stream History: "now" under a minute, so
-no "9 seconds ago" stands for a minute); in Compose a `now` state that a
-lifecycle-bound loop moves on each minute; in QML a `now` property moved by the page's timer
-(only while visible); in tofm the rows rebuilt on the page's minute tick.
+"5 minutes ago" is a function of now, so the text must be redrawn as now moves, and says
+"now" under a minute (no "9 seconds ago" or "0 minutes ago"). SwiftUI's
+`TimelineView(.everyMinute)` (Recently Played and Stream History); in Compose
+`rememberMinuteClock()` (the phone's `ui/common`, the TV's `presentation/utils`: a `now` moved
+at each minute in `repeatOnLifecycle(STARTED)`, passed to `ago` / `published`); in QML
+`RecentPage`'s `now`, moved by a repeating minute timer while visible, on `Core.woke` and when
+the app is active; in tofm Recently Played rebuilt by a minute timer while it's the page shown,
+and by its `catchUp` on waking.

@@ -26,7 +26,7 @@ data class StationPage(
     val station: Station,
     /** From the track on now, for the first few hours; more comes with `stationMore`. */
     val schedule: RadioSchedule,
-    /** The next day's shows, in order (only those in [schedule] on servers before 0.33). */
+    /** The next day's shows, in order (only those in [schedule] on servers before 0.32.2). */
     val comingUp: List<ShowAiring>,
 )
 
@@ -121,8 +121,8 @@ fun laterRows(
 /**
  * The show on at [nowMs] (server time) on a station's page, or null when none is: its airing from
  * the shows coming up (its end and description), else from the loaded schedule (its tracks back
- * to back from the one on). Its start may be no earlier than the loaded schedule's (the shows
- * coming up come from the schedule too before the server's shows API), so pages say until when.
+ * to back from the one on). Its start may be no earlier than the time asked about (the server
+ * lists shows from then on, and the schedule starts with the track on), so pages say until when.
  */
 fun showOn(page: StationPage, nowMs: Long): ShowAiring? =
     showOn(page.schedule.tracks, page.schedule.shows, page.comingUp, nowMs)

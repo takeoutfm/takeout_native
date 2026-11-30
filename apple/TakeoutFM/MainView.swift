@@ -89,24 +89,43 @@ struct MainView: View {
         }
     }
 
+    /**
+     * A page in the sidebar: a button filling the row, so every click has a handler. Clicking
+     * the page that's already open goes back to its top, out of the pages opened from it (the
+     * selection doesn't change then, so `onChange(of: page)` can't). The List keeps the
+     * selection, for its highlight and the arrow keys.
+     */
+    private func sidebarRow(_ p: Page) -> some View {
+        Button {
+            if page == p {
+                // Like a new selection below: not inside the sidebar's own handling.
+                if !path.isEmpty { DispatchQueue.main.async { path = [] } }
+            } else {
+                page = p
+            }
+        } label: {
+            Label(p.title, systemImage: p.icon)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .tag(p)
+    }
+
     var body: some View {
         NavigationSplitView {
             List(selection: $page) {
                 Section("Music") {
-                    ForEach(musicPages, id: \.self) { p in
-                        Label(p.title, systemImage: p.icon).tag(p)
-                    }
+                    ForEach(musicPages, id: \.self) { sidebarRow($0) }
                 }
                 if !videoPages.isEmpty {
                     Section("Video") {
-                        ForEach(videoPages, id: \.self) { p in
-                            Label(p.title, systemImage: p.icon).tag(p)
-                        }
+                        ForEach(videoPages, id: \.self) { sidebarRow($0) }
                     }
                 }
                 Section("On This Mac") {
-                    Label(Page.nowPlaying.title, systemImage: Page.nowPlaying.icon).tag(Page.nowPlaying)
-                    Label(Page.downloads.title, systemImage: Page.downloads.icon).tag(Page.downloads)
+                    sidebarRow(.nowPlaying)
+                    sidebarRow(.downloads)
                 }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)

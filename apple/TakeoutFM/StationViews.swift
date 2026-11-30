@@ -3,7 +3,7 @@ import Shared
 
 /**
  * A live station's page (RADIO-14): Listen and what's on now, the shows coming up in the next
- * day, then the schedule from now under hour or show headings, three more hours each time the
+ * day, then the schedule after what's on now under hour or show headings, three more hours each time the
  * end comes into view. Its tracks play on their own, next or last, or take a ♥, as any track.
  * "On now" moves along as each track ends, while the page is shown.
  */
@@ -14,6 +14,8 @@ struct StationPageView: View {
     @State private var tracks: [RadioTrack] = []
     @State private var shows: [RadioShow] = []
     @State private var rows: [ScheduleRow] = []
+    /// The track on now, shown above the list (which starts after it); nil between tracks.
+    @State private var trackOn: RadioTrack?
     @State private var failed = false
     @State private var fetchingMore = false
     @State private var noMore = false
@@ -22,7 +24,8 @@ struct StationPageView: View {
     @State private var fetchedAt = Date.distantPast
 
     private var skew: Int64 { page?.schedule.skewMs ?? 0 }
-    private var trackOn: RadioTrack? { rows.first { $0.kind == .track }?.track }
+    /// When what's shown next changes: the track on now ends, else the next one starts.
+    private var nextChangeMs: Int64? { trackOn?.endMs ?? rows.first { $0.kind == .track }?.track?.startMs }
     private var comingUp: [ShowAiring] { (page?.comingUp ?? []).filter { $0.startMs > now } }
 
     var body: some View {
@@ -118,7 +121,7 @@ struct StationPageView: View {
         default:
             if let track = row.track {
                 TrackRow(
-                    number: track.startMs == trackOn?.startMs ? "Now" : time(track.startMs),
+                    number: time(track.startMs),
                     numberWidth: 72,
                     title: track.title,
                     detail: track.artist,
@@ -158,7 +161,7 @@ struct StationPageView: View {
     private func follow() async {
         if page == nil { await load() } else { await catchUp() }
         while !Task.isCancelled {
-            let end = trackOn.map { Double($0.endMs - skew) / 1000 - Date().timeIntervalSince1970 + 0.5 } ?? 60
+            let end = nextChangeMs.map { Double($0 - skew) / 1000 - Date().timeIntervalSince1970 + 0.5 } ?? 60
             try? await Task.sleep(for: .seconds(min(max(end, 1), 60)))
             if Task.isCancelled { break }
             await catchUp()
@@ -179,10 +182,11 @@ struct StationPageView: View {
         }
     }
 
-    /// The rows for now: tracks that have ended drop off.
+    /// What's on now, and the rows after it: tracks that have ended drop off.
     private func redraw() {
         now = Int64(Date().timeIntervalSince1970 * 1000) + skew
-        rows = model.calls.scheduleRows(tracks: tracks, shows: shows, nowMs: now)
+        trackOn = model.calls.trackOn(tracks: tracks, nowMs: now)
+        rows = model.calls.laterRows(tracks: tracks, shows: shows, nowMs: now)
     }
 
     private func more() async {

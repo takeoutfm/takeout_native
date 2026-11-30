@@ -39,8 +39,9 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   ♥ works.
 - **RADIO-14** A live station's page, from its tile (long press, an info button or →) and from
   the station's name in Now Playing: Listen; what's on now and until when; the shows coming up in
-  the next day ("Fri 6:00–9:00 PM"); then the schedule from now, under each hour, or under a
-  show's heading while one is on, loading more as it scrolls. Its tracks can be played on their
+  the next day ("Fri 6:00–9:00 PM"); then the schedule after what's on now (which shows only
+  above it, not again in the list), under each hour, or under a show's heading while one is on,
+  loading more as it scrolls. Its tracks can be played on their
   own, queued or ♥'d. Not on the watch or Android Auto. The shows coming up need the server's
   `/api/radio/{id}/shows` (0.33); before that, only those in the loaded schedule.
 
@@ -57,4 +58,4 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-10/11 live controls | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) |
+| RADIO-14 station page | ⚠️ the list repeats the track on now | ⚠️ as the phone | — | ✅ | ⚠️ as the phone | ⚠️ as the phone (more on request) |

@@ -132,9 +132,13 @@ class SwiftCalls(private val core: TakeoutCore) {
     @Throws(Throwable::class)
     suspend fun stationMore(stationId: String, afterMs: Long): RadioSchedule? = core.music.stationMore(stationId, afterMs)
 
-    /** A station page's rows from the track on at [nowMs] (server time): hours, shows, tracks. */
-    fun scheduleRows(tracks: List<RadioTrack>, shows: List<RadioShow>, nowMs: Long): List<ScheduleRow> =
-        com.takeoutfm.shared.music.scheduleRows(tracks, shows, nowMs)
+    /** A station page's list after the track on at [nowMs] (server time): hours, shows, tracks. */
+    fun laterRows(tracks: List<RadioTrack>, shows: List<RadioShow>, nowMs: Long): List<ScheduleRow> =
+        com.takeoutfm.shared.music.laterRows(tracks, shows, nowMs)
+
+    /** The track on at [nowMs] (server time), or null. */
+    fun trackOn(tracks: List<RadioTrack>, nowMs: Long): RadioTrack? =
+        com.takeoutfm.shared.music.trackOn(tracks, nowMs)
 
     /** Replaying Recently Played [entry]: a live station tunes in again. */
     @Throws(Throwable::class)

@@ -86,6 +86,29 @@ fun scheduleRows(
     return rows
 }
 
+/** The track on at [nowMs] (server time), or null when nothing is (off the air, or a gap). */
+fun trackOn(tracks: List<RadioTrack>, nowMs: Long): RadioTrack? =
+    tracks.firstOrNull { it.startMs <= nowMs && it.endMs > nowMs }
+
+/**
+ * A station page's schedule list (RADIO-14): [scheduleRows] after the track on now, which the
+ * page shows on its own above. A heading left with no tracks under it goes too; the heading of
+ * a show that's on stays while more of it is to come, with the show's own start.
+ */
+fun laterRows(
+    tracks: List<RadioTrack>,
+    shows: List<RadioShow>,
+    nowMs: Long,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): List<ScheduleRow> {
+    val on = trackOn(tracks, nowMs)
+    val rows = scheduleRows(tracks, shows, nowMs, zone)
+        .filterNot { it.kind == ScheduleRow.Kind.Track && it.track == on }
+    return rows.filterIndexed { i, row ->
+        row.kind == ScheduleRow.Kind.Track || rows.getOrNull(i + 1)?.kind == ScheduleRow.Kind.Track
+    }
+}
+
 /** The start of the hour (by the clock in [zone]) that [ms] is in. */
 fun hourStart(ms: Long, zone: TimeZone = TimeZone.currentSystemDefault()): Long {
     val t = Instant.fromEpochMilliseconds(ms).toLocalDateTime(zone)

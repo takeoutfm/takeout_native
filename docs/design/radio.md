@@ -19,7 +19,11 @@ streamed for them.
 - `StationSchedule.kt`: the station page (RADIO-14). `stationPage` (the station, three hours of
   schedule, the shows coming up from `/api/radio/{id}/shows`, else from the schedule),
   `stationMore` (the next three hours) and `scheduleRows` (tracks under their hour, or their
-  show while it's on), which every app draws.
+  show while it's on). A page shows `trackOn` (the track on now, or none in a gap) above the
+  list and draws `laterRows`: `scheduleRows` without that track, and without a heading left
+  empty (a show on now keeps its heading, from the show's start, while more of it is to come).
+  Mac/iOS draws `laterRows`; the phone, TV, Linux and tofm still draw `scheduleRows` and take
+  its first track as on now, so their lists repeat it.
 - A stream is a `QueueItem` with no ETag, which is how every player tells it apart (no
   seeking, never cached). `listen/ListenRules.parseStreamTitle` splits an ICY title;
   `music/StreamHistory` keeps the songs heard (database).

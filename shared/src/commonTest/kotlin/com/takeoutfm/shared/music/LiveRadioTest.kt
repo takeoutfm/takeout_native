@@ -214,6 +214,39 @@ class LiveRadioTest {
         assertEquals("night.png", show.imageUri)
     }
 
+    @Test
+    fun laterRowsStartAfterTheTrackOnNow() {
+        val zone = kotlinx.datetime.TimeZone.UTC
+        val h = 3_600_000L
+        fun t(start: Long, end: Long, title: String, show: String = "") =
+            RadioTrack(t0 + start, t0 + end, title, "A", "", "", "u", "e", "t-1", show)
+        fun names(rows: List<ScheduleRow>) = rows.map {
+            when (it.kind) {
+                ScheduleRow.Kind.Hour -> "Hour " + Instant.fromEpochMilliseconds(it.startMs).toString().substring(11, 13)
+                ScheduleRow.Kind.Show -> "Show " + it.show!!.name
+                ScheduleRow.Kind.Track -> it.track!!.title
+            }
+        }
+        val tracks = listOf(
+            t(0, 40 * 60_000, "One"), // the 10:00 hour has only the track on now
+            t(70 * 60_000, 80 * 60_000, "Two"), // after a gap
+            t(80 * 60_000, 2 * h, "Three", show = "Night"),
+            t(2 * h, 3 * h, "Four", show = "Night"),
+        )
+        // On now: One; its hour goes with it.
+        assertEquals("One", trackOn(tracks, t0 + 60_000)?.title)
+        assertEquals(listOf("Hour 11", "Two", "Show Night", "Three", "Four"), names(laterRows(tracks, emptyList(), t0 + 60_000, zone)))
+        // In the gap nothing is on, and the list starts with what's next.
+        assertNull(trackOn(tracks, t0 + 50 * 60_000))
+        assertEquals("Two", names(laterRows(tracks, emptyList(), t0 + 50 * 60_000, zone))[1])
+        // A show on now keeps its heading, from its own start, while more of it is to come.
+        val rows = laterRows(tracks, emptyList(), t0 + 90 * 60_000, zone)
+        assertEquals(listOf("Show Night", "Four"), names(rows))
+        assertEquals(t0 + 80 * 60_000, rows.first().show!!.startMs)
+        // Its last track on now: nothing later in the loaded hours.
+        assertEquals(emptyList(), laterRows(tracks, emptyList(), t0 + 2 * h + 60_000, zone))
+    }
+
     // ---- The player's rules ----
 
     private val slot = LiveSlot("st-41", "Jazz FM", startMs = 100_000, endMs = 400_000, skewMs = 1_000)

@@ -96,6 +96,9 @@ private:
         QString coverUri;
         /** The playlist this page shows, if it's one: shown again after an edit. */
         QVariant playlistId;
+        /** A live station's page: what it shows (StationPage), and which fill is the latest. */
+        QVariantMap station;
+        int stationFill = 0;
         /** Rows to show: all, or those matching the filter (headings and actions hidden). */
         std::vector<int> visibleRows() const;
     };

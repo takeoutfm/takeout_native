@@ -341,6 +341,8 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
     const qint64 skew = schedule.value("skewMs").toLongLong();
     const qint64 now = QDateTime::currentMSecsSinceEpoch() + skew;
     const QVariantList tracks = schedule.value("tracks").toList();
+    page.station = data;
+    const int fill = ++page.stationFill;
     page.rows.clear();
     page.rows.push_back({Row::Action, QStringLiteral("▶ Listen"), data.value("station").toMap().value("description").toString(),
                          {}, {}, [this, stationId] { playCall(QStringLiteral("stationQueue"), {{"stationId", stationId}}); }});
@@ -363,7 +365,7 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
         if (p.get() == &page) weak = p;
     m_core->call(QStringLiteral("scheduleRows"),
                  {{"tracks", tracks}, {"shows", schedule.value("shows")}, {"nowMs", now}},
-                 [this, weak, stationId, data, skew, now](const QVariant &result, const QVariant &) {
+                 [this, weak, stationId, data, skew, now, fill](const QVariant &result, const QVariant &) {
         const PagePtr page = weak.lock();
         if (!page) return;
         bool first = true;
@@ -398,7 +400,7 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
                              [this, weak, stationId, data](const QVariant &more, const QVariant &error) {
                     const PagePtr page = weak.lock();
                     if (!page || error.isValid() || more.isNull()) return;
-                    QVariantMap next = data;
+                    QVariantMap next = page->station;
                     QVariantMap schedule = next.value("schedule").toMap();
                     schedule["tracks"] = schedule.value("tracks").toList() + more.toMap().value("tracks").toList();
                     schedule["shows"] = schedule.value("shows").toList() + more.toMap().value("shows").toList();
@@ -409,6 +411,22 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
                     redraw();
                 });
             }});
+        }
+        // "now" moves along when the track on now ends, for as long as the page is kept (a later
+        // fill, after "… Later", takes over).
+        qint64 ends = 0;
+        for (const QVariant &v : tracks) {
+            ends = v.toMap().value("endMs").toLongLong();
+            if (ends > now) break;
+        }
+        if (ends > now) {
+            QTimer::singleShot(int(std::clamp<qint64>(ends - now + 500, 1000, 3600000)), m_core, [this, weak, stationId, fill] {
+                const PagePtr page = weak.lock();
+                if (!page || page->stationFill != fill) return;
+                const int selected = page->selected;
+                fillStation(*page, stationId, page->station);
+                page->selected = selected;
+            });
         }
         redraw();
     });

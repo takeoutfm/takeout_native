@@ -48,7 +48,7 @@ streamed for them.
   the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
   the card), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
   station line) and tofm's `stationPage` (→ on a live station; "… Later" loads more). Each moves
-  "on now" along when a track ends, only while shown (tofm when reopened).
+  "on now" along when a track ends, only while shown (tofm while the page is kept).
 - Mac/iOS: `AudioPlayer` follows a live track through `SwiftCalls`' `liveCheck`, `liveResume`
   and `liveMore` (the shared rules): as each track starts it keeps to the schedule (seek or
   jump to live) and, when two or fewer are left (`LiveRadio.needsMore`), appends the next ones

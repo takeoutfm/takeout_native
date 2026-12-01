@@ -14,8 +14,10 @@ the shape every such page takes, and what each platform's clocks and lifecycles 
    the fetch failed), and add half a second so the change has happened when it fires.
 3. **On waking, check the clock.** Whatever woke it (the wait, the page shown, the app active,
    the device awake): redraw from "now", and fetch afresh when the data has under 30 minutes
-   left or is older than its limit (the guide: 30 minutes). Not more than once a minute, so a
-   station with nothing scheduled isn't asked again and again.
+   left or is older than its limit (the guide: 30 minutes). Not more often than every 50
+   seconds, so a station with nothing scheduled isn't asked again and again; under the minute's
+   wait, since a timer that fires early (Qt's, up to 5%) would otherwise never ask again after a
+   failed fetch (tofm's station page sat on an ended schedule after waking).
 4. **Only while seen.** The waiting stops when the page can't be seen, and the catch-up in 3
    runs when it can again.
 

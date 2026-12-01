@@ -184,7 +184,7 @@ class StationViewModel @Inject constructor(
             if (s != null) {
                 val nowMs = serverNow(s.page.schedule)
                 val end = s.page.schedule.tracks.lastOrNull()?.endMs ?: 0L
-                val fresh = if (end - nowMs < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 60_000L) fetch() else null
+                val fresh = if (end - nowMs < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 50_000L) fetch() else null
                 _state.update { load ->
                     when {
                         fresh != null -> fresh
@@ -193,7 +193,7 @@ class StationViewModel @Inject constructor(
                     }
                 }
             } else if (_state.value is Load.Failed || _state.value == Load.Loaded(null)) {
-                if (System.currentTimeMillis() - fetchedAt > 60_000L) fetch()?.let { _state.value = it }
+                if (System.currentTimeMillis() - fetchedAt > 50_000L) fetch()?.let { _state.value = it }
             }
             val st = (_state.value as? Load.Loaded)?.value
             val nowMs = st?.let { serverNow(it.page.schedule) } ?: 0L

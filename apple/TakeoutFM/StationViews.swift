@@ -235,7 +235,7 @@ struct StationPageView: View {
     private func catchUp() async {
         let serverNow = Int64(Date().timeIntervalSince1970 * 1000) + skew
         let end = tracks.last?.endMs ?? 0
-        if end - serverNow < 30 * 60 * 1000 && Date().timeIntervalSince(fetchedAt) > 60 {
+        if end - serverNow < 30 * 60 * 1000 && Date().timeIntervalSince(fetchedAt) > 50 {
             await load()
         } else {
             redraw()

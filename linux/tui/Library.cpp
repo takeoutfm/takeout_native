@@ -336,7 +336,7 @@ Tofm::PagePtr Tofm::stationPage(const QVariantMap &station)
     });
     // Seen again (back to it, the computer awake): a fresh page once the loaded schedule has
     // under 30 minutes left, else the rows for now; fetched not more than once a minute, so a
-    // station with nothing scheduled isn't asked again and again (FRESH-1, FRESH-2).
+    // station with nothing scheduled isn't asked again and again (FRESH-1, FRESH-2, FRESH-4).
     std::weak_ptr<Page> weak = page;
     page->catchUp = [this, weak, id] {
         const PagePtr page = weak.lock();
@@ -345,7 +345,10 @@ Tofm::PagePtr Tofm::stationPage(const QVariantMap &station)
         const QVariantList tracks = schedule.value("tracks").toList();
         const qint64 now = QDateTime::currentMSecsSinceEpoch() + schedule.value("skewMs").toLongLong();
         const qint64 end = tracks.isEmpty() ? 0 : tracks.last().toMap().value("endMs").toLongLong();
-        if (end - now < 30 * 60 * 1000 && QDateTime::currentMSecsSinceEpoch() - page->fetchedAt > 60 * 1000) {
+        // Under a minute's wait (50 s), so the minute's check after a failed fetch (the network
+        // not back after waking) asks again: Qt's timers can fire up to 5% early, and with a
+        // minute here it never did, leaving the ended schedule (nothing on) for good.
+        if (end - now < 30 * 60 * 1000 && QDateTime::currentMSecsSinceEpoch() - page->fetchedAt > 50 * 1000) {
             page->fetchedAt = QDateTime::currentMSecsSinceEpoch();
             m_core->call(QStringLiteral("stationPage"), {{"stationId", id}}, [this, weak, id](const QVariant &result, const QVariant &error) {
                 const PagePtr page = weak.lock();
@@ -461,6 +464,10 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
                 rows.push_back(r);
             }
         }
+        // Nothing on and nothing to come in what's loaded: say so (a fetch that failed leaves the
+        // schedule it had, which can have ended; it's asked again within a minute).
+        if (rows.size() == head.size() && on.isEmpty())
+            rows.push_back({Row::Note, QStringLiteral("Nothing on now. Trying again in a minute…")});
         // The next hours, on request (the server schedules a day ahead).
         const QVariantList tracks = data.value("schedule").toMap().value("tracks").toList();
         if (!tracks.isEmpty()) {
@@ -480,8 +487,6 @@ void Tofm::fillStation(Page &page, const QString &stationId, const QVariantMap &
                 });
             }});
         }
-        if (rows.size() == head.size() && on.isEmpty())
-            rows.push_back({Row::Note, QStringLiteral("Nothing scheduled.")});
         page->rows = std::move(rows);
         page->selected = std::max(0, std::min(page->selected, int(page->visibleRows().size()) - 1));
         // Again when the track on now ends (or the next starts; a minute with nothing on), while

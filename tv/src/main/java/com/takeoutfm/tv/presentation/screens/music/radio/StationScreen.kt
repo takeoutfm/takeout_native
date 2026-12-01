@@ -202,9 +202,9 @@ class StationViewModel @Inject constructor(
             val s = _state.value
             if (s is StationState.Ready) {
                 val end = s.page.schedule.tracks.lastOrNull()?.endMs ?: 0L
-                val fresh = if (end - now(s.page) < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 60_000L) fetch() else null
+                val fresh = if (end - now(s.page) < 30 * 60_000L && System.currentTimeMillis() - fetchedAt > 50_000L) fetch() else null
                 _state.update { st -> fresh ?: if (st is StationState.Ready) st.copy(nowMs = now(st.page)) else st }
-            } else if (s is StationState.Gone && System.currentTimeMillis() - fetchedAt > 60_000L) {
+            } else if (s is StationState.Gone && System.currentTimeMillis() - fetchedAt > 50_000L) {
                 fetch()?.let { _state.value = it }
             }
             val st = _state.value as? StationState.Ready

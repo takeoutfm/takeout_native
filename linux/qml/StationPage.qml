@@ -70,7 +70,9 @@ AppPage {
     function catchUp() {
         now = Date.now() + skew
         const end = tracks.length > 0 ? tracks[tracks.length - 1].endMs : 0
-        if (!loading && end - now < 30 * 60 * 1000 && Date.now() - fetchedAt > 60 * 1000) load()
+        // Under the timer's minute (50 s), so its check after a failed fetch asks again: a QML
+        // Timer can fire up to 5% early, and with a minute here it never did.
+        if (!loading && end - now < 30 * 60 * 1000 && Date.now() - fetchedAt > 50 * 1000) load()
         else redraw()
     }
 

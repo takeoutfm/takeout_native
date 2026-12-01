@@ -146,6 +146,35 @@ extension EnvironmentValues {
     }
 }
 
+/**
+ * A page that shows what the player is doing itself (a live station's page while that station
+ * is the one playing) asks for the player bar under it to go.
+ */
+struct HidesPlayerBarKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+extension View {
+    /** [bar] (the Now Playing bar, the mini player) under the page, unless the page hides it. */
+    func playerBar<Bar: View>(@ViewBuilder _ bar: @escaping () -> Bar) -> some View {
+        modifier(PlayerBarInset(bar: bar))
+    }
+}
+
+private struct PlayerBarInset<Bar: View>: ViewModifier {
+    let bar: () -> Bar
+    @State private var hidden = false
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(HidesPlayerBarKey.self) { hidden = $0 }
+            .safeAreaInset(edge: .bottom) {
+                if !hidden { bar() }
+            }
+    }
+}
+
 /** Where a page can link to; the main window's NavigationStack opens each. */
 enum Route: Hashable {
     case album(String)

@@ -171,7 +171,7 @@ struct MainView: View {
                         if page != .nowPlaying { NowPlayingBar() }
                     }
                     .navigationDestination(for: Route.self) {
-                        RouteView(route: $0).safeAreaInset(edge: .bottom) { NowPlayingBar() }
+                        RouteView(route: $0).playerBar { NowPlayingBar() }
                     }
             }
         }

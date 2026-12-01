@@ -34,6 +34,7 @@ import com.takeoutfm.shared.music.RadioSchedule
 import com.takeoutfm.shared.music.RadioShow
 import com.takeoutfm.shared.music.RadioTrack
 import com.takeoutfm.shared.music.ScheduleRow
+import com.takeoutfm.shared.music.ShowAiring
 import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.StationGroup
 import com.takeoutfm.shared.music.Track
@@ -135,6 +136,10 @@ class SwiftCalls(private val core: TakeoutCore) {
     /** A station page's list after the track on at [nowMs] (server time): hours, shows, tracks. */
     fun laterRows(tracks: List<RadioTrack>, shows: List<RadioShow>, nowMs: Long): List<ScheduleRow> =
         com.takeoutfm.shared.music.laterRows(tracks, shows, nowMs)
+
+    /** The show on at [nowMs] (server time), with its whole airing, or null. */
+    fun showOn(tracks: List<RadioTrack>, shows: List<RadioShow>, comingUp: List<ShowAiring>, nowMs: Long): ShowAiring? =
+        com.takeoutfm.shared.music.showOn(tracks, shows, comingUp, nowMs)
 
     /** The track on at [nowMs] (server time), or null. */
     fun trackOn(tracks: List<RadioTrack>, nowMs: Long): RadioTrack? =

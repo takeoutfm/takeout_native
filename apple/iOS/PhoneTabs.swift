@@ -48,7 +48,7 @@ struct PhoneTabs: View {
             content()
                 .safeAreaInset(edge: .bottom) { MiniPlayer() }
                 .navigationDestination(for: Route.self) {
-                    RouteView(route: $0).safeAreaInset(edge: .bottom) { MiniPlayer() }
+                    RouteView(route: $0).playerBar { MiniPlayer() }
                 }
         }
     }

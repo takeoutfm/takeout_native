@@ -45,12 +45,14 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   the shows coming up in the next day ("Fri 6:00–9:00 PM"); then Up next: the schedule after
   what's on now (not again in the list), under each hour, or under a show's heading while one
   is on (but not the show on now: that's said with what's on, and the rest of it comes under
-  its hours), loading more as it scrolls. The phone, TV and Linux lay it out as a hero: what's on now
+  its hours), loading more as it scrolls. The phone, TV, Mac/iOS and Linux lay it out as a hero: what's on now
   over its own cover blurred (the cover, ON AIR with the station and the show on, the track,
   how far into it, Listen), and Up next without hour headings (each track has its time; a
   show's heading stays). On the TV, Up next is a row of covers, then the shows coming up. Its tracks can be played on their own, queued or ♥'d. Not on the
   watch or Android Auto. The shows coming up need the server's `/api/radio/{id}/shows` (0.32.2);
-  before that, only those in the loaded schedule.
+  before that, only those in the loaded schedule. While the station is the one in the player,
+  its page hides the player bar (the mini player, the Now Playing bar): the hero is the player.
+  The bar is back on any other page, and on another station's page.
 
 ## Status
 
@@ -65,4 +67,4 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-10/11 live controls | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) |
+| RADIO-14 station page | ⚠️ keeps the player bar while tuned in | ⚠️ as the phone, if it shows one | — | ✅ | ⚠️ as the phone | ⚠️ as the phone (more on request) |

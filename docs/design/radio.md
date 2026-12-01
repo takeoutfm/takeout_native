@@ -56,7 +56,8 @@ streamed for them.
   the station line in Now Playing), the TV's `screens/music/radio/StationScreen` (long press on
   the card; a fixed hero of what's on, its show from the shared `showOn`, above rows that scroll), Linux's `StationPage.qml` (a live tile's ⓘ button or right-click; Now Playing's
   station line), the Mac/iOS `StationPageView` (`Route.station`; a live tile's ⓘ, or the station
-  line in Now Playing: pushed on the Mac and iPad, a sheet over the iPhone's card) and tofm's
+  line in Now Playing: pushed on the Mac and iPad, a sheet over the iPhone's card; a hero over
+  the cover blurred, the show from `showOn`, Up next from `laterRows` less its hour rows) and tofm's
   `stationPage` (→ on a live station; "… Later" loads more). Each moves
   "on now" along when a track ends, only while shown (tofm while the page is kept). Linux's
   catches up like the Live guide (shown again, wake, the app brought back) and fetches the page
@@ -72,6 +73,7 @@ streamed for them.
   previous; `behindLive` and `jumpToLive()` for the views. Now Playing, the bars and the Mac's
   menu bar player show LIVE or Behind live / Jump to live, the time left and what's next; the
   queue is "Up next on <station>" with start times. `RadioView` shows what's on each live
-  station (`LiveStationTile`), fetching `radioNow` again when the first track ends while
+  station (on the Mac a grid of `StationCard`s like the streams', as the KDE app's tiles; on the
+  iPhone the coloured `LiveStationTile`s, as the phone's), fetching `radioNow` again when the first track ends while
   shown; Recently Played replays through `replayQueue`. It also shows a stream's title and
   records Stream History.

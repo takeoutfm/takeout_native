@@ -44,6 +44,7 @@ would notice. Fixing one updates its status table in the same commit.
 | Mark an episode played | watch | POD-7 |
 | Subscribe to a podcast; repeat | watch | POD-1, PLAY-5 |
 | Connect ListenBrainz | watch | LISTEN-5 |
+| A live station's page hides the player bar while that station is playing | phone, TV, Linux, tofm | RADIO-14 |
 | Want List (an artist's missing albums) | TV, Mac/iOS, Linux, tofm | LIB-16 |
 | Sizes and order on the Downloads page | watch | CACHE-17 |
 | Picture-in-picture for video and live TV | iOS (waits for VLCKit 4, still alpha; the Mac floats on top instead) | VIDEO-9, LIVE-13 |

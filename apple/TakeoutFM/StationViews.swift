@@ -2,21 +2,25 @@ import SwiftUI
 import Shared
 
 /**
- * A live station's page (RADIO-14): the station (what it is, Listen), then what's on now, the
- * shows coming up in the next day, then the schedule after what's on now under hour or show
- * headings, three more hours each time the end comes into view. Its tracks play on their own,
- * next or last, or take a ♥, as any track.
- * "On now" moves along as each track ends, while the page is shown.
+ * A live station's page (RADIO-14), as on the phone, TV and Linux: a hero of what's on now over
+ * its own cover blurred (the cover, ON AIR with the station and the show on, the track, how far
+ * into it, and Listen), the shows coming up in the next day, then Up next: the schedule after
+ * what's on now, each track with its time (no hour headings; a show's heading stays), three more
+ * hours each time the end comes into view. Its tracks play on their own, next or last, or take
+ * a ♥, as any track. What's on moves along as each track ends, while the page is shown.
  */
 struct StationPageView: View {
     let stationId: String
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var player: AudioPlayer
     @State private var page: StationPage?
     @State private var tracks: [RadioTrack] = []
     @State private var shows: [RadioShow] = []
     @State private var rows: [ScheduleRow] = []
     /// The track on now, shown above the list (which starts after it); nil between tracks.
     @State private var trackOn: RadioTrack?
+    /// The show on now, with its whole airing (said in the hero, not again in the list).
+    @State private var showOn: ShowAiring?
     @State private var failed = false
     @State private var fetchingMore = false
     @State private var noMore = false
@@ -45,8 +49,10 @@ struct StationPageView: View {
         }
         .navigationTitle(page?.station.name ?? "")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)  // the page's heading (the Mac's is in the page)
+        .navigationBarTitleDisplayMode(.inline)  // the hero names the station
         #endif
+        // Tuned in to this station, the hero is the player: no bar under it repeating it.
+        .preference(key: HidesPlayerBarKey.self, value: player.current?.live?.stationId == stationId)
         // Runs while the page is shown: loads it, then catches up as each track ends (a minute
         // at most, so waking from sleep or a station with nothing on catches up too).
         .task { await follow() }
@@ -55,78 +61,122 @@ struct StationPageView: View {
     private func content(_ page: StationPage) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 4) {
-                header(page)
-                if let on = trackOn { onNow(on, page) }
-                if !comingUp.isEmpty {
-                    SectionTitle("Coming Up").padding(.top, 20).padding(.bottom, 6)
-                    ForEach(comingUp, id: \.startMs) { show in
-                        ShowRow(show: show, when: airing(show))
+                hero(page)
+                Group {
+                    if !comingUp.isEmpty {
+                        SectionTitle("Coming Up").padding(.top, 12).padding(.bottom, 6)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(alignment: .top, spacing: 12) {
+                                ForEach(comingUp, id: \.startMs) { ShowCard(show: $0, when: airing($0)) }
+                            }
+                        }
                     }
-                }
-                if !rows.isEmpty {
-                    SectionTitle("Up Next").padding(.top, 20).padding(.bottom, 6)
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        self.row(row)
-                    }
-                    // The end of the list in view: the next hours.
-                    Group {
-                        if noMore {
-                            EmptyView()
-                        } else {
+                    if !rows.isEmpty {
+                        SectionTitle("Up Next").padding(.top, 20).padding(.bottom, 6)
+                        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                            self.row(row)
+                        }
+                        // The end of the list in view: the next hours.
+                        if !noMore {
                             ProgressView().frame(maxWidth: .infinity).padding()
                                 .onAppear { Task { await more() } }
                         }
                     }
                 }
+                .padding(.horizontal, 24)
             }
-            .padding(24)
+            .padding(.bottom, 24)
         }
     }
 
-    /// The station: its name, what it is, and Listen.
-    private func header(_ page: StationPage) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            #if os(macOS)
-            Text(page.station.name).font(.largeTitle.bold())  // the iPhone's large title has it
-            #endif
-            if !page.station.description_.isEmpty {
-                Text(page.station.description_).font(.title3).foregroundStyle(.secondary)
-            }
-            ListenButton(stationId: stationId).padding(.top, 8)
-        }
-    }
+    #if os(macOS)
+    private let coverSize: CGFloat = 180
+    private let pageBackground = Color(nsColor: .windowBackgroundColor)
+    #else
+    private let coverSize: CGFloat = 128
+    private let pageBackground = Color(uiColor: .systemBackground)
+    #endif
 
-    /// What's on now, as the schedule's first entry: its cover, the track, the show and until when.
-    private func onNow(_ on: RadioTrack, _ page: StationPage) -> some View {
-        let cover = on.imageUri.isEmpty ? page.station.imageUri : on.imageUri
-        return VStack(alignment: .leading, spacing: 8) {
-            SectionTitle("On Now").padding(.top, 20)
-            HStack(alignment: .top, spacing: 16) {
-                // A new view for each cover: AsyncImage kept the last one as "on now" moved on.
+    /**
+     * What's on now over its own cover blurred: the cover, ON AIR with the station and the show
+     * on, the track, how far into it, and Listen (or what the player is doing with the station).
+     * Off the air: the station and what it is.
+     */
+    private func hero(_ page: StationPage) -> some View {
+        let cover = trackOn.map { $0.imageUri.isEmpty ? page.station.imageUri : $0.imageUri } ?? page.station.imageUri
+        return VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .bottom, spacing: 20) {
+                // A new view for each cover: AsyncImage kept the last one as what's on moved on.
                 Artwork(url: cover, symbol: "dot.radiowaves.left.and.right")
                     .id(cover)
-                    .frame(width: 96, height: 96)
+                    .frame(width: coverSize, height: coverSize)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .shadow(radius: 12, y: 6)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(on.title).font(.title3.bold()).lineLimit(2)
-                    Text(on.artist).lineLimit(1)
-                    Text([on.show, "until \(time(on.endMs))"].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .foregroundStyle(.secondary).lineLimit(1)
+                    if let on = trackOn {
+                        onAir(page)
+                        Text(on.title).font(.title.bold()).lineLimit(2).padding(.top, 6)
+                        Text(on.artist).font(.title3).lineLimit(1)
+                    } else {
+                        Text(page.station.name).font(.title.bold())
+                        if !page.station.description_.isEmpty {
+                            Text(page.station.description_).font(.title3).foregroundStyle(.secondary)
+                        }
+                    }
                 }
+                Spacer(minLength: 0)
             }
+            if let on = trackOn { progress(on) }
+            ListenButton(stationId: stationId)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                if !cover.isEmpty {
+                    Artwork(url: cover).id(cover).blur(radius: 32)
+                }
+                LinearGradient(colors: [pageBackground.opacity(0.5), pageBackground], startPoint: .top, endPoint: .bottom)
+            }
+            .clipped()
         }
     }
 
+    /// ON AIR, the station, and the show on and until when.
+    private func onAir(_ page: StationPage) -> some View {
+        HStack(spacing: 8) {
+            Text("ON AIR")
+                .font(.caption2.bold())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(.tint, in: RoundedRectangle(cornerRadius: 4))
+            Text([page.station.name, showOn.map { "\($0.name) until \(time($0.endMs))" }].compactMap { $0 }.joined(separator: " · "))
+                .font(.subheadline).lineLimit(1)
+        }
+    }
+
+    /// How far into the track on now the station is, and until when; moves every few seconds.
+    private func progress(_ on: RadioTrack) -> some View {
+        TimelineView(.periodic(from: .now, by: 5)) { t in
+            let nowMs = Int64(t.date.timeIntervalSince1970 * 1000) + skew
+            let length = max(on.endMs - on.startMs, 1)
+            HStack(spacing: 12) {
+                ProgressView(value: Double(min(max(nowMs - on.startMs, 0), length)), total: Double(length))
+                Text("until \(time(on.endMs))")
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+        }
+        .frame(maxWidth: 560)
+    }
+
+    /// Up next: a show's heading, or a track with its time (no hour headings: each track has one).
     @ViewBuilder
     private func row(_ row: ScheduleRow) -> some View {
         switch row.kind {
-        case .hour:
-            Text(hour(row.startMs))
-                .font(.headline).foregroundStyle(.tint)
-                .padding(.top, 12).padding(.bottom, 2)
         case .show:
             if let show = row.show { ShowRow(show: show, when: airing(show)).padding(.top, 8) }
-        default:
+        case .track:
             if let track = row.track {
                 TrackRow(
                     number: time(track.startMs),
@@ -141,6 +191,8 @@ struct StationPageView: View {
                     model.play(from: 0) { try await model.calls.trackQueue(trackId: track.trackId) }
                 }
             }
+        default:
+            EmptyView()
         }
     }
 
@@ -194,6 +246,7 @@ struct StationPageView: View {
     private func redraw() {
         now = Int64(Date().timeIntervalSince1970 * 1000) + skew
         trackOn = model.calls.trackOn(tracks: tracks, nowMs: now)
+        showOn = model.calls.showOn(tracks: tracks, shows: shows, comingUp: page?.comingUp ?? [], nowMs: now)
         rows = model.calls.laterRows(tracks: tracks, shows: shows, nowMs: now)
     }
 
@@ -220,12 +273,6 @@ struct StationPageView: View {
     /// A server time on the device's clock ("9:41 PM").
     private func time(_ serverMs: Int64) -> String {
         Date(timeIntervalSince1970: Double(serverMs - skew) / 1000).formatted(date: .omitted, time: .shortened)
-    }
-
-    /// An hour's heading: "10:00 PM", with the day when it isn't today ("Sat 1:00 AM"). The hour
-    /// is on the device's clock already.
-    private func hour(_ ms: Int64) -> String {
-        day(Date(timeIntervalSince1970: Double(ms) / 1000))
     }
 
     /// When a show airs: "6:00 – 9:00 PM" today, else "Fri 6:00 PM – 9:00 PM".
@@ -275,6 +322,25 @@ private struct ListenButton: View {
             }
             .buttonStyle(.borderedProminent)
         }
+    }
+}
+
+/** A show coming up, as a card: its image, name and when it airs. */
+private struct ShowCard: View {
+    let show: ShowAiring
+    let when: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !show.imageUri.isEmpty {
+                Artwork(url: show.imageUri).frame(width: 200, height: 112).clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            Text(show.name).fontWeight(.semibold).lineLimit(2)
+            Text(when).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+        }
+        .frame(width: 200, alignment: .leading)
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

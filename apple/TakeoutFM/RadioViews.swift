@@ -17,6 +17,13 @@ struct RadioView: View {
                     ForEach(groups, id: \.kind) { group in
                         VStack(alignment: .leading, spacing: 10) {
                             SectionTitle(title(group.kind))
+                            #if os(macOS)
+                            // As the KDE app: live stations as tiles like the streams', each with
+                            // what's on.
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 20) {
+                                ForEach(group.stations, id: \.id) { StationCard(station: $0, on: onNow?.stations[$0.id]) }
+                            }
+                            #else
                             if group.kind == .live {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12)], spacing: 12) {
                                     ForEach(group.stations, id: \.id) {
@@ -28,6 +35,7 @@ struct RadioView: View {
                                     ForEach(group.stations, id: \.id) { StationCard(station: $0) }
                                 }
                             }
+                            #endif
                         }
                     }
                 }
@@ -115,6 +123,11 @@ struct LiveStationTile: View {
     }
 }
 
+/**
+ * A station as a square tile, as the KDE app's: its image (streams have one) or the cover of
+ * what's on, its name (with the show while one is on) and ⓘ for a live station's page, then
+ * "Artist – Title" for a live one or the description for a stream. Clicking it tunes in.
+ */
 struct StationCard: View {
     let station: Station
     /// What's on, for a live station.
@@ -122,19 +135,39 @@ struct StationCard: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Button {
-            model.play { try await model.calls.stationQueue(stationId: station.id) }
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Artwork(url: on?.track.imageUri.nonEmpty ?? station.imageUri, symbol: "dot.radiowaves.left.and.right")
+        VStack(alignment: .leading, spacing: 4) {
+            Button {
+                model.play { try await model.calls.stationQueue(stationId: station.id) }
+            } label: {
+                Artwork(url: cover, symbol: "dot.radiowaves.left.and.right")
+                    .id(cover)  // AsyncImage kept the last cover as what's on moved on
                     .aspectRatio(1, contentMode: .fit)
-                Text(station.name).font(.headline).lineLimit(on == nil ? 2 : 1)
-                if let on {
-                    Text(on.line).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: 4) {
+                Text([station.name, on?.show?.name].compactMap { $0 }.joined(separator: " · "))
+                    .font(.headline).lineLimit(1)
+                Spacer(minLength: 0)
+                if station.live {
+                    NavigationLink(value: Route.station(station.id)) {
+                        Image(systemName: "info.circle").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Schedule")
+                    .accessibilityLabel("\(station.name) schedule")
                 }
             }
+            let line = on?.line ?? station.description_
+            if !line.isEmpty {
+                Text(line).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
         }
-        .buttonStyle(.plain)
+    }
+
+    private var cover: String {
+        if let image = on?.track.imageUri, !image.isEmpty { return image }
+        if let image = on?.show?.imageUri, !image.isEmpty { return image }
+        return station.imageUri
     }
 }
 

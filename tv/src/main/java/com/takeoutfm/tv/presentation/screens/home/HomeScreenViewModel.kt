@@ -59,6 +59,9 @@ class HomeScreeViewModel @Inject constructor(
         }
     }
 
+    /** VIDEO-12: from a Continue Watching card's menu; the row follows (it observes progress). */
+    fun removeFromContinueWatching(etag: String) = progress.forget(etag)
+
     /**
      * Movies and episodes in progress, most recently watched first. Follows the core's progress
      * (decision 017), so watching, or progress fetched from the server, updates the row.

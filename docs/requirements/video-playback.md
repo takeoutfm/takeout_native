@@ -14,6 +14,12 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
   within 2 minutes of the end, or (films and episodes) in the last 8%, which covers the
   credits. Start Over plays from the beginning.
 - **VIDEO-4** Continue Watching lists what's started and unfinished, most recent first.
+- **VIDEO-12** A Continue Watching card has a menu with **Remove from Continue Watching**: its
+  place forgotten (saved as never started), so it starts over. Not "mark watched": nothing
+  shows a video as watched, so the two would look the same.
+  Opened by a long press, or right-click on a desktop, and also by a ⋮ (⋯ on the Mac) on the
+  card where there's a pointer or touch; the TV has the long press alone (a button on each card
+  would be another stop for the remote).
 
 ## Playing
 
@@ -33,6 +39,7 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
 | Rule | Phone | TV | Mac/iOS | Linux | tofm |
 |---|---|---|---|---|---|
 | VIDEO-1–4 progress, resume | ✅ | ✅ | ✅ | ✅ | ✅ (mpv's IPC) |
+| VIDEO-12 Continue Watching's menu | ❌ | ⚠️ long press, not yet seen on the Chromecast | ❌ | ❌ | ❌ |
 | VIDEO-5 downloads | ✅ | — streams only | ✅ | ✅ | ✅ |
 | VIDEO-6 next episode, leave at end | ✅ | ✅ | ✅ (leaving seen on the Mac) | ✅ | ⚠️ mpv's own |
 | VIDEO-7 previous / next episode buttons | ✅ (⏮ ⏭ in Media3's controls; media keys too) | ✅ | ✅ | ✅ | — mpv's |

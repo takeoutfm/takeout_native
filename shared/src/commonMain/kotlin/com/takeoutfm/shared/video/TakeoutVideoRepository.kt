@@ -301,9 +301,9 @@ class TakeoutVideoRepository(
         val seriesByTvid = tv.series.orEmpty().associateBy { it.tvid }
         offsets.mapNotNull { o ->
             val m = movies[o.etag]
-            if (m != null) return@mapNotNull m.toCard().copy(progress = fraction(o, m.runtime))
+            if (m != null) return@mapNotNull m.toCard().copy(progress = fraction(o, m.runtime), etag = o.etag)
             val e = episodes[o.etag] ?: return@mapNotNull null
-            e.toCard(seriesByTvid[e.tvid]).copy(progress = fraction(o, e.runtime))
+            e.toCard(seriesByTvid[e.tvid]).copy(progress = fraction(o, e.runtime), etag = o.etag)
         }
     }
 

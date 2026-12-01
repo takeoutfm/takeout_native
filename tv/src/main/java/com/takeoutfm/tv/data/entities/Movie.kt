@@ -27,6 +27,8 @@ data class Movie(
     val description: String,
     /** How far into it the user is, 0–1, for a progress bar on its card; null for none. */
     val progress: Float? = null,
+    /** Its media's ETag, on Continue Watching's cards (for their menu); else "". */
+    val etag: String = "",
 )
 
 fun MoviesResponseItem.toMovie(thumbnailType: ThumbnailType = ThumbnailType.Standard): Movie {

@@ -152,6 +152,15 @@ class TakeoutProgress(
         scope.launch { sync() }
     }
 
+    /**
+     * Forgets where [etag] was (VIDEO-12): saved at its start, as never started, so it leaves
+     * Continue Watching without counting as watched.
+     */
+    fun forget(etag: String) {
+        val duration = offsets.value[etag]?.duration ?: return
+        report(etag, 0, duration * 1000L)
+    }
+
     /** Sends every pending update in one request; what fails stays pending for next time. */
     suspend fun sync() {
         lock.withLock {

@@ -21,6 +21,8 @@ data class VideoCard(
     val progress: Float? = null,
     /** An episode's series poster (portrait), for grids of posters; null for others. */
     val seriesPosterUri: String? = null,
+    /** The media's ETag, which its progress is saved by: on Continue Watching's cards, else "". */
+    val etag: String = "",
 )
 
 @Serializable

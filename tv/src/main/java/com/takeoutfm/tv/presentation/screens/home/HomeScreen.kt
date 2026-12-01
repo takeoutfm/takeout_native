@@ -59,6 +59,14 @@ fun HomeScreen(
     val continueWatching by homeScreeViewModel.continueWatching.collectAsStateWithLifecycle()
     // Home leaves composition while details or the player are open, so this runs on every return.
     LaunchedEffect(Unit) { homeScreeViewModel.refreshContinueWatching() }
+    var menuMovie by remember { mutableStateOf<Movie?>(null) }
+    menuMovie?.let { movie ->
+        ContinueWatchingMenu(
+            movie = movie,
+            onRemove = { homeScreeViewModel.removeFromContinueWatching(movie.etag) },
+            onDismissRequest = { menuMovie = null },
+        )
+    }
 
     when (val s = uiState) {
         is HomeScreenUiState.Ready -> {
@@ -69,6 +77,7 @@ fun HomeScreen(
                 nowPlayingMovies = s.nowPlayingMovieList,
                 continueWatching = continueWatching,
                 onMovieClick = onMovieClick,
+                onContinueWatchingLongPress = { menuMovie = it },
                 onScroll = onScroll,
                 goToVideoPlayer = goToVideoPlayer,
                 isTopBarVisible = isTopBarVisible,
@@ -89,6 +98,7 @@ private fun Catalog(
     nowPlayingMovies: MovieList,
     continueWatching: MovieList,
     onMovieClick: (movie: Movie) -> Unit,
+    onContinueWatchingLongPress: (movie: Movie) -> Unit,
     onScroll: (isTopBarVisible: Boolean) -> Unit,
     goToVideoPlayer: (movie: Movie) -> Unit,
     modifier: Modifier = Modifier,
@@ -141,6 +151,7 @@ private fun Catalog(
                     movieList = continueWatching,
                     itemDirection = ItemDirection.Horizontal,
                     title = stringResource(R.string.continue_watching),
+                    onMovieLongPressed = onContinueWatchingLongPress,
                     onMovieSelected = onMovieClick
                 )
             }

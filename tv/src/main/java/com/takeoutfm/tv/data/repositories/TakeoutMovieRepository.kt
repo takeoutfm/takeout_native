@@ -167,6 +167,7 @@ class TakeoutMovieRepository @Inject constructor(
         name = title,
         description = description,
         progress = progress,
+        etag = etag,
     )
 
     private fun VideoDetails.toMovieDetails() = MovieDetails(

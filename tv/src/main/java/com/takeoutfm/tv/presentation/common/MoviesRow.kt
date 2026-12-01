@@ -72,6 +72,7 @@ fun MoviesRow(
     showItemTitle: Boolean = true,
     showIndexOverImage: Boolean = false,
     focusMemory: FocusMemory? = null,
+    onMovieLongPressed: ((movie: Movie) -> Unit)? = null,
     onMovieSelected: (movie: Movie) -> Unit = {}
 ) {
     ImmersiveListMoviesRow(
@@ -85,6 +86,7 @@ fun MoviesRow(
         showItemTitle = showItemTitle,
         showIndexOverImage = showIndexOverImage,
         onMovieSelected = onMovieSelected,
+        onMovieLongPressed = onMovieLongPressed,
         focusMemory = focusMemory,
     )
 }
@@ -106,6 +108,7 @@ fun ImmersiveListMoviesRow(
     showIndexOverImage: Boolean = false,
     onMovieSelected: (Movie) -> Unit = {},
     onMovieFocused: (Movie) -> Unit = {},
+    onMovieLongPressed: ((Movie) -> Unit)? = null,
     /** Remembers the focused card across leaving the screen (see [rememberFocus]). */
     focusMemory: FocusMemory? = null,
 ) {
@@ -130,6 +133,7 @@ fun ImmersiveListMoviesRow(
         showItemTitle = showItemTitle,
         onItemSelected = onMovieSelected,
         onItemFocused = onMovieFocused,
+        onItemLongPressed = onMovieLongPressed,
         focusMemory = focusMemory,
     )
 }

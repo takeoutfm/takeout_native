@@ -39,6 +39,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.Spacer
@@ -78,6 +88,7 @@ import com.takeoutfm.tv.presentation.screens.music.player.QueueRef
 import com.takeoutfm.tv.presentation.theme.JetStreamCardShape
 import com.takeoutfm.tv.presentation.utils.focusOnInitialVisibility
 import com.takeoutfm.tv.presentation.utils.ignoreHeldSelect
+import com.takeoutfm.tv.presentation.utils.HidePlayerBar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Date
 import javax.inject.Inject
@@ -227,6 +238,8 @@ fun StationScreen(
     BackHandler(onBack = onBackPressed)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playing by viewModel.playing.collectAsStateWithLifecycle()
+    // Tuned in, the hero is the player: no mini player over it (RADIO-14).
+    HidePlayerBar(playing.current?.live?.stationId == viewModel.stationId)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
     when (val s = state) {
@@ -264,15 +277,31 @@ private fun StationContent(s: StationState.Ready, listen: @Composable (Modifier)
         laterRows(page.schedule.tracks, page.schedule.shows, s.nowMs).filter { it.kind != ScheduleRow.Kind.Hour }
     }
     val coming = page.comingUp.filter { it.startMs > s.nowMs }
+    // Down from Listen goes to the next song (the first in Up next), not the card under it.
+    val upNext = rememberLazyListState()
+    val nextSong = remember { FocusRequester() }
+    val firstTrack = rows.indexOfFirst { it.kind == ScheduleRow.Kind.Track }
+    val scope = rememberCoroutineScope()
+    val downToNextSong = Modifier.onPreviewKeyEvent { event ->
+        if (firstTrack < 0 || event.key != Key.DirectionDown) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyDown) {
+            scope.launch {
+                upNext.scrollToItem(firstTrack)
+                withFrameNanos {}
+                runCatching { nextSong.requestFocus() }
+            }
+        }
+        true
+    }
     // The hero stays put (Listen focused in a scrolling list scrolled the page down); the rows
     // below scroll.
     Column(Modifier.fillMaxSize()) {
-    Hero(page, now, show, skew, listen)
+    Hero(page, now, show, skew, listen, downToNextSong)
     LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 48.dp)) {
         if (rows.isNotEmpty()) {
             item(key = "later") {
                 RowTitle(stringResource(R.string.music_station_up_next))
-                val list = rememberLazyListState()
+                val list = upNext
                 val nearEnd by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 6 } == true } }
                 LaunchedEffect(list) { snapshotFlow { nearEnd }.distinctUntilChanged().filter { it }.collect { onNearEnd() } }
                 LazyRow(
@@ -280,11 +309,15 @@ private fun StationContent(s: StationState.Ready, listen: @Composable (Modifier)
                     contentPadding = PaddingValues(horizontal = 48.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(rows, key = { "${it.kind}-${it.startMs}" }) { row ->
+                    itemsIndexed(rows, key = { _, row -> "${row.kind}-${row.startMs}" }) { i, row ->
                         when (row.kind) {
                             ScheduleRow.Kind.Hour -> {}
                             ScheduleRow.Kind.Show -> RowMarker(row.show!!.name, airingLabel(row.show!!, skew))
-                            ScheduleRow.Kind.Track -> TrackCard(row.track!!, skew)
+                            ScheduleRow.Kind.Track -> TrackCard(
+                                row.track!!,
+                                skew,
+                                if (i == firstTrack) Modifier.focusRequester(nextSong) else Modifier,
+                            )
                         }
                     }
                 }
@@ -304,7 +337,7 @@ private fun StationContent(s: StationState.Ready, listen: @Composable (Modifier)
 
 /** What's on now, over its own cover dimmed and blurred; else the station and Listen. */
 @Composable
-private fun Hero(page: StationPage, now: RadioTrack?, show: ShowAiring?, skew: Long, listen: @Composable (Modifier) -> Unit) {
+private fun Hero(page: StationPage, now: RadioTrack?, show: ShowAiring?, skew: Long, listen: @Composable (Modifier) -> Unit, down: Modifier = Modifier) {
     val cover = now?.imageUri?.ifEmpty { null } ?: page.station.imageUri
     Box(Modifier.fillMaxWidth().height(292.dp)) {
         if (cover.isNotEmpty()) {
@@ -356,7 +389,7 @@ private fun Hero(page: StationPage, now: RadioTrack?, show: ShowAiring?, skew: L
                 }
             }
             val focused = remember { mutableStateOf(false) }
-            listen(Modifier.focusOnInitialVisibility(focused))
+            listen(Modifier.focusOnInitialVisibility(focused).then(down))
         }
     }
 }
@@ -368,11 +401,17 @@ private fun RowTitle(text: String) {
 
 /** A later track: its cover, when it starts, the title and artist. */
 @Composable
-private fun TrackCard(track: RadioTrack, skew: Long) {
-    Focusable { _ ->
+private fun TrackCard(track: RadioTrack, skew: Long, modifier: Modifier = Modifier) {
+    Focusable(modifier) { focused ->
         Column(Modifier.width(120.dp)) {
             MusicImage(track.imageUri, track.album, Modifier.size(120.dp).clip(JetStreamCardShape), placeholderKey = track.album)
-            Text(clock(track.startMs, skew), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+            Text(
+                clock(track.startMs, skew),
+                style = MaterialTheme.typography.labelLarge,
+                // The theme's colour reads on the page, not on the focused card's light fill.
+                color = if (focused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
             Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -495,10 +534,10 @@ private fun OnAir(station: String, show: ShowAiring?, skew: Long, modifier: Modi
 
 /** A row the D-pad can stop on (so the list scrolls), drawn inverted while focused. */
 @Composable
-private fun Focusable(content: @Composable (focused: Boolean) -> Unit) {
+private fun Focusable(modifier: Modifier = Modifier, content: @Composable (focused: Boolean) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(if (focused) MaterialTheme.colorScheme.inverseSurface else Color.Transparent)

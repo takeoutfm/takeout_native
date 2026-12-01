@@ -67,6 +67,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.takeoutfm.android.R
 import com.takeoutfm.android.ui.common.Art
+import com.takeoutfm.android.ui.common.HidePlayerBar
 import com.takeoutfm.android.ui.common.LoadingOrEmpty
 import com.takeoutfm.android.ui.main.MainViewModel
 import com.takeoutfm.android.ui.main.StationRoute
@@ -223,6 +224,8 @@ fun StationScreen(main: MainViewModel, nav: MusicNav, viewModel: StationViewMode
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val playing by main.nowPlaying.collectAsStateWithLifecycle()
     val s = (state as? Load.Loaded)?.value
+    // Tuned in, the hero is the player: no mini player or play button under it (RADIO-14).
+    HidePlayerBar(playing.current?.live?.stationId == viewModel.stationId)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
     MusicPage(title = s?.page?.station?.name.orEmpty(), onBack = nav.back) { padding ->

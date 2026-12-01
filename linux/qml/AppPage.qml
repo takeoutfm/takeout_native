@@ -8,8 +8,11 @@ import TakeoutFM
  * by the sidebar's width.
  */
 Kirigami.ScrollablePage {
+    /** A page that is the player itself (a station's, while it's the one playing) hides the bar. */
+    property bool hidesPlayerBar: false
+
     footer: MiniPlayer {
-        visible: Player.hasQueue
+        visible: Player.hasQueue && !hidesPlayerBar
         onOpen: applicationWindow().showNowPlaying()
     }
 }

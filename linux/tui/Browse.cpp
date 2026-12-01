@@ -554,7 +554,7 @@ void Tofm::toggleFavorite(const QString &etag)
 int Tofm::pageHeight() const
 {
     // Top bar, page title and subtitle, separator, Now Playing bar (3), key hints.
-    return std::max(3, rows() - 9);
+    return std::max(3, rows() - 9 + (barHidden() ? 4 : 0));
 }
 
 Element Tofm::renderBrowse()
@@ -575,8 +575,8 @@ Element Tofm::renderBrowse()
 
     return vbox({
         hbox({renderSidebar() | size(WIDTH, EQUAL, SidebarWidth), separator(), content | flex}) | flex,
-        separator(),
-        renderBar(),
+        barHidden() ? text("") | size(HEIGHT, EQUAL, 0) : separator(),
+        barHidden() ? text("") | size(HEIGHT, EQUAL, 0) : renderBar(),
         m_prompt ? renderPrompt() : hbox(hints) | dim,
     });
 }
@@ -872,4 +872,15 @@ bool Tofm::onPageEvent(Page &page, const Event &event)
     }
     redraw();
     return true;
+}
+
+bool Tofm::barHidden() const
+{
+    // A station's page, while that station is the one playing: its page shows what's on, and
+    // the bar would only say it again (RADIO-14).
+    if (m_help || m_nowPlaying) return false;
+    const Page *page = m_stack.empty() ? nullptr : m_stack.back().get();
+    if (!page || page->station.isEmpty()) return false;
+    const QString id = page->station.value("station").toMap().value("id").toString();
+    return !id.isEmpty() && m_player->current().value("live").toMap().value("stationId").toString() == id;
 }

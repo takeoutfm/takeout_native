@@ -1,5 +1,8 @@
 package com.takeoutfm.android.ui.main
 
+import com.takeoutfm.android.ui.common.PlayerBarHider
+import com.takeoutfm.android.ui.common.LocalPlayerBarHider
+import androidx.compose.runtime.CompositionLocalProvider
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -143,16 +146,19 @@ fun MainScaffold(
     ) {
         val playing by mainViewModel.nowPlaying.collectAsStateWithLifecycle()
         val rail = layoutType == NavigationSuiteType.NavigationRail
+        val playerBar = remember { PlayerBarHider() }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) {
                 stateHolder.SaveableStateProvider(tab) {
-                    TabHost(tab, current, homeViewModel, mainViewModel)
+                    CompositionLocalProvider(LocalPlayerBarHider provides playerBar) {
+                        TabHost(tab, current, homeViewModel, mainViewModel)
+                    }
                 }
                 // Phones in portrait: the play/pause button, as the Flutter app; wide layouts
                 // get the persistent mini player below instead.
                 if (!rail) {
                     PlayPauseFab(
-                        visible = tab != Tab.Player,
+                        visible = tab != Tab.Player && !playerBar.hidden,
                         mainViewModel = mainViewModel,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -161,7 +167,7 @@ fun MainScaffold(
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
             }
-            if (rail && tab != Tab.Player) {
+            if (rail && tab != Tab.Player && !playerBar.hidden) {
                 MiniPlayer(playing, mainViewModel, onOpen = { tab = Tab.Player })
             }
         }

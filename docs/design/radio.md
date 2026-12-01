@@ -65,7 +65,9 @@ streamed for them.
   empty. The Mac/iOS page does the same from one `.task` loop, sleeping until the track on
   now ends (a minute at most, so waking from sleep catches up too); the phone and TV from
   `StationViewModel.follow`, run in `repeatOnLifecycle(STARTED)`; tofm from its page's
-  `catchUp` (shown again, `woke`).
+  `catchUp` (shown again, `woke`). Tuned in, a station's page hides the player bar: Mac/iOS through
+  `HidesPlayerBarKey`, the phone and TV through `HidePlayerBar` (a `PlayerBarHider` their
+  scaffolds provide), Linux through `AppPage.hidesPlayerBar`, tofm through `barHidden()`.
 - Mac/iOS: `AudioPlayer` follows a live track through `SwiftCalls`' `liveCheck`, `liveResume`
   and `liveMore` (the shared rules): as each track starts it keeps to the schedule (seek or
   jump to live) and, when two or fewer are left (`LiveRadio.needsMore`), appends the next ones

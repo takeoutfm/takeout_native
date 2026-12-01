@@ -16,6 +16,8 @@
 
 package com.takeoutfm.tv.presentation
 
+import com.takeoutfm.tv.presentation.utils.PlayerBarHider
+import com.takeoutfm.tv.presentation.utils.LocalPlayerBarHider
 import com.takeoutfm.tv.presentation.screens.music.playlists.PlaylistScreen
 import android.net.Uri
 import android.os.SystemClock
@@ -96,6 +98,8 @@ private fun AppContent(
     // The players show the music themselves (or are video, which pauses it).
     val showMiniPlayer = listOf(Screens.VideoPlayer, Screens.LivePlayer, Screens.MusicPlayer, Screens.NowPlaying)
         .none { route.startsWith(it.name) }
+    // A page that is the player itself (a station's, while it's playing) leaves it out too.
+    val playerBar = remember { PlayerBarHider() }
 
     // Lets the mini player send focus back to the screen's last focused card or row.
     val focusReturn = remember { FocusReturn() }
@@ -112,7 +116,7 @@ private fun AppContent(
                 false
             }
     ) {
-        CompositionLocalProvider(LocalFocusReturn provides focusReturn) {
+        CompositionLocalProvider(LocalFocusReturn provides focusReturn, LocalPlayerBarHider provides playerBar) {
         NavHost(
             modifier = Modifier
                 .onFocusedBoundsChanged { it?.let(focusReturn::onFocused) }
@@ -449,7 +453,7 @@ private fun AppContent(
             }
         )
         }
-        if (showMiniPlayer) {
+        if (showMiniPlayer && !playerBar.hidden) {
             MiniPlayer(
                 onReturnFocus = focusReturn::restore,
                 // Focus that falls in (the page under it changed and has nothing focusable yet)

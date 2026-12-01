@@ -39,6 +39,8 @@ AppPage {
     property var showOn: null
     /** This station is the one the player has. */
     readonly property bool tunedIn: Player.current?.live?.stationId === stationId
+    // Tuned in, the hero is the player: no Now Playing bar under it saying it again (RADIO-14).
+    hidesPlayerBar: tunedIn
     readonly property var comingUp: (data?.comingUp ?? []).filter(s => s.startMs > now)
     title: shown?.name ?? ""
 

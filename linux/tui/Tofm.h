@@ -190,6 +190,8 @@ private:
     void refreshListen();
     /** The page on screen catches up, if it's one that keeps up with the time. */
     void catchUp();
+    /** The Now Playing bar is left out: a station's page while that station is playing. */
+    bool barHidden() const;
     /** Recently Played built again (new entries, or its times moved on). */
     void refreshRecent();
     /** A live station's page: Listen, the shows coming up, its schedule; more on request. */

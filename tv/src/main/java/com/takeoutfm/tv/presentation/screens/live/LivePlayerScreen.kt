@@ -75,7 +75,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
@@ -105,6 +108,8 @@ import com.takeoutfm.shared.guide.TakeoutGuideRepository
 import com.takeoutfm.shared.guide.Tune
 import com.takeoutfm.shared.guide.tune
 import com.takeoutfm.shared.guide.volume
+import com.takeoutfm.shared.progress.LiveWatch
+import com.takeoutfm.shared.progress.TakeoutProgress
 import com.takeoutfm.tv.data.takeout.TakeoutSettings
 import com.takeoutfm.tv.presentation.common.DelayedLoading
 import com.takeoutfm.tv.presentation.common.Spinner
@@ -150,7 +155,8 @@ private sealed interface Tuned {
 /**
  * Live TV: plays whatever is on the channel now from where it is now, by the server's clock.
  * Up and down change channel, OK pauses (then you're behind live) and jumps back to live.
- * Watch progress isn't written, so flipping past things doesn't fill Continue Watching.
+ * A movie or episode watched for 10 minutes keeps its place, saved on pause, on leaving it and
+ * when the app goes to the background, so it can be finished from Continue Watching (LIVE-11).
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -180,6 +186,22 @@ fun LivePlayerScreen(
 
     LaunchedEffect(bannerKey) { controlsState.showControls(!paused) }
 
+    // The program playing's place, by the player's position in its media (LIVE-11).
+    val watch = viewModel.watch
+    fun mediaLength() = exoPlayer.duration.coerceAtLeast(0)
+    fun saveWatch() = watch.save(exoPlayer.currentPosition, mediaLength())
+    fun leaveWatch() = watch.leave(exoPlayer.currentPosition, mediaLength())
+
+    // To the background, or the TV turned off (the device sleeps).
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) saveWatch()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
     DisposableEffect(exoPlayer) {
         // Close to the second is fine; starting at the nearest keyframe tunes faster.
         exoPlayer.setSeekParameters(SeekParameters.CLOSEST_SYNC)
@@ -199,6 +221,7 @@ fun LivePlayerScreen(
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 paused = !playWhenReady
+                if (!playWhenReady) saveWatch()
                 // Paused by the viewer (OK, the remote's media keys, Assistant): behind live.
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                     behind = true
@@ -221,6 +244,7 @@ fun LivePlayerScreen(
         }
         exoPlayer.addListener(listener)
         onDispose {
+            leaveWatch()
             view.keepScreenOn = false
             exoPlayer.removeListener(listener)
             exoPlayer.release()
@@ -242,6 +266,8 @@ fun LivePlayerScreen(
         tuned = Tuned.Tuning
         bannerKey++
         while (isActive) {
+            // What was playing (another channel, the slot before) is left.
+            leaveWatch()
             val g = try {
                 viewModel.guide()
             } catch (e: CancellationException) {
@@ -268,9 +294,11 @@ fun LivePlayerScreen(
                     exoPlayer.setMediaItem(program.toMediaItem(), t.offset.inWholeMilliseconds)
                     exoPlayer.prepare()
                     exoPlayer.playWhenReady = true
+                    watch.begin(program.etag, t.offset.inWholeMilliseconds)
                     // Live: until the slot ends, even if the file runs long. Behind live: until
                     // the file ends, then back to whatever is on now.
                     untilProgramDone(g, program.end, { ended }, { behind })
+                    leaveWatch()
                     if (behind) {
                         behind = false
                         bannerKey++
@@ -680,8 +708,12 @@ class LivePlayerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     repository: TakeoutGuideRepository,
     val settings: TakeoutSettings,
+    progress: TakeoutProgress,
 ) : ViewModel() {
     private val liveGuide = LiveGuide(repository)
+
+    /** The program playing, for saving its place. */
+    val watch = LiveWatch(progress)
 
     private val _channel = MutableStateFlow(
         savedStateHandle.get<String>(LivePlayerScreen.ChannelBundleKey).orEmpty()

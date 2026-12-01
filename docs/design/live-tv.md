@@ -11,6 +11,9 @@ Requirements: [../requirements/live-tv.md](../requirements/live-tv.md).
   when the next program cuts it off; `volume()` fades over `MusicFade`, 3 s) or `Slate`.
 - `GuideLoader`: the guide page's guide, fetched in 6-hour windows as they scroll into view,
   merged; the schedule's horizon found up front for the day row.
+- `progress/LiveProgress.kt`: `LiveProgressRules.placeToSave` (LIVE-11) and `LiveWatch`, which
+  a live player tells when a program's media begins (`begin`), when to save (`save`: pause,
+  background) and when it's left (`leave`: next slot, channel, closing).
 - `LiveViews.kt`: the serialisable views (`LiveGuideView`, `LiveTune`, …) the Linux and Apple
   apps get through their calls (`guideReload`, `guideEnsure`, `tune`).
 

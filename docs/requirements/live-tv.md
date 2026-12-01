@@ -32,7 +32,14 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 - **LIVE-9** Channels change from the guide while playing; the channel, program and what's
   next show over the picture.
 - **LIVE-10** Audio and subtitles follow the viewer's choices ([video-tracks.md](video-tracks.md)).
-- **LIVE-11** Live never writes watch progress.
+- **LIVE-11** A movie or episode watched on a channel for **10 minutes** (played, not tuned
+  past) keeps its place, as watching it on demand does ([video-playback.md](video-playback.md)),
+  so it can be finished from Continue Watching: saved on pause, on leaving it (closing the
+  player, another channel, the slot ending) and when the app goes to the background or the
+  device sleeps; the player's position in the media, so behind live saves where the viewer is.
+  Nothing for less (flicking past fills nothing), break music or the slate; nothing when it
+  played to its end (joined part way, it isn't marked watched); never a place further back than
+  the one saved, except a title finished before, which is being watched again.
 - **LIVE-12** Closing the player, or anything else, never freezes the app (Linux froze in a
   blocking call to mpv during break music).
 - **LIVE-13** Picture-in-picture (phone) on leaving the app while a channel plays, following
@@ -50,6 +57,7 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-8 behind live, Jump to Live | ✅ | ✅ | ✅ | ✅ |
 | LIVE-8 retunes after sleep or the background | ⚠️ not checked | ⚠️ not checked | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
 | LIVE-10 track choices | ✅ | ✅ | ✅ | ✅ |
+| LIVE-11 keeps the place of what's watched | ❌ never written | ⚠️ written, not yet seen on the Chromecast | ❌ never written | ❌ never written |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |
 | LIVE-13 picture-in-picture | ✅ | — | ⚠️ Mac: floats on top (P), seen; iOS: none until VLCKit 4 | — |
 

@@ -38,6 +38,7 @@ import com.takeoutfm.shared.music.ShowAiring
 import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.StationGroup
 import com.takeoutfm.shared.music.Track
+import com.takeoutfm.shared.music.WantedRelease
 import com.takeoutfm.shared.model.ApiOffset
 import com.takeoutfm.shared.podcast.EpisodeProgress
 import com.takeoutfm.shared.podcast.PodcastDetails
@@ -93,6 +94,10 @@ class SwiftCalls(private val core: TakeoutCore) {
 
     @Throws(Throwable::class)
     suspend fun artistDetails(artistId: String): ArtistDetails = core.music.artistDetails(artistId)
+
+    /** An artist's Want List (LIB-16): the releases the library doesn't have, and where to look. */
+    @Throws(Throwable::class)
+    suspend fun wantList(artistId: String): List<WantedRelease> = core.music.wantList(artistId)
 
     @Throws(Throwable::class)
     suspend fun artistQueue(artistId: String, mix: ArtistMix): MusicQueue =

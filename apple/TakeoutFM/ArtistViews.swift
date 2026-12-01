@@ -96,6 +96,20 @@ private struct ArtistPage: View {
                 AlbumRow(title: "Singles & EPs", albums: details.singles)
                 AlbumRow(title: "Other Releases", albums: details.otherReleases)
                 ArtistRow(title: "Similar Artists", artists: details.similar)
+                // The releases the library doesn't have (the server's Want List), last.
+                NavigationLink(value: Route.wantList(artistId: artistId, name: details.artist.name)) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "rectangle.stack.badge.plus").font(.title2).foregroundStyle(.tint)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Want List").font(.headline)
+                            Text("Releases not in your library").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
             .padding(24)
         }
@@ -106,4 +120,96 @@ private struct ArtistPage: View {
         model.play { try await model.calls.artistQueue(artistId: artistId, mix: mix) }
     }
 
+}
+
+/**
+ * An artist's Want List (LIB-16, the server's /api/artists/{id}/wantlist): the releases the
+ * library doesn't have, newest first, each with where to look for it: Amazon and CamelCamelCamel
+ * (when MusicBrainz has an ASIN), MusicBrainz and a web search. Clicking a release opens Amazon,
+ * else MusicBrainz, else the search.
+ */
+struct WantListView: View {
+    let artistId: String
+    let artistName: String
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        Loaded(load: { try await model.calls.wantList(artistId: artistId) }) { releases in
+            if releases.isEmpty {
+                ContentUnavailableView("Nothing Wanted", systemImage: "opticaldisc",
+                                       description: Text("Your library has every release the server knows of."))
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        Text(artistName).font(.title2.bold()).padding(.bottom, 4)
+                        ForEach(releases, id: \.self) { WantedReleaseRow(release: $0) }
+                    }
+                    .padding(24)
+                }
+            }
+        }
+        .navigationTitle("Want List")
+    }
+}
+
+/** A release the library doesn't have: its cover, name, year, kind and country, and where to look. */
+private struct WantedReleaseRow: View {
+    let release: WantedRelease
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 16) {
+                Artwork(url: release.coverUri, symbol: "opticaldisc")
+                    .frame(width: 72, height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(release.name).font(.headline).lineLimit(2)
+                    Text([release.year, release.type, release.country].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    #if os(macOS)
+                    linkRow.padding(.top, 2)
+                    #endif
+                }
+                Spacer(minLength: 0)
+            }
+            #if os(iOS)
+            // As on the phone: one row across the bottom of the card, under the cover too.
+            linkRow
+            #endif
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .onTapGesture {
+            let first = [release.amazonUri, release.musicBrainzUri, release.searchUri].first { !$0.isEmpty }
+            if let first, let url = URL(string: first) { openURL(url) }
+        }
+    }
+
+    /// Where to look for it, onto a second line where they don't fit (never broken mid-word).
+    private var linkRow: some View {
+        FlowRow(spacing: 20) {
+            ForEach(links, id: \.0) { label, uri in
+                if let url = URL(string: uri) { Link(label, destination: url).lineLimit(1).fixedSize() }
+            }
+        }
+        .font(.subheadline)
+    }
+
+    /// Where to look for it: CamelCamelCamel only with an Amazon link (it's keyed by the ASIN).
+    private var links: [(String, String)] {
+        var links: [(String, String)] = []
+        if !release.amazonUri.isEmpty {
+            links.append(("Amazon", release.amazonUri))
+            #if os(iOS)
+            links.append(("Camel", release.camelUri))  // as the phone's: the full name wraps
+            #else
+            links.append(("CamelCamelCamel", release.camelUri))
+            #endif
+        }
+        if !release.musicBrainzUri.isEmpty { links.append(("MusicBrainz", release.musicBrainzUri)) }
+        if !release.searchUri.isEmpty { links.append(("Search", release.searchUri)) }
+        return links
+    }
 }

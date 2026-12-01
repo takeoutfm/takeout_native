@@ -101,6 +101,7 @@ struct RouteView: View {
         case .podcastEpisode(let seriesId, let episodeId): PodcastEpisodeView(seriesId: seriesId, episodeId: episodeId)
         case .list(let list): ListPage(list: list)
         case .station(let id): StationPageView(stationId: id)
+        case .wantList(let artistId, let name): WantListView(artistId: artistId, artistName: name)
         }
     }
 }
@@ -191,6 +192,8 @@ enum Route: Hashable {
     case list(LibraryList)
     /** A live station's page ("st-"): its schedule (RADIO-14). */
     case station(String)
+    /** An artist's Want List (LIB-16): the releases the library doesn't have. */
+    case wantList(artistId: String, name: String)
 }
 
 enum LibraryList: Hashable {

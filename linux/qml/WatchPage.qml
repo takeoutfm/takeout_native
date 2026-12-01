@@ -67,6 +67,12 @@ AppPage {
                 card: modelData
                 wide: true
                 width: Kirigami.Units.gridUnit * 14
+                // VIDEO-12: its place forgotten, so it starts over.
+                onRemoveRequested: {
+                    const etag = card.etag
+                    Core.call("forgetProgress", {etag: etag})
+                    page.continueWatching = page.continueWatching.filter(c => c.etag !== etag)
+                }
             }
         }
         CardRow { title: KI18n.i18n("Recently Added"); model: page.recentlyAdded; delegate: Poster {} }

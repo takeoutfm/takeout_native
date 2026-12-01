@@ -14,6 +14,8 @@ Requirements: [../requirements/live-tv.md](../requirements/live-tv.md).
 - `progress/LiveProgress.kt`: `LiveProgressRules.placeToSave` (LIVE-11) and `LiveWatch`, which
   a live player tells when a program's media begins (`begin`), when to save (`save`: pause,
   background) and when it's left (`leave`: next slot, channel, closing).
+  Linux reaches it through the `liveWatch` call (the live view's programs carry their `etag`),
+  and `TakeoutCore::goingToSleep` (logind) saves before the computer sleeps.
 - `LiveViews.kt`: the serialisable views (`LiveGuideView`, `LiveTune`, …) the Linux and Apple
   apps get through their calls (`guideReload`, `guideEnsure`, `tune`).
 

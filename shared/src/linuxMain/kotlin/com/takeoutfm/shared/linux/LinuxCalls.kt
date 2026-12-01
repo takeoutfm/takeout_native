@@ -347,6 +347,19 @@ class LinuxCalls(private val core: LinuxCore) {
         action("reportProgress") { a ->
             core.progress.report(a.get("etag"), a.get("positionMs"), a.get("durationMs"))
         }
+        /** VIDEO-12: forgets where a title was, so it leaves Continue Watching. */
+        action("forgetProgress") { a -> core.progress.forget(a.get("etag")) }
+        /**
+         * The live player (LIVE-11): "begin" when a program's media starts (etag, positionMs),
+         * "save" on pause, "leave" when it's left; positionMs and durationMs in the media.
+         */
+        action("liveWatch") { a ->
+            when (a.get<String>("what")) {
+                "begin" -> core.liveWatch.begin(a.get("etag"), a.get("positionMs"))
+                "save" -> core.liveWatch.save(a.get("positionMs"), a.get("durationMs"))
+                else -> core.liveWatch.leave(a.get("positionMs"), a.get("durationMs"))
+            }
+        }
         call("recordPlayed") { a -> core.history.record(a.get<MusicQueue>("queue")) }
         action("playedProgress") { a -> core.history.progress(a.get("id"), a.get("index"), a.get("positionMs")) }
         action("clearRecentlyPlayed") { core.history.clear() }
@@ -433,7 +446,7 @@ class LinuxCalls(private val core: LinuxCore) {
          */
         fun isOrdered(name: String): Boolean =
             name.startsWith("listen") || name == "playedProgress" || name == "reportProgress" ||
-                name == "streamSongHeard"
+                name == "streamSongHeard" || name == "liveWatch"
     }
 }
 

@@ -12,7 +12,9 @@ import org.kde.ki18n
  * the server's clock, then follows the schedule (the shared `tune` call decides what's on).
  * Channels change from the guide; pausing puts you behind live until the program ends or you jump
  * back. Break music plays under an up-next slate and fades out when the next program cuts it
- * off. Watch progress isn't written, so flipping past things doesn't fill Continue Watching.
+ * off. A movie or episode watched for 10 minutes keeps its place, saved on pause, on leaving it,
+ * each minute while it plays (quitting gives no moment to save) and before the computer sleeps, so it can be finished from Continue
+ * Watching (LIVE-11; the shared core decides).
  */
 QQC2.Popup {
     id: player
@@ -68,6 +70,13 @@ QQC2.Popup {
         tune()
     }
 
+    /** Tells the core about the program playing (LIVE-11): "begin", "save" or "leave". */
+    function watch(what, positionMs) {
+        Core.call("liveWatch", {what: what, etag: program?.etag ?? "",
+                                positionMs: positionMs ?? Math.round(video.position * 1000),
+                                durationMs: Math.round(video.duration * 1000)})
+    }
+
     function serverNow() {
         return Date.now() + (tuned?.skewMs ?? 0)
     }
@@ -75,6 +84,8 @@ QQC2.Popup {
     /** Asks what's on now and plays it. */
     function tune() {
         const g = ++generation
+        // What was playing (another channel, the slot before) is left.
+        watch("leave")
         behind = false
         error = ""
         retune.stop()
@@ -98,6 +109,7 @@ QQC2.Popup {
                 Core.call("mediaAuthorization", {url: p.videoUri}, (auth) => {
                     if (g === generation) video.load(p.videoUri, auth ?? "", t.offsetMs / 1000)
                 })
+                if (t.kind === "program") watch("begin", t.offsetMs)
                 wait(t.untilMs - serverNow())
                 break
             }
@@ -124,6 +136,7 @@ QQC2.Popup {
         if (video.playing) {
             video.pause()
             behind = true
+            watch("save")
         } else {
             video.togglePlay()
         }
@@ -131,6 +144,7 @@ QQC2.Popup {
     }
 
     function finish() {
+        watch("leave")
         ++generation
         retune.stop()
         video.stop()
@@ -169,6 +183,14 @@ QQC2.Popup {
     Connections {
         target: Core
         function onWoke() { if (player.opened && !player.behind) player.tune() }
+        function onGoingToSleep() { if (player.opened) player.watch("save") }
+    }
+    Timer {
+        // Each minute while a program plays, too: quitting the app gives no moment to save in.
+        interval: 60 * 1000
+        repeat: true
+        running: player.opened && player.playingProgram && video.playing
+        onTriggered: player.watch("save")
     }
     Timer {
         id: retune

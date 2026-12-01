@@ -23,6 +23,8 @@ data class LiveProgram(
     val videoUri: String,
     /** For details and Watch Now ("m-…", "e-…"), or "". */
     val videoId: String,
+    /** The media's ETag, which its place is saved by (LIVE-11); "" off air. */
+    val etag: String = "",
 )
 
 /** A run of break music long enough to show in the grid. */
@@ -84,6 +86,7 @@ fun GuideProgram.toLive() = LiveProgram(
     rating = rating,
     imageUri = imageUri,
     backdropUri = backdropUri,
+    etag = etag,
     videoUri = videoUri,
     videoId = videoId.orEmpty(),
 )

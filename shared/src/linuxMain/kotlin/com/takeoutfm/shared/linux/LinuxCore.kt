@@ -16,6 +16,7 @@ import com.takeoutfm.shared.music.MusicHistory
 import com.takeoutfm.shared.music.StreamHistory
 import com.takeoutfm.shared.music.TakeoutMusicRepository
 import com.takeoutfm.shared.podcast.TakeoutPodcastRepository
+import com.takeoutfm.shared.progress.LiveWatch
 import com.takeoutfm.shared.progress.TakeoutProgress
 import com.takeoutfm.shared.settings.PlaySettings
 import com.takeoutfm.shared.store.FileStore
@@ -45,6 +46,9 @@ class LinuxCore internal constructor(
     val library = TakeoutLibrary(api, session, FileStore(dataDirectory, "takeout_library"))
     val settings = PlaySettings(FileStore(dataDirectory, "play_settings"))
     val progress = TakeoutProgress(api, session, db)
+
+    /** The live player's program, for saving its place (LIVE-11). */
+    val liveWatch = LiveWatch(progress)
     val history = MusicHistory(session, db)
     val streamHistory = StreamHistory(db)
     val listenBrainz = ListenBrainzAccount(secrets.named("listenbrainz"))

@@ -39,7 +39,7 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
 | Rule | Phone | TV | Mac/iOS | Linux | tofm |
 |---|---|---|---|---|---|
 | VIDEO-1–4 progress, resume | ✅ | ✅ | ✅ | ✅ | ✅ (mpv's IPC) |
-| VIDEO-12 Continue Watching's menu | ❌ | ⚠️ long press, not yet seen on the Chromecast | ❌ | ❌ | ❌ |
+| VIDEO-12 Continue Watching's menu | ✅ ⋮ and long press | ✅ long press | ❌ | ✅ ⋮, right-click, long press, Menu key | — no Continue Watching list |
 | VIDEO-5 downloads | ✅ | — streams only | ✅ | ✅ | ✅ |
 | VIDEO-6 next episode, leave at end | ✅ | ✅ | ✅ (leaving seen on the Mac) | ✅ | ⚠️ mpv's own |
 | VIDEO-7 previous / next episode buttons | ✅ (⏮ ⏭ in Media3's controls; media keys too) | ✅ | ✅ | ✅ | — mpv's |

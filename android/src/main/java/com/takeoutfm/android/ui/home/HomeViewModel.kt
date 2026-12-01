@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.takeoutfm.shared.progress.TakeoutProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +83,7 @@ class HomeViewModel @Inject constructor(
     private val session: TakeoutSession,
     private val api: TakeoutApi,
     private val settings: PlaySettings,
+    private val progress: TakeoutProgress,
 ) : ViewModel() {
     /** The media types this server's library has (all, until the index is known). */
     val types: StateFlow<List<MediaType>> = library.index
@@ -108,10 +110,20 @@ class HomeViewModel @Inject constructor(
 
     private val reloads = MutableStateFlow(0)
 
+    /** Removed from Continue Watching here (VIDEO-12), until the list is loaded again. */
+    private val removed = MutableStateFlow(emptySet<String>())
+
+    /** VIDEO-12: forgets the title's place, so it leaves Continue Watching and starts over. */
+    fun removeFromContinueWatching(tile: Tile) {
+        progress.forget(tile.etag)
+        removed.update { it + tile.etag }
+    }
+
     val content: StateFlow<HomeContent> = combine(selection, reloads) { s, _ -> s }
         .flatMapLatest { s ->
             flow {
                 emit(HomeContent(loading = true))
+                removed.value = emptySet() // loaded afresh: what's removed is already gone
                 emit(
                     try {
                         HomeContent(load(s.subtype), loading = false)
@@ -123,6 +135,7 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
+        .combine(removed) { c, gone -> if (gone.isEmpty()) c else c.copy(tiles = c.tiles.filter { it.etag !in gone }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeContent())
 
     private val _refreshing = MutableStateFlow(false)
@@ -184,6 +197,7 @@ class HomeViewModel @Inject constructor(
                     card.seriesPosterUri ?: card.posterUri,
                     poster = true,
                     progress = card.progress,
+                    etag = card.etag,
                 )
             }
         Subtype.PodcastsAll -> podcasts.series(subscribedOnly = false).map { Tile(it.id, it.title, it.author, it.imageUri) }
@@ -194,7 +208,7 @@ class HomeViewModel @Inject constructor(
 
     private fun Album.toTile() = Tile(id, name, artist, coverUri)
 
-    private fun VideoCard.toTile() = Tile(id, title, "", posterUri, poster = true, progress = progress)
+    private fun VideoCard.toTile() = Tile(id, title, "", posterUri, poster = true, progress = progress, etag = etag)
 
     private fun available(index: LibraryIndex?): List<MediaType> = if (index == null) {
         // a guide only when the server says so

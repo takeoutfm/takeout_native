@@ -175,6 +175,7 @@ fun HomeScreen(
                             else -> videoNav.openVideo(tile.id)
                         }
                     },
+                    onRemove = viewModel::removeFromContinueWatching,
                 )
             }
         }

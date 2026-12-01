@@ -41,7 +41,8 @@ TakeoutCore::TakeoutCore(QObject *parent)
 
 void TakeoutCore::prepareForSleep(bool sleeping)
 {
-    if (!sleeping) Q_EMIT woke();
+    if (sleeping) Q_EMIT goingToSleep();
+    else Q_EMIT woke();
 }
 
 TakeoutCore::~TakeoutCore()

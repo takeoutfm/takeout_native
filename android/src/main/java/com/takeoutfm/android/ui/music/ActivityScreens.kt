@@ -132,7 +132,7 @@ fun RecentScreen(main: MainViewModel, viewModel: RecentViewModel = hiltViewModel
             if (played.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.recently_played), style = MaterialTheme.typography.titleMedium) }
                 items(played, key = { it.id }) { q ->
-                    TileItem(Tile(q.id, q.title, q.creator, q.coverUri)) { main.playRecent(q.id) }
+                    TileItem(Tile(q.id, q.title, q.creator, q.coverUri), onClick = { main.playRecent(q.id) })
                 }
             }
             if (songs.isNotEmpty()) {

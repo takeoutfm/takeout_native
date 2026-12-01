@@ -1,5 +1,7 @@
 package com.takeoutfm.android.ui.live
 
+import com.takeoutfm.shared.progress.LiveWatch
+import com.takeoutfm.shared.progress.TakeoutProgress
 import com.takeoutfm.shared.guide.MusicFade
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
@@ -131,8 +133,9 @@ private sealed interface Tuned {
 /**
  * Live TV on a phone or tablet: plays whatever is on a channel now from where it is now, by the
  * server's clock, as the TV app does. The arrows change channel; pausing puts you behind live
- * until the program ends or you jump back. Tapping shows or hides the banner. Watch progress
- * isn't written, so flipping past things doesn't fill Continue Watching.
+ * until the program ends or you jump back. Tapping shows or hides the banner. A movie or episode
+ * watched for 10 minutes keeps its place, saved on pause, on leaving it and when the app goes to
+ * the background, so it can be finished from Continue Watching (LIVE-11).
  */
 @AndroidEntryPoint
 @OptIn(UnstableApi::class)
@@ -141,6 +144,14 @@ class LivePlayerActivity : ComponentActivity() {
     @Inject lateinit var playerFactory: TakeoutPlayerFactory
     @Inject lateinit var mediaCache: TakeoutMediaCache
     @Inject lateinit var settings: PlaySettings
+    @Inject lateinit var progress: TakeoutProgress
+
+    /** The program playing, for saving its place (LIVE-11). */
+    private val watch by lazy { LiveWatch(progress) }
+
+    private fun saveWatch() = watch.save(player.currentPosition, player.duration.coerceAtLeast(0))
+
+    private fun leaveWatch() = watch.leave(player.currentPosition, player.duration.coerceAtLeast(0))
 
     private lateinit var player: ExoPlayer
     private var session: MediaSession? = null
@@ -241,11 +252,13 @@ class LivePlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        saveWatch()
         // Closed from picture-in-picture, or backgrounded without it: stop.
         if (!isInPictureInPictureMode) player.pause()
     }
 
     override fun onDestroy() {
+        leaveWatch()
         session?.release()
         player.release()
         super.onDestroy()
@@ -300,6 +313,7 @@ class LivePlayerActivity : ComponentActivity() {
 
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     paused = !playWhenReady
+                    if (!playWhenReady) saveWatch()
                     if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                         behind = true
                         bannerKey++
@@ -333,6 +347,8 @@ class LivePlayerActivity : ComponentActivity() {
             tuned = Tuned.Tuning
             bannerKey++
             while (isActive) {
+                // What was playing (another channel, the slot before) is left.
+                leaveWatch()
                 val g = try {
                     guide()
                 } catch (e: CancellationException) {
@@ -363,7 +379,9 @@ class LivePlayerActivity : ComponentActivity() {
                         player.setMediaItem(program.toMediaItem(), t.offset.inWholeMilliseconds)
                         player.prepare()
                         player.playWhenReady = true
+                        watch.begin(program.etag, t.offset.inWholeMilliseconds)
                         untilProgramDone(g, program.end, { ended }, { behind })
+                        leaveWatch()
                         if (behind) {
                             behind = false
                             bannerKey++

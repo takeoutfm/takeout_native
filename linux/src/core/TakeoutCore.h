@@ -106,6 +106,8 @@ Q_SIGNALS:
      * catches up now, rather than polling to notice the time jumped.
      */
     void woke();
+    /** The computer is about to sleep (PrepareForSleep(true)): a moment to save what's playing. */
+    void goingToSleep();
 
 private Q_SLOTS:
     void prepareForSleep(bool sleeping);

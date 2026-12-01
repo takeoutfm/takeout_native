@@ -2,14 +2,39 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ki18n
 
-/** A movie or show's poster (an episode's still when [wide]) and title; opens it. */
+/**
+ * A movie or show's poster (an episode's still when [wide]) and title; opens it. On Continue
+ * Watching (a card with an ETag) it has a menu, by ⋮, right-click, a long press or the Menu key,
+ * to remove it from the row (VIDEO-12).
+ */
 QQC2.ItemDelegate {
     id: tile
 
     /** A VideoCard. */
     required property var card
     property bool wide: false
+    readonly property bool removable: (card.etag ?? "") !== ""
+
+    /** Remove from Continue Watching was chosen. */
+    signal removeRequested()
+
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: tile.removable
+        onTapped: menu.popup()
+    }
+    onPressAndHold: if (removable) menu.popup()
+    Keys.onMenuPressed: if (removable) menu.popup()
+    QQC2.Menu {
+        id: menu
+        QQC2.MenuItem {
+            text: KI18n.i18n("Remove from Continue Watching")
+            icon.name: "list-remove"
+            onTriggered: tile.removeRequested()
+        }
+    }
 
     padding: Kirigami.Units.smallSpacing
     onClicked: applicationWindow().open("VideoPage", {videoId: card.id, card: card})
@@ -50,11 +75,26 @@ QQC2.ItemDelegate {
                 color: Kirigami.Theme.highlightColor
             }
         }
-        QQC2.Label {
+        RowLayout {
             Layout.fillWidth: true
-            text: tile.card.title
-            elide: Text.ElideRight
-            font.weight: Font.DemiBold
+            QQC2.Label {
+                Layout.fillWidth: true
+                text: tile.card.title
+                elide: Text.ElideRight
+                font.weight: Font.DemiBold
+            }
+            QQC2.ToolButton {
+                visible: tile.removable
+                icon.name: "overflow-menu"
+                display: QQC2.AbstractButton.IconOnly
+                text: KI18n.i18n("More")
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                implicitHeight: Kirigami.Units.iconSizes.small + Kirigami.Units.smallSpacing * 2
+                implicitWidth: implicitHeight
+                onClicked: menu.popup(this, 0, height)
+            }
         }
     }
 }

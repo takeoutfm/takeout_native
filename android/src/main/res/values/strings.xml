@@ -185,6 +185,7 @@
     <string name="runtime">%1$dh %2$02dm</string>
     <string name="runtime_minutes">%1$d min</string>
     <string name="film_watched">Continue watching</string>
+    <string name="remove_from_continue_watching">Remove from Continue watching</string>
     <string name="film_genres">Genres</string>
     <string name="tv_all">All shows</string>
     <string name="live_now">On now</string>

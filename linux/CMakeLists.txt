@@ -81,6 +81,7 @@ qt_add_qml_module(takeoutfm
         qml/TracksPage.qml
         qml/RadioPage.qml
         qml/StationPage.qml
+        qml/WantListPage.qml
         qml/SearchPage.qml
         qml/SettingsPage.qml
         qml/AlbumTile.qml

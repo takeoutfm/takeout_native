@@ -206,6 +206,8 @@ class LinuxCalls(private val core: LinuxCore) {
         call("featured") { core.music.featured().first() }
         call("artists") { core.music.artists().first() }
         call("artistDetails") { a -> core.music.artistDetails(a.get("artistId")) }
+        // An artist's Want List (LIB-16): the releases the library doesn't have, and where to look.
+        call("wantList") { a -> core.music.wantList(a.get("artistId")) }
         call("artistQueue") { a ->
             core.music.artistQueue(a.get("artistId"), a.get<ArtistMix>("mix"), a.get("startIndex", 0))
         }

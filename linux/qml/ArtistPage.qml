@@ -54,6 +54,14 @@ AppPage {
             text: page.isFavorite ? KI18n.i18n("Unfavorite") : KI18n.i18n("Favorite")
             icon.name: page.isFavorite ? "starred-symbolic" : "non-starred-symbolic"
             onTriggered: Core.call("setArtistFavorite", {arid: page.arid, favorite: !page.isFavorite})
+        },
+        // The releases the library doesn't have (LIB-16): in the menu, not the page.
+        Kirigami.Action {
+            text: KI18n.i18n("Want List")
+            tooltip: KI18n.i18n("Releases not in your library")
+            icon.name: "media-optical-audio"
+            displayHint: Kirigami.DisplayHint.AlwaysHide
+            onTriggered: applicationWindow().open("WantListPage", {artistId: page.artistId, artistName: page.title})
         }
     ]
 

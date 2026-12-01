@@ -165,6 +165,10 @@ private:
     PagePtr artistsPage();
     PagePtr favoritesPage();
     PagePtr artistPage(const QVariantMap &artist);
+    /** An artist's Want List (LIB-16): Enter opens where to look for a release, → lists them. */
+    PagePtr wantListPage(const QString &artistId, const QString &artist);
+    /** [url] in the desktop's browser (xdg-open), saying so. */
+    void openUrl(const QString &url);
     PagePtr albumPage(const QVariantMap &album);
     /** The server's play stats (LIB-14): [kind] 0 artists, 1 releases, 2 tracks; [interval] 0–3. */
     PagePtr activityPage(int kind, int interval);

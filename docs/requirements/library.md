@@ -21,7 +21,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 - **LIB-16** An artist's **Want List** (`/api/artists/{id}/wantlist`): the official studio albums
   the library doesn't have (the server's choice: an ASIN and a release country it's set for),
   each with links to look for it: Amazon and CamelCamelCamel (when there's an ASIN),
-  MusicBrainz, a web search. Reached from the bottom of the artist page.
+  MusicBrainz, a web search. Reached from the artist page: at its bottom on the phone, in its
+  menu in the KDE app, with its actions (Popular, Shuffle, Radio) in tofm.
 - **LIB-7** A release: tracks by disc, play and shuffle, download, similar releases.
 - **LIB-8** Favorites: tracks (♥ on any track), artists, and favorite artists' tracks as a
   queue.
@@ -65,7 +66,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-16 Want List | ✅ (bottom of the artist page) | ❌ | — | ❌ | ❌ | ❌ |
+| LIB-16 Want List | ✅ (bottom of the artist page) | — (not needed on the TV) | — | ❌ | ✅ (the artist page's menu) | ✅ (Enter opens a link, → lists them) |
 | LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
 | LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
 | LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |

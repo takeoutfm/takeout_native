@@ -2,6 +2,8 @@
 
 #include "Tofm.h"
 
+#include <QProcess>
+
 #include "Cover.h"
 #include "Player.h"
 #include "TakeoutCore.h"
@@ -417,6 +419,9 @@ Tofm::PagePtr Tofm::artistPage(const QVariantMap &artist)
             row.favoriteArtist = arid;
             page.rows.push_back(row);
         }
+        // The releases the library doesn't have (LIB-16), with the artist's other actions.
+        page.rows.push_back({Row::Action, QStringLiteral("☰ Want List"), QStringLiteral("releases not in your library"), {}, {},
+                             [this, id, name] { push(wantListPage(id, name)); }});
         const QVariantList popular = details.value("popular").toList().mid(0, 5);
         if (!popular.isEmpty()) page.rows.push_back({Row::Header, QStringLiteral("Popular")});
         for (int i = 0; i < popular.size(); ++i) {
@@ -435,6 +440,59 @@ Tofm::PagePtr Tofm::artistPage(const QVariantMap &artist)
         for (const QVariant &other : similar) page.rows.push_back(artistRow(other.toMap()));
     });
     return page;
+}
+
+Tofm::PagePtr Tofm::wantListPage(const QString &artistId, const QString &artist)
+{
+    auto page = std::make_shared<Page>();
+    page->title = QStringLiteral("Want List");
+    page->subtitle = artist;
+    load(page, QStringLiteral("wantList"), {{"artistId", artistId}}, [this, artist](Page &page, const QVariant &result) {
+        const QVariantList releases = result.toList();
+        if (releases.isEmpty()) {
+            page.rows.push_back({Row::Note, QStringLiteral("Your library has every release the server knows of.")});
+            return;
+        }
+        for (const QVariant &value : releases) {
+            const QVariantMap release = value.toMap();
+            // Where to look for it: Amazon and its price tracker (with an ASIN), MusicBrainz, a search.
+            QList<std::pair<QString, QString>> links;
+            const QString amazon = release.value("amazonUri").toString();
+            if (!amazon.isEmpty()) {
+                links.append({QStringLiteral("Amazon"), amazon});
+                links.append({QStringLiteral("CamelCamelCamel"), release.value("camelUri").toString()});
+            }
+            const QString musicBrainz = release.value("musicBrainzUri").toString();
+            if (!musicBrainz.isEmpty()) links.append({QStringLiteral("MusicBrainz"), musicBrainz});
+            links.append({QStringLiteral("Search"), release.value("searchUri").toString()});
+
+            Row row;
+            row.title = release.value("name").toString();
+            row.detail = joined({release.value("year").toString(), release.value("type").toString(),
+                                 release.value("country").toString()});
+            // Enter opens the first place to look; → lists them all.
+            const QString first = links.first().second;
+            row.activate = [this, first] { openUrl(first); };
+            const QString name = row.title;
+            row.open = [this, name, artist, links] {
+                auto page = std::make_shared<Page>();
+                page->title = name;
+                page->subtitle = artist;
+                for (const auto &[label, url] : links)
+                    page->rows.push_back({Row::Action, QStringLiteral("↗ ") + label, url, {}, {}, [this, url] { openUrl(url); }});
+                push(page);
+            };
+            page.rows.push_back(row);
+        }
+    });
+    return page;
+}
+
+void Tofm::openUrl(const QString &url)
+{
+    // The desktop's browser; the link stays on screen to copy where there's none.
+    if (QProcess::startDetached(QStringLiteral("xdg-open"), {url})) flash(QStringLiteral("Opened in your browser"));
+    else flash(QStringLiteral("Couldn't open a browser: ") + url);
 }
 
 Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)

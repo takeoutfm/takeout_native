@@ -57,7 +57,7 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-8 behind live, Jump to Live | ✅ | ✅ | ✅ | ✅ |
 | LIVE-8 retunes after sleep or the background | ⚠️ not checked | ⚠️ not checked | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
 | LIVE-10 track choices | ✅ | ✅ | ✅ | ✅ |
-| LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ⚠️ written, not yet seen on the Chromecast | ❌ never written | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
+| LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ⚠️ written, not yet seen on the Chromecast | ⚠️ written (pause, leaving, each minute, before sleep or the background), not yet seen | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |
 | LIVE-13 picture-in-picture | ✅ | — | ⚠️ Mac: floats on top (P), seen; iOS: none until VLCKit 4 | — |
 

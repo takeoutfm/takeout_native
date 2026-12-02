@@ -78,6 +78,8 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
     #endif
     private let calls: SwiftCalls
     private let player = VLCMediaPlayer()
+    /** When the program's place was last saved (LIVE-11: each minute while it plays). */
+    private var lastWatchSave = Date.distantPast
     /** Bumped by each tune, so a late answer for an old one is dropped. */
     private var generation = 0
     private var retune: Task<Void, Never>?
@@ -138,6 +140,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
 
     /** Asks what's on now and plays it. */
     func tune() {
+        leaveWatch()
         generation += 1
         let g = generation
         behind = false
@@ -181,6 +184,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         guard playingProgram else { return }
         if player.isPlaying {
             player.pause()
+            saveWatch()
             behind = true
         } else {
             player.play()
@@ -205,6 +209,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
 
     /** Stops for good (the player closed). */
     func close() {
+        leaveWatch()
         generation += 1
         retune?.cancel()
         fade?.cancel()
@@ -322,9 +327,37 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         #endif
     }
 
+    // MARK: Keeping the place of what's watched (LIVE-11)
+
+    /** Where the player is in the program's media, and its length (ms). */
+    private var mediaPositionMs: Int64 { Int64(player.time.intValue) }
+    private var mediaLengthMs: Int64 { Int64(player.media?.length.intValue ?? 0) }
+
+    /**
+     * Saves the program's place if it's been watched 10 minutes (the shared `LiveWatch` decides):
+     * on pause, each minute while it plays, and before the Mac sleeps or the app goes to the
+     * background.
+     */
+    func saveWatch() {
+        guard player.media != nil, started else { return }
+        lastWatchSave = Date()
+        calls.liveWatchSave(positionMs: mediaPositionMs, durationMs: mediaLengthMs)
+    }
+
+    /** Saves and forgets the program: the next slot, another channel, its file ended, closing. */
+    private func leaveWatch() {
+        guard player.media != nil, started else { return }
+        calls.liveWatchLeave(positionMs: mediaPositionMs, durationMs: mediaLengthMs)
+    }
+
     /** Playback started on a newly loaded file: its best audio track and the subtitles as chosen. */
     private func didStart() {
         started = true
+        // A program (not break music) begins being watched from where it started.
+        if tuned?.kind == "program", let etag = tuned?.program?.etag, !etag.isEmpty {
+            calls.liveWatchBegin(etag: etag, positionMs: mediaPositionMs)
+            lastWatchSave = Date()
+        }
         player.chooseBestAudioTrack()
         subtitlesChosen = player.applySubtitlePreference()
         refreshTracks()
@@ -366,6 +399,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
      * its slot: the slate until the slot ends (the retune is already set for then).
      */
     private func fileFinished() {
+        leaveWatch()
         if behind {
             tune()
         } else if tuned?.kind == "program" {
@@ -378,6 +412,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         isBuffering = false
         // VLCKit 3 keeps saying "buffering" while it plays; a moving clock shows it started.
         if !started && player.isPlaying { didStart() }
+        if playingProgram && Date().timeIntervalSince(lastWatchSave) > 60 { saveWatch() }
         // Tracks can appear after the first frames (e.g. subtitles in a later cluster).
         if started && !subtitlesChosen { subtitlesChosen = player.applySubtitlePreference() }
         if started && (audioTracks.isEmpty || subtitleTracks.isEmpty) { refreshTracks() }

@@ -50,6 +50,7 @@ import com.takeoutfm.shared.podcast.PodcastDetails
 import com.takeoutfm.shared.podcast.PodcastEpisode
 import com.takeoutfm.shared.podcast.PodcastSeries
 import com.takeoutfm.shared.podcast.TakeoutPodcastRepository
+import com.takeoutfm.shared.progress.LiveWatch
 import com.takeoutfm.shared.progress.ProgressRules
 import com.takeoutfm.shared.settings.ThemeMode
 import com.takeoutfm.shared.video.PersonInfo
@@ -334,6 +335,21 @@ class SwiftCalls(private val core: TakeoutCore) {
     /** Saves watch progress (kept on the device until the server has it). */
     fun reportProgress(etag: String, positionMs: Long, durationMs: Long) =
         core.progress.report(etag, positionMs, durationMs)
+
+    /** Forgets where [etag] was (VIDEO-12), so it leaves Continue Watching and starts over. */
+    fun forgetProgress(etag: String) = core.progress.forget(etag)
+
+    /** The live player's program, for keeping its place (LIVE-11). */
+    private val liveWatch = LiveWatch(core.progress)
+
+    /** A live program's media ([etag]) started playing from [positionMs] (LIVE-11). */
+    fun liveWatchBegin(etag: String, positionMs: Long) = liveWatch.begin(etag, positionMs)
+
+    /** Saves the live program's place if it's been watched long enough: on pause, sleep, each minute. */
+    fun liveWatchSave(positionMs: Long, durationMs: Long) = liveWatch.save(positionMs, durationMs)
+
+    /** Saves and forgets the live program: the next slot, another channel, the player closed. */
+    fun liveWatchLeave(positionMs: Long, durationMs: Long) = liveWatch.leave(positionMs, durationMs)
 
     /** Starts [queue] in Recently Played; returns its entry id. */
     fun recordPlayed(queue: MusicQueue): String = core.history.record(queue)

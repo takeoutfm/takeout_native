@@ -109,27 +109,73 @@ struct VideoRow: View {
     let title: String
     let cards: [VideoCard]
     var wide = false
+    @EnvironmentObject private var model: AppModel
+    /// Removed from Continue Watching here, gone from the row until it's loaded again.
+    @State private var removed: Set<String> = []
+
+    private var shown: [VideoCard] { cards.filter { !removed.contains($0.id) } }
 
     var body: some View {
-        if !cards.isEmpty {
+        if !shown.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle(title)
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: 16) {
-                        ForEach(cards, id: \.id) { card in
-                            NavigationLink(value: Route.video(card.id)) {
-                                if wide {
-                                    WideCard(card: card).frame(width: 260)
-                                } else {
-                                    PosterCard(card: card).frame(width: 140)
+                        ForEach(shown, id: \.id) { card in
+                            // The ⋯ is the card's sibling, on top of it, not an overlay on the
+                            // link: on the iPhone the link took its taps.
+                            ZStack(alignment: .topTrailing) {
+                                NavigationLink(value: Route.video(card.id)) {
+                                    if wide {
+                                        WideCard(card: card).frame(width: 260)
+                                    } else {
+                                        PosterCard(card: card).frame(width: 140)
+                                    }
                                 }
+                                .buttonStyle(.plain)
+                                // Continue Watching's cards carry their ETag: a menu to remove
+                                // one (VIDEO-12), by right-click or long press, and by ⋯.
+                                .contextMenu { if !card.etag.isEmpty { removeButton(card) } }
+                                if !card.etag.isEmpty { moreMenu(card) }
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.bottom, 8)
                 }
             }
+        }
+    }
+}
+
+extension VideoRow {
+    /// ⋯ on a Continue Watching card, on a dark circle so it reads on any picture.
+    func moreMenu(_ card: VideoCard) -> some View {
+        Menu { removeButton(card) } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.bold())
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(.black.opacity(0.5), in: Circle())
+                .contentShape(Circle())
+        }
+        #if os(macOS)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        // menus drop a label's background on the Mac: the circle goes round the menu
+        .frame(width: 32, height: 32)
+        .background(.black.opacity(0.5), in: Circle())
+        #endif
+        .padding(6)
+        .accessibilityLabel("More for \(card.title)")
+    }
+
+    /// Forgets the title's place (saved as never started), so it leaves Continue Watching and
+    /// starts over. Not "mark watched": nothing shows a video as watched.
+    func removeButton(_ card: VideoCard) -> some View {
+        Button("Remove from Continue Watching", systemImage: "xmark.circle") {
+            model.calls.forgetProgress(etag: card.etag)
+            withAnimation { _ = removed.insert(card.id) }
         }
     }
 }

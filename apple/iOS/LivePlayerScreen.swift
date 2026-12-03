@@ -63,6 +63,7 @@ struct LivePlayerScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 wasInBackground = true
+                live.saveWatch()  // the program's place (LIVE-11)
             } else if phase == .active && wasInBackground {
                 wasInBackground = false
                 live.resumeLive()

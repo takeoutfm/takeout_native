@@ -85,6 +85,10 @@ struct LiveWindowView: View {
         .onChange(of: showControls || !live.isPlaying || live.showSlate, initial: true) { _, shown in
             live.showsClock = shown
         }
+        // before sleep, the program's place (LIVE-11)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in
+            live.saveWatch()
+        }
         // after sleep, what's on now (what played on meanwhile is gone by)
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)) { _ in
             live.resumeLive()

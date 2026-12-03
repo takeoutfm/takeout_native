@@ -15,7 +15,10 @@ Requirements: [../requirements/live-tv.md](../requirements/live-tv.md).
   a live player tells when a program's media begins (`begin`), when to save (`save`: pause,
   background) and when it's left (`leave`: next slot, channel, closing).
   Linux reaches it through the `liveWatch` call (the live view's programs carry their `etag`),
-  and `TakeoutCore::goingToSleep` (logind) saves before the computer sleeps.
+  and `TakeoutCore::goingToSleep` (logind) saves before the computer sleeps. Mac/iOS through
+  `SwiftCalls.liveWatchBegin/Save/Leave`: `LivePlayerModel` begins in `didStart`, saves on pause
+  and each minute while a program plays, leaves on retuning, the file's end and closing; the
+  Mac's live window saves on `willSleepNotification`, the iPhone's on going to the background.
 - `LiveViews.kt`: the serialisable views (`LiveGuideView`, `LiveTune`, …) the Linux and Apple
   apps get through their calls (`guideReload`, `guideEnsure`, `tune`).
 

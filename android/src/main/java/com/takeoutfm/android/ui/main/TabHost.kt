@@ -9,6 +9,9 @@ import androidx.navigation.compose.composable
 import com.takeoutfm.android.ui.home.HomeScreen
 import com.takeoutfm.android.ui.home.HomeViewModel
 import com.takeoutfm.android.ui.music.WantListScreen
+import com.takeoutfm.android.ui.music.SetlistScreen
+import com.takeoutfm.android.ui.music.SetlistsScreen
+import com.takeoutfm.android.ui.music.TourSetlistScreen
 import com.takeoutfm.android.ui.music.ActivityScreen
 import com.takeoutfm.android.ui.music.AlbumScreen
 import com.takeoutfm.android.ui.music.RecentTracksScreen
@@ -50,6 +53,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class ArtistRoute(val id: String)
 @Serializable data class AlbumRoute(val id: String)
 @Serializable data class WantListRoute(val artistId: String, val name: String)
+@Serializable data class SetlistsRoute(val artistId: String, val name: String)
+@Serializable data class SetlistRoute(val id: String)
+@Serializable data class TourSetlistRoute(val artistId: String, val name: String)
 @Serializable data class VideoRoute(val id: String)
 @Serializable data class PodcastRoute(val id: String)
 @Serializable data class PodcastEpisodeRoute(val seriesId: String, val episodeId: String)
@@ -85,6 +91,9 @@ fun TabHost(
             openDownloads = { navController.navigate(DownloadsRoute) },
             openSearch = { navController.navigate(SearchRoute) },
             openWantList = { id, name -> navController.navigate(WantListRoute(id, name)) },
+            openSetlists = { id, name -> navController.navigate(SetlistsRoute(id, name)) },
+            openSetlist = { navController.navigate(SetlistRoute(it)) },
+            openTourSetlist = { id, name -> navController.navigate(TourSetlistRoute(id, name)) },
             openStation = { navController.navigate(StationRoute(it)) },
             back = { navController.back() },
         )
@@ -122,6 +131,9 @@ private fun NavGraphBuilder.musicPages(main: MainViewModel, nav: MusicNav, video
     composable<ArtistRoute> { ArtistScreen(main, nav) }
     composable<AlbumRoute> { AlbumScreen(main, nav) }
     composable<WantListRoute> { WantListScreen(nav) }
+    composable<SetlistsRoute> { SetlistsScreen(nav) }
+    composable<SetlistRoute> { SetlistScreen(main, nav) }
+    composable<TourSetlistRoute> { TourSetlistScreen(main, nav) }
     composable<StationRoute> { StationScreen(main, nav) }
     composable<SearchRoute> { SearchScreen(main, nav, videoNav) }
     composable<PlaylistsRoute> { PlaylistsScreen(main, nav) }

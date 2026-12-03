@@ -10,6 +10,9 @@ import com.takeoutfm.shared.model.ApiRadioStation
 import com.takeoutfm.shared.model.ApiStation
 import com.takeoutfm.shared.api.HttpException
 import com.takeoutfm.shared.model.ApiTrack
+import com.takeoutfm.shared.model.ApiShow
+import com.takeoutfm.shared.model.ApiSetlistSong
+import kotlinx.datetime.LocalDate
 import com.takeoutfm.shared.util.EditedState
 import com.takeoutfm.shared.util.listFlow
 import com.takeoutfm.shared.util.sortedByTitle
@@ -94,6 +97,93 @@ class TakeoutMusicRepository(
         return view.releases.orEmpty().map { r -> r.toWanted(view.artist.name.ifEmpty { r.artist }) }
             .sortedByDescending { it.year }
     }
+
+    // ---- Setlists (setlist.fm, when the index has hasSetlists and the artist an ARID) ----
+
+    /** A page of the artist's shows, newest first, or those matching [search]. */
+    suspend fun setlists(artistId: String, page: Int = 1, search: SetlistSearch = SetlistSearch()): SetlistShows {
+        val typed = SetlistSearch(search.city.trim(), search.venue.trim(), search.year.trim())
+        val shows = findShows(artistId, page, typed)
+        // setlist.fm matches a city's case exactly: "San diego" finds nothing, so a miss is
+        // tried again with each word capitalized (not up front: "Rio de Janeiro" is right).
+        val capitalized = typed.copy(city = capitalizeWords(typed.city), venue = capitalizeWords(typed.venue))
+        if ((shows == null || shows.shows.isEmpty()) && capitalized != typed) {
+            findShows(artistId, page, capitalized)?.let { return it }
+        }
+        return shows ?: throw HttpException(404)
+    }
+
+    /** A page of shows, or null when there are none (the server's 404). */
+    private suspend fun findShows(artistId: String, page: Int, search: SetlistSearch): SetlistShows? {
+        val view = try {
+            api.setlists(
+                numericId(artistId, ArtistPrefix),
+                page,
+                mapOf("city" to search.city, "venue" to search.venue, "year" to search.year),
+            )
+        } catch (e: HttpException) {
+            if (e.code == 404) return null
+            throw e
+        }
+        return SetlistShows(
+            shows = view.shows.orEmpty().map { it.toShow() },
+            page = view.page,
+            pages = view.pages.coerceAtLeast(1),
+            total = view.total,
+            url = view.url,
+        )
+    }
+
+    /** A show's songs, by setlist.fm's id ([SetlistShow.id]). */
+    suspend fun setlist(setlistId: String): SetlistDetails {
+        val view = api.setlist(setlistId)
+        val inLibrary = view.artist.id != 0
+        return SetlistDetails(
+            show = view.show.toShow(),
+            artistId = if (inLibrary) "$ArtistPrefix${view.artist.id}" else "",
+            artistName = view.artist.name.ifEmpty { view.show.artistName },
+            imageUri = urls.absolute(view.image),
+            backgroundUri = urls.absolute(view.background),
+            info = view.info,
+            songs = view.songs.orEmpty().toSongs(),
+        )
+    }
+
+    /** The typical setlist of the artist's current tour, or null without recent shows. */
+    suspend fun tourSetlist(artistId: String): TourSetlist? {
+        val view = try {
+            api.tourSetlist(numericId(artistId, ArtistPrefix))
+        } catch (e: HttpException) {
+            if (e.code == 404) return null else throw e
+        }
+        val first = showDate(view.first)
+        val last = showDate(view.last)
+        return TourSetlist(
+            artistId = artistId,
+            artistName = view.artist.name,
+            tour = view.tour,
+            shows = view.shows,
+            datesText = listOf(first, last).filter { it.isNotEmpty() }.distinct().joinToString(" – "),
+            url = view.url,
+            imageUri = urls.absolute(view.image),
+            backgroundUri = urls.absolute(view.background),
+            songs = view.songs.orEmpty().toSongs(),
+            total = view.total,
+            matched = view.matched,
+        )
+    }
+
+    /** A show's songs that are in the library, in order, from the [startIndex]th. */
+    suspend fun setlistQueue(setlistId: String, startIndex: Int = 0): MusicQueue =
+        api.playlist("/api/setlists/${setlistId.encodeURLParameter()}/playlist")
+            .toQueue(urls::absolute)
+            .startingAt(startIndex)
+
+    /** The artist's tour setlist's songs that are in the library, from the [startIndex]th. */
+    suspend fun tourQueue(artistId: String, startIndex: Int = 0): MusicQueue =
+        api.playlist("/api/artists/${numericId(artistId, ArtistPrefix)}/tour/playlist")
+            .toQueue(urls::absolute)
+            .startingAt(startIndex)
 
     suspend fun artistDetails(artistId: String): ArtistDetails = coroutineScope {
         val id = numericId(artistId, ArtistPrefix)
@@ -517,6 +607,39 @@ class TakeoutMusicRepository(
         searchUri = "https://www.google.com/search?q=" + "$name by $artistName".encodeURLParameter(),
     )
 
+    private fun ApiShow.toShow() = SetlistShow(
+        id = id,
+        artistName = artistName,
+        date = isoDate(date),
+        dateText = showDate(date),
+        dayText = showDate(date, weekday = true),
+        tour = tour,
+        venue = venue,
+        place = listOf(city, state, country).filter { it.isNotEmpty() }.joinToString(", "),
+        url = url,
+        songs = songs,
+        matched = matched,
+    )
+
+    /** Songs with their tracks; each song's queueIndex counts the tracks the server plays. */
+    private fun List<ApiSetlistSong>.toSongs(): List<SetlistSong> {
+        var next = 0
+        return map { s ->
+            val tracks = if (s.tape) emptyList() else s.tracks.orEmpty().map { it.toTrack() }
+            SetlistSong(
+                num = s.num,
+                name = s.name,
+                info = s.info,
+                tape = s.tape,
+                cover = s.cover,
+                encore = s.encore,
+                plays = s.plays,
+                tracks = tracks,
+                queueIndex = if (tracks.isEmpty()) -1 else next,
+            ).also { next += tracks.size }
+        }
+    }
+
     private fun ApiTrack.toTrack() = Track(
         id = "$TrackPrefix$id",
         title = title,
@@ -560,6 +683,13 @@ class TakeoutMusicRepository(
     )
 
     companion object {
+        /** "san diego" → "San Diego", "winston-salem" → "Winston-Salem"; other letters as typed. */
+        fun capitalizeWords(text: String): String = buildString {
+            text.forEachIndexed { i, c ->
+                append(if (i == 0 || text[i - 1] == ' ' || text[i - 1] == '-') c.uppercaseChar() else c)
+            }
+        }
+
         /** The first four different covers in [queue] (fewer when it has fewer). */
         fun coversOf(queue: MusicQueue): List<String> =
             queue.items.map { it.imageUri }.filter { it.isNotEmpty() }.distinct().take(4)
@@ -587,6 +717,22 @@ class TakeoutMusicRepository(
         fun numericId(id: String, prefix: String): Int =
             id.removePrefix(prefix).toIntOrNull()
                 ?: throw IllegalArgumentException("Not a $prefix id: $id")
+
+        /** "2024-08-17T00:00:00Z" -> "2024-08-17"; unknown ("0001-…") -> "". */
+        fun isoDate(date: String): String =
+            date.take(10).takeIf { runCatching { LocalDate.parse(it) }.isSuccess && !it.startsWith("0001") }
+                .orEmpty()
+
+        private val MonthNames = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        private val DayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+        /** A show's date as the web UI has it: "Aug 17, 2024" ([weekday]: "Sat, Aug 17, 2024"), or "". */
+        fun showDate(date: String, weekday: Boolean = false): String {
+            val iso = isoDate(date).ifEmpty { return "" }
+            val d = LocalDate.parse(iso)
+            val text = "${MonthNames[d.monthNumber - 1]} ${d.dayOfMonth}, ${d.year}"
+            return if (weekday) "${DayNames[d.dayOfWeek.ordinal]}, $text" else text
+        }
 
         /** "1969-10-24T00:00:00Z" -> "1969"; MusicBrainz's "0001-…" (unknown) -> "". */
         fun year(date: String): String =

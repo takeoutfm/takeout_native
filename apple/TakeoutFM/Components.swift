@@ -102,6 +102,9 @@ struct RouteView: View {
         case .list(let list): ListPage(list: list)
         case .station(let id): StationPageView(stationId: id)
         case .wantList(let artistId, let name): WantListView(artistId: artistId, artistName: name)
+        case .setlists(let artistId, let name): SetlistsView(artistId: artistId, artistName: name)
+        case .setlist(let id): SetlistView(setlistId: id)
+        case .tourSetlist(let artistId, let name): TourSetlistView(artistId: artistId, artistName: name)
         }
     }
 }
@@ -194,6 +197,12 @@ enum Route: Hashable {
     case station(String)
     /** An artist's Want List (LIB-16): the releases the library doesn't have. */
     case wantList(artistId: String, name: String)
+    /** An artist's shows from setlist.fm (LIB-17). */
+    case setlists(artistId: String, name: String)
+    /** A show's setlist, by setlist.fm's id. */
+    case setlist(String)
+    /** The typical setlist of an artist's current tour. */
+    case tourSetlist(artistId: String, name: String)
 }
 
 enum LibraryList: Hashable {

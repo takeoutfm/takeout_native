@@ -55,6 +55,14 @@ AppPage {
             icon.name: page.isFavorite ? "starred-symbolic" : "non-starred-symbolic"
             onTriggered: Core.call("setArtistFavorite", {arid: page.arid, favorite: !page.isFavorite})
         },
+        // Concerts from setlist.fm (LIB-17), when the server has them and the artist an ARID.
+        Kirigami.Action {
+            visible: page.arid.length > 0 && (Core.library?.hasSetlists ?? false)
+            text: KI18n.i18n("Setlists")
+            tooltip: KI18n.i18n("Concerts and what was played, from setlist.fm")
+            icon.name: "view-calendar-list"
+            onTriggered: applicationWindow().open("SetlistsPage", {artistId: page.artistId, artistName: page.title})
+        },
         // The releases the library doesn't have (LIB-16): in the menu, not the page.
         Kirigami.Action {
             text: KI18n.i18n("Want List")

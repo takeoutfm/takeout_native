@@ -39,6 +39,11 @@ import com.takeoutfm.shared.music.StationPage
 import com.takeoutfm.shared.music.StationGroup
 import com.takeoutfm.shared.music.Track
 import com.takeoutfm.shared.music.WantedRelease
+import com.takeoutfm.shared.api.HttpException
+import com.takeoutfm.shared.music.SetlistDetails
+import com.takeoutfm.shared.music.SetlistSearch
+import com.takeoutfm.shared.music.SetlistShows
+import com.takeoutfm.shared.music.TourSetlist
 import com.takeoutfm.shared.model.ApiOffset
 import com.takeoutfm.shared.podcast.EpisodeProgress
 import com.takeoutfm.shared.podcast.PodcastDetails
@@ -98,6 +103,33 @@ class SwiftCalls(private val core: TakeoutCore) {
     /** An artist's Want List (LIB-16): the releases the library doesn't have, and where to look. */
     @Throws(Throwable::class)
     suspend fun wantList(artistId: String): List<WantedRelease> = core.music.wantList(artistId)
+
+    /** A page of an artist's shows from setlist.fm (LIB-17), newest first, or those matching [search]. */
+    @Throws(Throwable::class)
+    suspend fun setlists(artistId: String, page: Int, search: SetlistSearch): SetlistShows =
+        core.music.setlists(artistId, page, search)
+
+    /** A show's songs, by setlist.fm's id. */
+    @Throws(Throwable::class)
+    suspend fun setlist(setlistId: String): SetlistDetails = core.music.setlist(setlistId)
+
+    /** The typical setlist of the artist's current tour; null without recent shows. */
+    @Throws(Throwable::class)
+    suspend fun tourSetlist(artistId: String): TourSetlist? = core.music.tourSetlist(artistId)
+
+    @Throws(Throwable::class)
+    suspend fun setlistQueue(setlistId: String, startIndex: Int): MusicQueue =
+        core.music.setlistQueue(setlistId, startIndex)
+
+    @Throws(Throwable::class)
+    suspend fun tourQueue(artistId: String, startIndex: Int): MusicQueue =
+        core.music.tourQueue(artistId, startIndex)
+
+    /**
+     * The server's HTTP status for a failed call's [error] (Swift gets it as the NSError's
+     * "KotlinException"), or 0 when it wasn't one: setlists tell 502 (setlist.fm) and 400 apart.
+     */
+    fun httpStatus(error: Throwable): Int = (error as? HttpException)?.code ?: 0
 
     @Throws(Throwable::class)
     suspend fun artistQueue(artistId: String, mix: ArtistMix): MusicQueue =

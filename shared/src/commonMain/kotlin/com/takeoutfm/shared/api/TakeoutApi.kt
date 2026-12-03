@@ -4,6 +4,9 @@ import com.takeoutfm.shared.model.ApiAccessCode
 import com.takeoutfm.shared.model.ApiActivityEvents
 import com.takeoutfm.shared.model.ApiArtistView
 import com.takeoutfm.shared.model.ApiWantListView
+import com.takeoutfm.shared.model.ApiSetlist
+import com.takeoutfm.shared.model.ApiSetlists
+import com.takeoutfm.shared.model.ApiTourSetlist
 import com.takeoutfm.shared.model.ApiCodeCheck
 import com.takeoutfm.shared.model.ApiArtistsView
 import com.takeoutfm.shared.model.ApiFavoriteView
@@ -374,6 +377,24 @@ class TakeoutApi internal constructor(
     /** The artist's releases the library doesn't have (the server's Want List). */
     suspend fun wantList(artistId: Int): ApiWantListView =
         decode(ApiWantListView.serializer(), getText("/api/artists/$artistId/wantlist"))
+
+    /**
+     * A page of the artist's shows from setlist.fm, newest first; [search] holds the server's
+     * search parameters (city, venue, year, …). 404 when the server has no setlists for them.
+     */
+    suspend fun setlists(artistId: Int, page: Int, search: Map<String, String>): ApiSetlists {
+        val query = (search.filterValues { it.isNotEmpty() } + ("p" to "$page"))
+            .entries.joinToString("&") { (k, v) -> "$k=${v.encodeURLParameter()}" }
+        return decode(ApiSetlists.serializer(), getText("/api/artists/$artistId/setlists?$query"))
+    }
+
+    /** A show's songs, by setlist.fm's id. */
+    suspend fun setlist(id: String): ApiSetlist =
+        decode(ApiSetlist.serializer(), getText("/api/setlists/${id.encodeURLParameter()}"))
+
+    /** The typical setlist of the artist's current tour; 404 without recent shows. */
+    suspend fun tourSetlist(artistId: Int): ApiTourSetlist =
+        decode(ApiTourSetlist.serializer(), getText("/api/artists/$artistId/tour"))
 
     suspend fun artistPopular(id: Int): ApiPopularView =
         decode(ApiPopularView.serializer(), getText("/api/artists/$id/popular"))

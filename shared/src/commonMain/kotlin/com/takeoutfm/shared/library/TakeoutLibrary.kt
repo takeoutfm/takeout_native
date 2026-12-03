@@ -34,6 +34,8 @@ data class LibraryIndex(
     val hasShows: Boolean,
     /** Channels are configured (/api/guide); false for servers without them. */
     val hasGuide: Boolean = false,
+    /** setlist.fm is configured: artists with a MusicBrainz id have Setlists. */
+    val hasSetlists: Boolean = false,
     val hasRecommendations: Boolean,
     val movieGenres: List<String>,
     /** From /api/home; empty when [hasRecommendations] is false. */
@@ -106,6 +108,7 @@ class TakeoutLibrary(
                         hasMovies = view.hasMovies ?: true,
                         hasShows = view.hasShows ?: true,
                         hasGuide = view.hasGuide ?: false,
+                        hasSetlists = view.hasSetlists ?: false,
                         hasRecommendations = hasRecommendations,
                         movieGenres = view.movieGenres.orEmpty(),
                         recommendations = recommendations,

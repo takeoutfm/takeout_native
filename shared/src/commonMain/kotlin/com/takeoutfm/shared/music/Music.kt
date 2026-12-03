@@ -61,6 +61,118 @@ data class WantedRelease(
     val searchUri: String,
 )
 
+/** An artist's shows from setlist.fm to search by; empty fields aren't searched. */
+@Serializable
+data class SetlistSearch(
+    val city: String = "",
+    val venue: String = "",
+    /** "2024"; the server takes 1900 to next year. */
+    val year: String = "",
+) {
+    val isEmpty: Boolean get() = city.isBlank() && venue.isBlank() && year.isBlank()
+}
+
+/** A concert on setlist.fm. Upcoming shows have no songs yet. */
+@Serializable
+data class SetlistShow(
+    /** setlist.fm's id, for [TakeoutMusicRepository.setlist]. */
+    val id: String,
+    /** The artist as setlist.fm names them. */
+    val artistName: String,
+    /** "2024-08-17", or "" when unknown. */
+    val date: String,
+    /** "Aug 17, 2024". */
+    val dateText: String,
+    /** "Sat, Aug 17, 2024". */
+    val dayText: String,
+    val tour: String,
+    val venue: String,
+    /** "Tampa, FL, US": city, state code and country code, those there are. */
+    val place: String,
+    /** The show on setlist.fm (credit it), or "" to link setlist.fm itself. */
+    val url: String,
+    /** Songs performed, not counting tape. */
+    val songs: Int,
+    /** How many of [songs] are in the library. */
+    val matched: Int,
+)
+
+/** One page of an artist's shows, newest first. */
+@Serializable
+data class SetlistShows(
+    val shows: List<SetlistShow>,
+    val page: Int,
+    val pages: Int,
+    val total: Int,
+    /** The artist's setlists on setlist.fm, or "". */
+    val url: String,
+)
+
+/**
+ * A song of a setlist with its library [tracks]: none when it's not in the library or is tape
+ * (intro music, listed but not played), several for a medley.
+ */
+@Serializable
+data class SetlistSong(
+    /** Its place in the show as setlist.fm numbers it; 0 for tape. */
+    val num: Int,
+    val name: String,
+    /** setlist.fm's note, like "acoustic" or "with Joe Walsh". */
+    val info: String,
+    val tape: Boolean,
+    /** The original artist, when a cover. */
+    val cover: String,
+    /** 0 for the main set, 1 for the first encore, … */
+    val encore: Int,
+    /** In a tour setlist, how many of its shows played it; else 0. */
+    val plays: Int,
+    val tracks: List<Track>,
+    /** The index of its first track in the setlist's queue (its playable tracks), or -1. */
+    val queueIndex: Int,
+) {
+    /** As the web UI: "Neil Young cover · acoustic · 12 shows", or "". */
+    val detail: String get() = listOf(
+        if (cover.isEmpty()) "" else "$cover cover",
+        info,
+        when (plays) { 0 -> ""; 1 -> "1 show"; else -> "$plays shows" },
+    ).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** One show's songs. */
+@Serializable
+data class SetlistDetails(
+    val show: SetlistShow,
+    /** The library artist ("ar-12"), or "" when the artist isn't in the library. */
+    val artistId: String,
+    val artistName: String,
+    val imageUri: String,
+    val backgroundUri: String,
+    /** setlist.fm's note on the show, or "". */
+    val info: String,
+    val songs: List<SetlistSong>,
+)
+
+/**
+ * The typical setlist of an artist's current tour: the songs played at half or more of the
+ * most recent [shows], up to 20, in their usual order; each song's plays is how many.
+ */
+@Serializable
+data class TourSetlist(
+    val artistId: String,
+    val artistName: String,
+    /** The tour's name, or "". */
+    val tour: String,
+    val shows: Int,
+    /** "Aug 2, 2024 – Sep 14, 2024", or one date. */
+    val datesText: String,
+    val url: String,
+    val imageUri: String,
+    val backgroundUri: String,
+    val songs: List<SetlistSong>,
+    val total: Int,
+    val matched: Int,
+)
+
 @Serializable
 data class Track(
     val id: String,

@@ -217,6 +217,8 @@ data class ApiIndexView(
     @SerialName("MovieGenres") val movieGenres: List<String>? = null,
     // Unlike the flags above, a missing value means "no": older servers have no guide.
     @SerialName("HasGuide") val hasGuide: Boolean? = null,
+    // setlist.fm is configured (missing: no); artists also need an ARID.
+    @SerialName("HasSetlists") val hasSetlists: Boolean? = null,
 )
 
 @Serializable

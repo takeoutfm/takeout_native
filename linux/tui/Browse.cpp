@@ -419,6 +419,11 @@ Tofm::PagePtr Tofm::artistPage(const QVariantMap &artist)
             row.favoriteArtist = arid;
             page.rows.push_back(row);
         }
+        // Concerts from setlist.fm (LIB-17), when the server has them and the artist an ARID.
+        if (!arid.isEmpty() && m_core->library().value("hasSetlists").toBool()) {
+            page.rows.push_back({Row::Action, QStringLiteral("♫ Setlists"), QStringLiteral("concerts and what was played, from setlist.fm"),
+                                 {}, {}, [this, id, name] { push(setlistsPage(id, name)); }});
+        }
         // The releases the library doesn't have (LIB-16), with the artist's other actions.
         page.rows.push_back({Row::Action, QStringLiteral("☰ Want List"), QStringLiteral("releases not in your library"), {}, {},
                              [this, id, name] { push(wantListPage(id, name)); }});
@@ -484,6 +489,236 @@ Tofm::PagePtr Tofm::wantListPage(const QString &artistId, const QString &artist)
             };
             page.rows.push_back(row);
         }
+    });
+    return page;
+}
+
+namespace {
+
+/** "Tampa 2024" → city Tampa, year 2024; "venue:Red Rocks" → venue (the rest of the line). */
+QVariantMap setlistSearch(const QString &query)
+{
+    QVariantMap search;
+    QString rest = query.trimmed();
+    const int venue = rest.indexOf(QStringLiteral("venue:"), 0, Qt::CaseInsensitive);
+    if (venue >= 0) {
+        search.insert("venue", rest.mid(venue + 6).trimmed());
+        rest = rest.left(venue).trimmed();
+    }
+    QStringList city;
+    for (const QString &word : rest.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        bool number = false;
+        word.toInt(&number);
+        if (number && word.size() == 4) search.insert("year", word);
+        else city << word;
+    }
+    if (!city.isEmpty()) search.insert("city", city.join(QLatin1Char(' ')));
+    return search;
+}
+
+/** Why setlists couldn't be shown: setlist.fm failing (502), a bad search (400), else. */
+QString setlistError(const QVariantMap &error)
+{
+    if (error.value("kind").toString() == "network") return QStringLiteral("Can't reach the server.");
+    switch (error.value("status").toInt()) {
+    case 502: return QStringLiteral("setlist.fm is unavailable right now.");
+    case 400: return QStringLiteral("Check the search: a year is 1900 to next year.");
+    default: return QStringLiteral("Couldn't load this: %1").arg(error.value("message").toString());
+    }
+}
+
+} // namespace
+
+Tofm::PagePtr Tofm::setlistsPage(const QString &artistId, const QString &artist)
+{
+    auto page = std::make_shared<Page>();
+    page->title = QStringLiteral("Setlists");
+    page->subtitle = artist;
+    std::weak_ptr<Page> weak = page;
+    page->search = [this, weak, artistId, artist](const QString &query) {
+        if (const PagePtr page = weak.lock()) loadShows(page, artistId, artist, setlistSearch(query), 1);
+    };
+    loadShows(page, artistId, artist, {}, 1);
+    return page;
+}
+
+void Tofm::loadShows(const PagePtr &page, const QString &artistId, const QString &artist, const QVariantMap &search, int number)
+{
+    std::weak_ptr<Page> weak = page;
+    page->error.clear();
+    if (number == 1) {
+        page->rows.clear();
+        page->selected = 0;
+        page->scroll = 0;
+        page->rows.push_back({Row::Action, QStringLiteral("▶ Tour Setlist"), QStringLiteral("what the current tour usually plays"), {}, {},
+                              [this, artistId, artist] { push(tourSetlistPage(artistId, artist)); }});
+        if (!search.isEmpty()) {
+            page->rows.push_back({Row::Action, QStringLiteral("✕ Clear the search"), {}, {}, {}, [this, weak, artistId, artist] {
+                if (const PagePtr page = weak.lock()) loadShows(page, artistId, artist, {}, 1);
+            }});
+        }
+        page->rows.push_back({Row::Note, QStringLiteral("/ searches: a city and a year (Tampa 2024), or venue:Red Rocks")});
+    } else if (!page->rows.empty() && page->rows.back().title.startsWith(QStringLiteral("… More"))) {
+        page->rows.pop_back(); // the More row, replaced by what it asked for
+    }
+    page->loading = true;
+    m_core->call(QStringLiteral("setlists"), {{"artistId", artistId}, {"page", number}, {"search", search}},
+                 [this, weak, artistId, artist, search, number](const QVariant &result, const QVariant &error) {
+        const PagePtr page = weak.lock();
+        if (!page) return;
+        page->loading = false;
+        const QVariantMap failure = error.toMap();
+        if (error.isValid() && failure.value("status").toInt() != 404) {
+            page->error = setlistError(failure);
+            redraw();
+            return;
+        }
+        const QVariantMap shows = result.toMap();
+        const QVariantList list = shows.value("shows").toList();
+        if (number == 1 && list.isEmpty()) {
+            page->rows.push_back({Row::Note, search.isEmpty() ? QStringLiteral("No shows yet.") : QStringLiteral("No shows found.")});
+        }
+        for (const QVariant &value : list) {
+            const QVariantMap show = value.toMap();
+            Row row;
+            row.title = show.value("venue").toString();
+            row.detail = joined({show.value("dateText").toString(), show.value("place").toString(), show.value("tour").toString()});
+            const int songs = show.value("songs").toInt();
+            row.right = songs > 0 ? QStringLiteral("%1/%2").arg(show.value("matched").toInt()).arg(songs) : QStringLiteral("no songs");
+            const QString id = show.value("id").toString();
+            row.activate = [this, id] { push(setlistPage(id)); };
+            page->rows.push_back(row);
+        }
+        if (number == 1) {
+            // setlist.fm's terms ask for credit and a link to the source.
+            const QString url = shows.value("url").toString();
+            page->rows.push_back({Row::Action, QStringLiteral("↗ Source: setlist.fm"), url, {}, {},
+                                  [this, url] { openUrl(url.isEmpty() ? QStringLiteral("https://www.setlist.fm") : url); }});
+        }
+        if (shows.value("page").toInt() < shows.value("pages").toInt()) {
+            // Only when asked: setlist.fm has a daily limit.
+            page->rows.push_back({Row::Action, QStringLiteral("… More shows"), {}, {}, {}, [this, weak, artistId, artist, search, number] {
+                if (const PagePtr page = weak.lock()) loadShows(page, artistId, artist, search, number + 1);
+            }});
+        }
+        if (number == 1) selectFirst(*page);
+        redraw();
+    });
+}
+
+void Tofm::fillSetlist(Page &page, const QVariantList &songs, const std::function<void(int)> &play)
+{
+    int encore = 0;
+    for (const QVariant &value : songs) {
+        const QVariantMap song = value.toMap();
+        if (song.value("encore").toInt() != encore) {
+            encore = song.value("encore").toInt();
+            page.rows.push_back({Row::Header, encore > 1 ? QStringLiteral("Encore %1").arg(encore) : QStringLiteral("Encore")});
+        }
+        const int num = song.value("num").toInt();
+        const QString number = num > 0 ? QStringLiteral("%1. ").arg(num) : QString();
+        const QString detail = song.value("detail").toString();
+        const QVariantList tracks = song.value("tracks").toList();
+        if (tracks.isEmpty()) {
+            // Not played: tape, or not in the library.
+            const QString why = song.value("tape").toBool() ? QStringLiteral("tape") : QStringLiteral("not in library");
+            page.rows.push_back({Row::Note, number + song.value("name").toString() + QStringLiteral(" (") + joined({why, detail}) + ')'});
+            continue;
+        }
+        const int first = song.value("queueIndex").toInt();
+        for (int i = 0; i < tracks.size(); ++i) {
+            const QVariantMap track = tracks[i].toMap();
+            Row row = trackRow(track, joined({track.value("album").toString(), detail}), [play, first, i] { play(first + i); });
+            row.title = (i == 0 ? number : QStringLiteral("   ")) + row.title;
+            page.rows.push_back(row);
+        }
+    }
+}
+
+Tofm::PagePtr Tofm::setlistPage(const QString &setlistId)
+{
+    auto page = std::make_shared<Page>();
+    page->title = QStringLiteral("Setlist");
+    std::weak_ptr<Page> weak = page;
+    page->loading = true;
+    m_core->call(QStringLiteral("setlist"), {{"setlistId", setlistId}}, [this, weak, setlistId](const QVariant &result, const QVariant &error) {
+        const PagePtr page = weak.lock();
+        if (!page) return;
+        page->loading = false;
+        if (error.isValid()) {
+            page->error = setlistError(error.toMap());
+            redraw();
+            return;
+        }
+        const QVariantMap setlist = result.toMap();
+        const QVariantMap show = setlist.value("show").toMap();
+        page->title = show.value("venue").toString();
+        page->subtitle = joined({setlist.value("artistName").toString(), show.value("dayText").toString()});
+        page->coverUri = setlist.value("imageUri").toString();
+        const int matched = show.value("matched").toInt();
+        const int songs = show.value("songs").toInt();
+        auto play = [this, setlistId](int index) { playCall(QStringLiteral("setlistQueue"), {{"setlistId", setlistId}, {"startIndex", index}}); };
+        if (matched > 0) {
+            page->rows.push_back({Row::Action, QStringLiteral("▶ Play"), QStringLiteral("%1 of %2 songs in your library").arg(matched).arg(songs),
+                                  {}, {}, [play] { play(0); }});
+        }
+        const QString place = joined({show.value("place").toString(), show.value("tour").toString()});
+        if (!place.isEmpty()) page->rows.push_back({Row::Note, place});
+        const QString info = setlist.value("info").toString();
+        if (!info.isEmpty()) page->rows.push_back({Row::Note, info});
+        if (songs == 0) page->rows.push_back({Row::Note, QStringLiteral("No songs have been added for this show yet.")});
+        fillSetlist(*page, setlist.value("songs").toList(), play);
+        const QString url = show.value("url").toString();
+        page->rows.push_back({Row::Action, QStringLiteral("↗ Source: setlist.fm"), url, {}, {},
+                              [this, url] { openUrl(url.isEmpty() ? QStringLiteral("https://www.setlist.fm") : url); }});
+        selectFirst(*page);
+        redraw();
+    });
+    return page;
+}
+
+Tofm::PagePtr Tofm::tourSetlistPage(const QString &artistId, const QString &artist)
+{
+    auto page = std::make_shared<Page>();
+    page->title = QStringLiteral("Tour Setlist");
+    page->subtitle = artist;
+    std::weak_ptr<Page> weak = page;
+    page->loading = true;
+    m_core->call(QStringLiteral("tourSetlist"), {{"artistId", artistId}}, [this, weak, artistId, artist](const QVariant &result, const QVariant &error) {
+        const PagePtr page = weak.lock();
+        if (!page) return;
+        page->loading = false;
+        if (error.isValid()) {
+            page->error = setlistError(error.toMap());
+            redraw();
+            return;
+        }
+        const QVariantMap tour = result.toMap();
+        if (tour.isEmpty()) {
+            page->error = QStringLiteral("No recent shows with setlists.");
+            redraw();
+            return;
+        }
+        if (!tour.value("tour").toString().isEmpty()) page->title = tour.value("tour").toString();
+        page->coverUri = tour.value("imageUri").toString();
+        const int shows = tour.value("shows").toInt();
+        const int matched = tour.value("matched").toInt();
+        auto play = [this, artistId](int index) { playCall(QStringLiteral("tourQueue"), {{"artistId", artistId}, {"startIndex", index}}); };
+        if (matched > 0) {
+            page->rows.push_back({Row::Action, QStringLiteral("▶ Play"),
+                                  QStringLiteral("%1 of %2 songs in your library").arg(matched).arg(tour.value("total").toInt()),
+                                  {}, {}, [play] { play(0); }});
+        }
+        page->rows.push_back({Row::Note, shows == 1
+            ? QStringLiteral("Typical setlist from 1 show, %1.").arg(tour.value("datesText").toString())
+            : QStringLiteral("Typical setlist from %1 shows, %2: songs played at half or more of them, in their usual order.")
+                  .arg(shows).arg(tour.value("datesText").toString())});
+        fillSetlist(*page, tour.value("songs").toList(), play);
+        const QString url = tour.value("url").toString();
+        page->rows.push_back({Row::Action, QStringLiteral("↗ Source: setlist.fm"), url, {}, {},
+                              [this, url] { openUrl(url.isEmpty() ? QStringLiteral("https://www.setlist.fm") : url); }});
+        selectFirst(*page);
+        redraw();
     });
     return page;
 }

@@ -23,6 +23,22 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
   each with links to look for it: Amazon and CamelCamelCamel (when there's an ASIN),
   MusicBrainz, a web search. Reached from the artist page: at its bottom on the phone, the Mac and
   the iPhone, in its menu in the KDE app, with its actions (Popular, Shuffle, Radio) in tofm.
+- **LIB-17** An artist's **Setlists**, concerts from setlist.fm matched to the library, when the
+  index has `HasSetlists` and the artist a MusicBrainz id (reached like the Want List, above it):
+  - the artist's shows, newest first (`/api/artists/{id}/setlists`, 20 a page): each one's date,
+    venue, city · state · country, tour, and how many of its songs are in the library ("No songs
+    yet" for a show to come). A search by city, venue and year (tofm: one line, "Tampa 2024" or
+    "venue:Red Rocks"). More pages load only when asked for: setlist.fm has a daily limit;
+  - a show (`/api/setlists/{id}`): its songs in order, numbered as setlist.fm does, each encore
+    under its heading, a cover's original artist, setlist.fm's notes. A song in the library is
+    a row per track (a medley has several) that plays the show from there; tape and songs not
+    in the library are shown greyed and don't play. Play plays them all
+    (`/api/setlists/{id}/playlist`);
+  - the **Tour Setlist** (`/api/artists/{id}/tour`, from the shows list): what the current tour
+    usually plays (songs at half or more of its recent shows, with how many played each), and
+    Play (`/api/artists/{id}/tour/playlist`); "No recent shows with setlists" on a 404;
+  - setlist.fm credited with a link to the source (the show, else the artist's setlists, else
+    the site); a 502 says setlist.fm is unavailable, a 400 to check the search.
 - **LIB-7** A release: tracks by disc, play and shuffle, download, similar releases.
 - **LIB-8** Favorites: tracks (♥ on any track), artists, and favorite artists' tracks as a
   queue.
@@ -67,6 +83,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-16 Want List | ✅ (bottom of the artist page) | — (not needed on the TV) | — | ✅ (bottom of the artist page) | ✅ (the artist page's menu) | ✅ (Enter opens a link, → lists them) |
+| LIB-17 setlists | ✅ | — (not needed on the TV) | — | ⚠️ written, not yet built (needs a Mac) | ✅ | ✅ |
 | LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
 | LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
 | LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |

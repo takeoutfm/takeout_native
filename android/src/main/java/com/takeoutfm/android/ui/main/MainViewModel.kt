@@ -170,6 +170,12 @@ class MainViewModel @Inject constructor(
 
     fun playStation(stationId: String) = play { music.stationQueue(stationId) }
 
+    /** A show's songs in the library, from the [index]th (a song's queueIndex). */
+    fun playSetlist(setlistId: String, index: Int = 0) = play { music.setlistQueue(setlistId, index) }
+
+    /** The artist's tour setlist's songs in the library, from the [index]th. */
+    fun playTourSetlist(artistId: String, index: Int = 0) = play { music.tourQueue(artistId, index) }
+
     /** Plays a list of tracks as shown (e.g. Activity or Recent Tracks), from [index]. */
     fun playTracks(title: String, tracks: List<Track>, index: Int = 0, shuffle: Boolean = false) = play {
         val queue = music.tracksQueue(title, tracks, index)

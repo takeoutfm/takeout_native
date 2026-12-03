@@ -20,6 +20,7 @@ import com.takeoutfm.shared.music.QueueItem
 import com.takeoutfm.shared.music.StreamSong
 import com.takeoutfm.shared.listen.parseStreamTitle
 import com.takeoutfm.shared.music.Track
+import com.takeoutfm.shared.music.SetlistSearch
 import com.takeoutfm.shared.podcast.EpisodeProgress
 import com.takeoutfm.shared.podcast.PodcastEpisode
 import com.takeoutfm.shared.podcast.TakeoutPodcastRepository
@@ -208,6 +209,14 @@ class LinuxCalls(private val core: LinuxCore) {
         call("artistDetails") { a -> core.music.artistDetails(a.get("artistId")) }
         // An artist's Want List (LIB-16): the releases the library doesn't have, and where to look.
         call("wantList") { a -> core.music.wantList(a.get("artistId")) }
+        // Setlists from setlist.fm (LIB-17), when the library index has hasSetlists.
+        call("setlists") { a ->
+            core.music.setlists(a.get("artistId"), a.get("page", 1), a.get("search", SetlistSearch()))
+        }
+        call("setlist") { a -> core.music.setlist(a.get("setlistId")) }
+        call("tourSetlist") { a -> core.music.tourSetlist(a.get("artistId")) }
+        call("setlistQueue") { a -> core.music.setlistQueue(a.get("setlistId"), a.get("startIndex", 0)) }
+        call("tourQueue") { a -> core.music.tourQueue(a.get("artistId"), a.get("startIndex", 0)) }
         call("artistQueue") { a ->
             core.music.artistQueue(a.get("artistId"), a.get<ArtistMix>("mix"), a.get("startIndex", 0))
         }

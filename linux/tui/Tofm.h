@@ -167,6 +167,19 @@ private:
     PagePtr artistPage(const QVariantMap &artist);
     /** An artist's Want List (LIB-16): Enter opens where to look for a release, → lists them. */
     PagePtr wantListPage(const QString &artistId, const QString &artist);
+    /**
+     * An artist's shows from setlist.fm (LIB-17), newest first: the tour setlist, then the
+     * shows; / searches ("Tampa 2024", "venue:Red Rocks"), and more pages load when asked.
+     */
+    PagePtr setlistsPage(const QString &artistId, const QString &artist);
+    /** Fills [page] with the shows matching [search], page [number] (1 starts over). */
+    void loadShows(const PagePtr &page, const QString &artistId, const QString &artist, const QVariantMap &search, int number);
+    /** A show's setlist, by setlist.fm's id: its songs, played from where Enter is. */
+    PagePtr setlistPage(const QString &setlistId);
+    /** The typical setlist of the artist's current tour. */
+    PagePtr tourSetlistPage(const QString &artistId, const QString &artist);
+    /** A setlist's songs on [page] (encores headed, tape and songs not in the library as notes). */
+    void fillSetlist(Page &page, const QVariantList &songs, const std::function<void(int)> &play);
     /** [url] in the desktop's browser (xdg-open), saying so. */
     void openUrl(const QString &url);
     PagePtr albumPage(const QVariantMap &album);

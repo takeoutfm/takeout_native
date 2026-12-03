@@ -73,6 +73,11 @@ import com.takeoutfm.shared.music.AlbumDetails
 import com.takeoutfm.shared.music.ArtistDetails
 import com.takeoutfm.shared.music.ArtistMix
 import com.takeoutfm.shared.music.TakeoutMusicRepository
+import com.takeoutfm.shared.library.TakeoutLibrary
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import androidx.compose.material.icons.filled.Event
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -93,8 +98,14 @@ sealed interface Load<out T> {
 class ArtistViewModel @Inject constructor(
     saved: SavedStateHandle,
     private val music: TakeoutMusicRepository,
+    library: TakeoutLibrary,
 ) : ViewModel() {
     val id = saved.toRoute<ArtistRoute>().id
+
+    /** setlist.fm is configured on the server (the artist also needs a MusicBrainz id). */
+    val hasSetlists: StateFlow<Boolean> = library.index
+        .map { it?.hasSetlists == true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, library.index.value?.hasSetlists == true)
     private val _state = MutableStateFlow<Load<ArtistDetails>>(Load.Loading)
     val state: StateFlow<Load<ArtistDetails>> = _state.asStateFlow()
 
@@ -126,6 +137,7 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val hasSetlists by viewModel.hasSetlists.collectAsStateWithLifecycle()
     val details = (state as? Load.Loaded)?.value
     MusicPage(
         title = details?.artist?.name.orEmpty(),
@@ -191,6 +203,18 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
                 AlbumShelf(stringResource(R.string.singles), details.singles) { nav.openAlbum(it.id) }
                 AlbumShelf(stringResource(R.string.other_releases), details.otherReleases) { nav.openAlbum(it.id) }
                 ArtistShelf(stringResource(R.string.similar_artists), details.similar) { nav.openArtist(it.id) }
+                // the artist's concerts from setlist.fm, when the server has them
+                if (hasSetlists && details.artist.arid.isNotEmpty()) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.setlists)) },
+                        supportingContent = { Text(stringResource(R.string.setlists_detail)) },
+                        leadingContent = { Icon(Icons.Filled.Event, contentDescription = null) },
+                        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .clickable { nav.openSetlists(id, details.artist.name) },
+                    )
+                }
                 // the releases the library doesn't have (the server's Want List), last
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.want_list)) },

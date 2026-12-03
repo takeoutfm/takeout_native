@@ -22,6 +22,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var hasPodcasts = false
     /// The server has channels (/api/guide): the Live page.
     @Published private(set) var hasGuide = false
+    /// setlist.fm is configured on the server: artists with a MusicBrainz id have Setlists (LIB-17).
+    @Published private(set) var hasSetlists = false
     /// The channel the Mac's Live window plays (a new request each time one is picked).
     @Published var liveRequest: LiveRequest?
     /// The videos asked to play since launch (the Mac's video windows). A window SwiftUI brings
@@ -143,6 +145,7 @@ final class AppModel: ObservableObject {
                 self?.hasShows = index?.hasShows ?? false
                 self?.hasPodcasts = index?.hasPodcasts ?? false
                 self?.hasGuide = index?.hasGuide ?? false
+                self?.hasSetlists = index?.hasSetlists ?? false
             },
             WatchKt.watch(flow: core.streamHistory.songs) { [weak self] songs in
                 self?.streamSongs = songs as? [StreamSong] ?? []

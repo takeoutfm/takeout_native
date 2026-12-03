@@ -62,6 +62,12 @@ class MusicNav(
     val openSearch: () -> Unit,
     /** An artist's Want List: (artist id, name). */
     val openWantList: (String, String) -> Unit,
+    /** An artist's shows from setlist.fm: (artist id, name). */
+    val openSetlists: (String, String) -> Unit,
+    /** A show's setlist, by setlist.fm's id. */
+    val openSetlist: (String) -> Unit,
+    /** An artist's current tour setlist: (artist id, name). */
+    val openTourSetlist: (String, String) -> Unit,
     /** A live station's page (its schedule), by station id. */
     val openStation: (String) -> Unit,
     val back: () -> Unit,

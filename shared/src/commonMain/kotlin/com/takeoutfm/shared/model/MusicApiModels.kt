@@ -263,3 +263,70 @@ data class ApiTrackStatsView(
 data class ApiTrackHistoryView(
     @SerialName("Tracks") val tracks: List<ApiActivityTrack>? = null,
 )
+
+/** A show on setlist.fm: Songs performed (not counting tape), Matched of them in the library. */
+@Serializable
+data class ApiShow(
+    @SerialName("ID") val id: String = "",
+    @SerialName("ArtistName") val artistName: String = "",
+    @SerialName("Date") val date: String = "",
+    @SerialName("Tour") val tour: String = "",
+    @SerialName("Venue") val venue: String = "",
+    @SerialName("City") val city: String = "",
+    @SerialName("State") val state: String = "",
+    @SerialName("Country") val country: String = "",
+    @SerialName("URL") val url: String = "",
+    @SerialName("Songs") val songs: Int = 0,
+    @SerialName("Matched") val matched: Int = 0,
+)
+
+/** /api/artists/{id}/setlists: one page of the artist's shows, newest first. */
+@Serializable
+data class ApiSetlists(
+    @SerialName("Artist") val artist: ApiArtist = ApiArtist(),
+    @SerialName("URL") val url: String = "",
+    @SerialName("Page") val page: Int = 1,
+    @SerialName("Pages") val pages: Int = 1,
+    @SerialName("Total") val total: Int = 0,
+    @SerialName("Shows") val shows: List<ApiShow>? = null,
+)
+
+/** A song of a setlist and its library tracks (a medley may have several, a missing song none). */
+@Serializable
+data class ApiSetlistSong(
+    @SerialName("Num") val num: Int = 0,
+    @SerialName("Name") val name: String = "",
+    @SerialName("Info") val info: String = "",
+    @SerialName("Tape") val tape: Boolean = false,
+    @SerialName("Cover") val cover: String = "",
+    @SerialName("Encore") val encore: Int = 0,
+    @SerialName("Plays") val plays: Int = 0,
+    @SerialName("Tracks") val tracks: List<ApiTrack>? = null,
+)
+
+/** /api/setlists/{id}: one show's songs. Artist is empty when not in the library. */
+@Serializable
+data class ApiSetlist(
+    @SerialName("Artist") val artist: ApiArtist = ApiArtist(),
+    @SerialName("Image") val image: String = "",
+    @SerialName("Background") val background: String = "",
+    @SerialName("Show") val show: ApiShow = ApiShow(),
+    @SerialName("Info") val info: String = "",
+    @SerialName("Songs") val songs: List<ApiSetlistSong>? = null,
+)
+
+/** /api/artists/{id}/tour: the typical setlist of the artist's current tour. */
+@Serializable
+data class ApiTourSetlist(
+    @SerialName("Artist") val artist: ApiArtist = ApiArtist(),
+    @SerialName("Image") val image: String = "",
+    @SerialName("Background") val background: String = "",
+    @SerialName("Tour") val tour: String = "",
+    @SerialName("Shows") val shows: Int = 0,
+    @SerialName("First") val first: String = "",
+    @SerialName("Last") val last: String = "",
+    @SerialName("URL") val url: String = "",
+    @SerialName("Songs") val songs: List<ApiSetlistSong>? = null,
+    @SerialName("Total") val total: Int = 0,
+    @SerialName("Matched") val matched: Int = 0,
+)

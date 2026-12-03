@@ -96,20 +96,14 @@ private struct ArtistPage: View {
                 AlbumRow(title: "Singles & EPs", albums: details.singles)
                 AlbumRow(title: "Other Releases", albums: details.otherReleases)
                 ArtistRow(title: "Similar Artists", artists: details.similar)
-                // The releases the library doesn't have (the server's Want List), last.
-                NavigationLink(value: Route.wantList(artistId: artistId, name: details.artist.name)) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "rectangle.stack.badge.plus").font(.title2).foregroundStyle(.tint)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Want List").font(.headline)
-                            Text("Releases not in your library").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
+                // The artist's concerts from setlist.fm (LIB-17), when the server has them.
+                if model.hasSetlists && !details.artist.arid.isEmpty {
+                    PageLink(route: .setlists(artistId: artistId, name: details.artist.name), symbol: "music.mic",
+                             title: "Setlists", detail: "Concerts and what was played, from setlist.fm")
                 }
-                .buttonStyle(.plain)
+                // The releases the library doesn't have (the server's Want List), last.
+                PageLink(route: .wantList(artistId: artistId, name: details.artist.name), symbol: "rectangle.stack.badge.plus",
+                         title: "Want List", detail: "Releases not in your library")
             }
             .padding(24)
         }
@@ -120,6 +114,30 @@ private struct ArtistPage: View {
         model.play { try await model.calls.artistQueue(artistId: artistId, mix: mix) }
     }
 
+}
+
+/** A row that opens another page: an icon, a title and what it is, and a chevron. */
+struct PageLink: View {
+    let route: Route
+    let symbol: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 /**

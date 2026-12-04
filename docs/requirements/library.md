@@ -99,14 +99,14 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ⚠️ written (the toolbar's actions, ♥ on the header), not yet seen | ⚠️ written (rows: ♥, then the actions in order), not yet seen |
+| LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ❌ icons always, natural widths (2 and ⋯ on an iPhone) | — (Kirigami's toolbar) | — |
-| LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ⚠️ written (`HeroImage`, seen on its own), not yet seen in the app | — |
+| LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ✅ (`HeroImage`) | — |
 | LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-16 Want List | ✅ (the artist's action row) | — (not needed on the TV) | — | ✅ (the artist's action row) | ⚠️ (the artist's actions; not yet seen there) | ✅ (Enter opens a link, → lists them) |
+| LIB-16 Want List | ✅ (the artist's action row) | — (not needed on the TV) | — | ✅ (the artist's action row) | ✅ (the artist's actions) | ✅ (Enter opens a link, → lists them) |
 | LIB-17 setlists | ✅ | — (not needed on the TV) | — | ✅ (seen on the Mac and iPhone) | ✅ | ✅ |
-| LIB-17 setlist pages without an artist picture | ✅ | — | — | ✅ | ⚠️ written, not yet seen | — |
+| LIB-17 setlist pages without an artist picture | ✅ | — | — | ✅ | ✅ | — |
 | LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
 | LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
 | LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |

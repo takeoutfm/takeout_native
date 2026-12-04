@@ -11,7 +11,8 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 - **RADIO-2** A stream plays as a queue of its sources from the server (**PLAY-1**). A live
   station that has nothing on plays its playlist, the schedule as plain tracks.
 - **RADIO-3** A live stream has no length: no seeking, no skipping; the player shows it's
-  live, and play/pause only.
+  live, and play/pause only, also in the system's controls (notification, lock screen,
+  Android Auto).
 - **RADIO-4** A stream's song (its ICY title, "Artist - Title") shows as title and artist,
   in the player and in the system's controls (notification, lock screen, Android Auto), with
   the station beside it.

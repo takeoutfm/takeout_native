@@ -316,13 +316,23 @@ abstract class TakeoutMusicService : MediaLibraryService() {
     private val Player.controls: Controls
         get() = when {
             currentMediaItem?.isPodcast == true -> Controls.Podcast
-            currentMediaItem?.liveSlot != null -> Controls.Live
+            currentMediaItem?.liveSlot != null || playingStream -> Controls.Live
             else -> Controls.Tracks
         }
 
     /**
+     * A stream (RADIO-3): no etag (its media id) and no length, as the app's own player tells
+     * them apart (MusicPlayer's isLive). Its length is unknown until it loads, which changes the
+     * timeline and so is looked at again.
+     */
+    private val Player.playingStream: Boolean
+        get() = currentMediaItem?.mediaId?.isEmpty() == true &&
+            (isCurrentMediaItemLive || duration == C.TIME_UNSET)
+
+    /**
      * Without previous / next for a podcast episode, so its seek buttons take their places; and
-     * only play / pause for a live station's track (RADIO-10): no skipping, no seek bar.
+     * only play / pause for a live station's track (RADIO-10) or a stream (RADIO-3): no
+     * skipping, no seek bar.
      */
     private fun playerCommands(controls: Controls): Player.Commands = when (controls) {
         Controls.Tracks -> MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS

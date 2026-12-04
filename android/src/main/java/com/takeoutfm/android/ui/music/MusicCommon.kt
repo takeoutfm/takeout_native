@@ -1,6 +1,15 @@
 package com.takeoutfm.android.ui.music
 
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -80,15 +90,18 @@ fun MusicPage(
     title: String,
     onBack: () -> Unit,
     actions: @Composable () -> Unit = {},
+    /** False while the page shows the title itself (an artist's header): it fades in when true. */
+    titleVisible: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val titleAlpha by animateFloatAsState(if (titleVisible) 1f else 0f, label = "title")
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 scrollBehavior = scrollBehavior,
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(titleAlpha)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
@@ -227,4 +240,101 @@ fun TrackRow(
             }
         },
     )
+}
+
+/** A button in an [ActionRow]: what it shows, and what it does. */
+data class PageAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/**
+ * A page's actions in one row (LIB-6), in order: as many as fit as buttons, the rest in a ⋯ menu
+ * at its end, so the row never wraps and more can be added. When dropping the buttons' icons lets
+ * more of them fit (a 360 dp phone: Shuffle, Radio and Setlists, not just two), they go without.
+ * The buttons shown share out the room left over, filling the row edge to edge.
+ */
+@Composable
+fun ActionRow(actions: List<PageAction>, modifier: Modifier = Modifier) {
+    SubcomposeLayout(modifier.fillMaxWidth()) { constraints ->
+        val gap = 6.dp.roundToPx()
+        val width = constraints.maxWidth
+        val loose = constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity)
+        val moreWidth = subcompose("measure-more") { MoreButton(emptyList()) }.single().maxIntrinsicWidth(constraints.maxHeight)
+        // how many fit, and the width they take, at the buttons' natural widths
+        fun fitting(natural: List<Int>): Pair<Int, Int> {
+            val all = natural.sum() + gap * (natural.size - 1)
+            if (all <= width) return natural.size to all
+            var used = moreWidth
+            var fit = 0
+            while (fit < natural.size && used + gap + natural[fit] <= width) {
+                used += gap + natural[fit]
+                fit++
+            }
+            return fit to used
+        }
+        val withIcons = actions.mapIndexed { i, action -> subcompose("icon-$i") { ActionButton(action, icon = true) }.single() }
+        // natural widths from intrinsics: a button is measured once, below, at its share
+        val iconWidths = withIcons.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        var (fit, used) = fitting(iconWidths)
+        var buttons = withIcons
+        var natural = iconWidths
+        if (fit < actions.size) {
+            val plain = actions.mapIndexed { i, action -> subcompose("plain-$i") { ActionButton(action, icon = false) }.single() }
+            val plainWidths = plain.map { it.maxIntrinsicWidth(constraints.maxHeight) }
+            val (plainFit, plainUsed) = fitting(plainWidths)
+            if (plainFit > fit) {
+                fit = plainFit
+                used = plainUsed
+                buttons = plain
+                natural = plainWidths
+            }
+        }
+        val more = if (fit < actions.size) subcompose("more") { MoreButton(actions.drop(fit)) }.single().measure(loose) else null
+        // the room left, shared out among the buttons shown (the last gets the odd pixels)
+        val extra = if (fit > 0) (width - used).coerceAtLeast(0) else 0
+        val shown = (0 until fit).map { i ->
+            val share = extra / fit + if (i == fit - 1) extra % fit else 0
+            buttons[i].measure(Constraints.fixedWidth(natural[i] + share))
+        } + listOfNotNull(more)
+        val height = shown.maxOfOrNull { it.height } ?: 0
+        layout(width, height) {
+            var x = 0
+            shown.forEach {
+                it.place(x, (height - it.height) / 2)
+                x += it.width + gap
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(action: PageAction, icon: Boolean) {
+    FilledTonalButton(onClick = action.onClick, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        if (icon) {
+            Icon(action.icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(action.label, maxLines = 1, softWrap = false)
+    }
+}
+
+/** ⋯ with the actions that didn't fit. */
+@Composable
+private fun MoreButton(actions: List<PageAction>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilledTonalIconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreHoriz, contentDescription = stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            actions.forEach { action ->
+                DropdownMenuItem(
+                    text = { Text(action.label) },
+                    leadingIcon = { Icon(action.icon, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        action.onClick()
+                    },
+                )
+            }
+        }
+    }
 }

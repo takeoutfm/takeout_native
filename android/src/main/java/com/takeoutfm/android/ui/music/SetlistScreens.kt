@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +44,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -66,7 +66,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import coil.compose.AsyncImage
 import com.takeoutfm.android.R
 import com.takeoutfm.android.ui.common.Art
 import com.takeoutfm.android.ui.common.LoadingOrEmpty
@@ -388,7 +387,10 @@ private fun ShowRow(show: SetlistShow, onClick: () -> Unit) {
 fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val setlist = (state as? SetlistLoad.Show)?.setlist
-    MusicPage(title = setlist?.show?.venue.orEmpty(), onBack = nav.back) { padding ->
+    val list = rememberLazyListState()
+    // the page starts with its title: the bar shows it once that has scrolled away
+    val headerGone by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    MusicPage(title = setlist?.show?.venue.orEmpty(), onBack = nav.back, titleVisible = setlist == null || headerGone) { padding ->
         if (setlist == null) {
             LoadingOrEmpty(
                 state is SetlistLoad.Loading,
@@ -398,10 +400,9 @@ fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewMode
             return@MusicPage
         }
         val show = setlist.show
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
             item {
                 SetlistHeader(
-                    imageUri = setlist.backgroundUri.ifEmpty { setlist.imageUri },
                     title = show.venue,
                     lines = listOf(
                         "${setlist.artistName} · ${show.dayText}",
@@ -431,7 +432,13 @@ fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewMode
 fun TourSetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: TourSetlistViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tour = (state as? SetlistLoad.Tour)?.tour
-    MusicPage(title = viewModel.artistName, onBack = nav.back) { padding ->
+    val list = rememberLazyListState()
+    val headerGone by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
+    MusicPage(
+        title = tour?.tour?.ifEmpty { null } ?: stringResource(R.string.tour_setlist),
+        onBack = nav.back,
+        titleVisible = tour == null || headerGone,
+    ) { padding ->
         if (tour == null) {
             LoadingOrEmpty(
                 state is SetlistLoad.Loading,
@@ -443,12 +450,12 @@ fun TourSetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: TourSetlist
             )
             return@MusicPage
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
             item {
                 SetlistHeader(
-                    imageUri = tour.backgroundUri.ifEmpty { tour.imageUri },
                     title = tour.tour.ifEmpty { stringResource(R.string.tour_setlist) },
                     lines = listOf(
+                        viewModel.artistName,
                         if (tour.shows == 1) stringResource(R.string.setlist_tour_one_show, tour.datesText)
                         else stringResource(R.string.setlist_tour_shows, tour.shows, tour.datesText),
                     ),
@@ -464,10 +471,12 @@ fun TourSetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: TourSetlist
     }
 }
 
-/** The artist's background, the title and its lines, Play and how much is in the library. */
+/**
+ * The title and its lines, Play and how much is in the library. No artist picture: the page is
+ * the show (LIB-17), so it starts with its title.
+ */
 @Composable
 private fun SetlistHeader(
-    imageUri: String,
     title: String,
     lines: List<String>,
     matched: Int,
@@ -475,15 +484,6 @@ private fun SetlistHeader(
     onPlay: () -> Unit,
 ) {
     Column {
-        if (imageUri.isNotEmpty()) {
-            AsyncImage(
-                model = imageUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter, // keeps faces, as the server's web UI
-                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            )
-        }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
             lines.filter { it.isNotEmpty() }.forEach {

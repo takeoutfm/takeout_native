@@ -405,9 +405,8 @@ Tofm::PagePtr Tofm::artistPage(const QVariantMap &artist)
         auto mix = [this, id](const char *mix) {
             return [this, id, mix] { playCall(QStringLiteral("artistQueue"), {{"artistId", id}, {"mix", mix}}); };
         };
-        page.rows.push_back({Row::Action, QStringLiteral("▶ Popular"), {}, {}, {}, mix("Popular"), {}});
-        page.rows.push_back({Row::Action, QStringLiteral("⤮ Shuffle"), {}, {}, {}, mix("Shuffle"), {}});
-        page.rows.push_back({Row::Action, QStringLiteral("≋ Radio"), QStringLiteral("this artist and similar ones"), {}, {}, mix("Radio"), {}});
+        // The artist's actions (LIB-6): ♥ first, by the name, then Shuffle, Radio, Setlists and
+        // Want List. No Popular mix: the popular tracks below play from their list.
         const QString arid = artist.value("arid").toString();
         if (!arid.isEmpty()) {
             // Its title follows the shared favorite artists (drawn with them: favoriteRow).
@@ -419,12 +418,14 @@ Tofm::PagePtr Tofm::artistPage(const QVariantMap &artist)
             row.favoriteArtist = arid;
             page.rows.push_back(row);
         }
+        page.rows.push_back({Row::Action, QStringLiteral("⤮ Shuffle"), {}, {}, {}, mix("Shuffle"), {}});
+        page.rows.push_back({Row::Action, QStringLiteral("≋ Radio"), QStringLiteral("this artist and similar ones"), {}, {}, mix("Radio"), {}});
         // Concerts from setlist.fm (LIB-17), when the server has them and the artist an ARID.
         if (!arid.isEmpty() && m_core->library().value("hasSetlists").toBool()) {
             page.rows.push_back({Row::Action, QStringLiteral("♫ Setlists"), QStringLiteral("concerts and what was played, from setlist.fm"),
                                  {}, {}, [this, id, name] { push(setlistsPage(id, name)); }});
         }
-        // The releases the library doesn't have (LIB-16), with the artist's other actions.
+        // The releases the library doesn't have (LIB-16).
         page.rows.push_back({Row::Action, QStringLiteral("☰ Want List"), QStringLiteral("releases not in your library"), {}, {},
                              [this, id, name] { push(wantListPage(id, name)); }});
         const QVariantList popular = details.value("popular").toList().mid(0, 5);

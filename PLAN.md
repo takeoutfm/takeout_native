@@ -37,9 +37,7 @@ would notice. Fixing one updates its status table in the same commit.
 
 | Gap | Apps missing it | Rule |
 |---|---|---|
-| An artist's header picture never cropped: fitted over a blur of itself | Linux (and the web UI) | LIB-6 |
-| An artist's actions in one row (Shuffle, Radio, Setlists, Want List) with ⋯ for the rest, ♥ in the header, no Popular mix | phone, Linux, tofm | LIB-6 |
-| A setlist show's and Tour Setlist's pages without an artist picture | phone, Linux | LIB-17 |
+| An artist's action row: text-only buttons when that fits more, filling the row | iPhone (and the Mac) | LIB-6 |
 | Say why a track can't play | watch | PLAY-12 |
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |

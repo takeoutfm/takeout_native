@@ -84,6 +84,7 @@ qt_add_qml_module(takeoutfm
         qml/WantListPage.qml
         qml/SetlistsPage.qml
         qml/SetlistPage.qml
+        qml/HeroImage.qml
         qml/SearchPage.qml
         qml/SettingsPage.qml
         qml/AlbumTile.qml

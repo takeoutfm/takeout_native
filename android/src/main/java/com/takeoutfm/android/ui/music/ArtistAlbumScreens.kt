@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Download
@@ -30,13 +27,14 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.TextButton
@@ -48,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -131,7 +128,10 @@ class ArtistViewModel @Inject constructor(
     }
 }
 
-/** An artist: background header, Shuffle / Popular / Radio, popular tracks, releases, similar. */
+/**
+ * An artist (LIB-6): the header (background, name, ♥), one action row (Shuffle, Radio,
+ * Setlists, Want List; ⋯ for those that don't fit), popular tracks, releases, similar artists.
+ */
 @Composable
 fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -139,19 +139,13 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
     val downloads by main.downloads.collectAsStateWithLifecycle()
     val hasSetlists by viewModel.hasSetlists.collectAsStateWithLifecycle()
     val details = (state as? Load.Loaded)?.value
+    val list = rememberLazyListState()
+    // The name is in the header: the bar shows it only once the header has scrolled away.
+    val headerGone by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     MusicPage(
         title = details?.artist?.name.orEmpty(),
         onBack = nav.back,
-        actions = {
-            if (details != null && details.artist.arid.isNotEmpty()) {
-                IconButton(onClick = { viewModel.setFavorite(!details.isFavorite) }) {
-                    Icon(
-                        if (details.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = stringResource(if (details.isFavorite) R.string.unfavorite else R.string.favorite),
-                    )
-                }
-            }
-        },
+        titleVisible = details == null || headerGone,
     ) { padding ->
         if (details == null) {
             LoadingOrEmpty(state is Load.Loading, stringResource(R.string.cant_load), Modifier.padding(padding))
@@ -160,17 +154,36 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
         val id = viewModel.id
         // Popular shows its first few tracks until Show all, as Radio's sections.
         var allPopular by rememberSaveable { mutableStateOf(false) }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-            item {
-                Header(details.backgroundUri.ifEmpty { details.artist.imageUri }, details.artist.name, details.artist.genre)
-                Row(
-                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+        val actions = buildList {
+            add(PageAction(Icons.Filled.Shuffle, stringResource(R.string.shuffle)) { main.playArtist(id, ArtistMix.Shuffle) })
+            add(PageAction(Icons.Filled.Radio, stringResource(R.string.radio)) { main.playArtist(id, ArtistMix.Radio) })
+            // the artist's concerts from setlist.fm, when the server has them
+            if (hasSetlists && details.artist.arid.isNotEmpty()) {
+                add(PageAction(Icons.Filled.Event, stringResource(R.string.setlists)) { nav.openSetlists(id, details.artist.name) })
+            }
+            // the releases the library doesn't have (the server's Want List)
+            add(PageAction(Icons.Filled.LibraryAdd, stringResource(R.string.want_list)) { nav.openWantList(id, details.artist.name) })
+        }
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = padding) {
+            item(key = "header") {
+                Header(
+                    details.backgroundUri.ifEmpty { details.artist.imageUri },
+                    details.artist.name,
+                    details.artist.genre,
                 ) {
-                    MixButton(Icons.Filled.Shuffle, stringResource(R.string.shuffle)) { main.playArtist(id, ArtistMix.Shuffle) }
-                    MixButton(Icons.Filled.TrendingUp, stringResource(R.string.popular)) { main.playArtist(id, ArtistMix.Popular) }
-                    MixButton(Icons.Filled.Radio, stringResource(R.string.radio)) { main.playArtist(id, ArtistMix.Radio) }
+                    if (details.artist.arid.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.setFavorite(!details.isFavorite) }) {
+                            Icon(
+                                if (details.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                contentDescription = stringResource(if (details.isFavorite) R.string.unfavorite else R.string.favorite),
+                                tint = Color.White,
+                            )
+                        }
+                    }
                 }
+            }
+            item(key = "actions") {
+                ActionRow(actions, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
             if (details.popular.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.popular_tracks)) }
@@ -203,28 +216,6 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
                 AlbumShelf(stringResource(R.string.singles), details.singles) { nav.openAlbum(it.id) }
                 AlbumShelf(stringResource(R.string.other_releases), details.otherReleases) { nav.openAlbum(it.id) }
                 ArtistShelf(stringResource(R.string.similar_artists), details.similar) { nav.openArtist(it.id) }
-                // the artist's concerts from setlist.fm, when the server has them
-                if (hasSetlists && details.artist.arid.isNotEmpty()) {
-                    ListItem(
-                        headlineContent = { Text(stringResource(R.string.setlists)) },
-                        supportingContent = { Text(stringResource(R.string.setlists_detail)) },
-                        leadingContent = { Icon(Icons.Filled.Event, contentDescription = null) },
-                        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                        modifier = Modifier
-                            .padding(top = 8.dp)
-                            .clickable { nav.openSetlists(id, details.artist.name) },
-                    )
-                }
-                // the releases the library doesn't have (the server's Want List), last
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.want_list)) },
-                    supportingContent = { Text(stringResource(R.string.want_list_detail)) },
-                    leadingContent = { Icon(Icons.Filled.LibraryAdd, contentDescription = null) },
-                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .clickable { nav.openWantList(id, details.artist.name) },
-                )
                 Spacer(Modifier.height(96.dp)) // clear of the play button
             }
         }
@@ -248,9 +239,9 @@ fun Modifier.headerSize(): Modifier = this
     }
     .clipToBounds()
 
-/** The artist's background image with the name over a dark fade. */
+/** The artist's background image with the name over a dark fade, [end] (♥) beside it. */
 @Composable
-private fun Header(imageUri: String, title: String, subtitle: String) {
+private fun Header(imageUri: String, title: String, subtitle: String, end: @Composable () -> Unit) {
     Box(
         Modifier
             .headerSize()
@@ -264,24 +255,16 @@ private fun Header(imageUri: String, title: String, subtitle: String) {
                 .fillMaxSize()
                 .background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f)))
         )
-        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            if (subtitle.isNotEmpty()) Text(subtitle, color = Color.White.copy(alpha = 0.8f))
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                if (subtitle.isNotEmpty()) Text(subtitle, color = Color.White.copy(alpha = 0.8f))
+            }
+            end()
         }
-    }
-}
-
-@Composable
-private fun RowScope.MixButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    // An equal share of the row each, one line: on a narrow phone the default padding left
-    // too little room and the label wrapped a letter per line.
-    FilledTonalButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-        modifier = Modifier.weight(1f),
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
     }
 }
 

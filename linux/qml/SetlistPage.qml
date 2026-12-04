@@ -10,7 +10,8 @@ import org.kde.ki18n
  * of an artist's current tour ([tourArtistId], /api/artists/{id}/tour: the songs played at half
  * or more of its recent shows, with how many played each). Songs in the library play the
  * setlist from there (a medley is a row per track); tape and songs not in the library are
- * greyed out. Encores have their own headings.
+ * greyed out. Encores have their own headings. No artist picture: the page is the show, so it
+ * starts with its title.
  */
 AppPage {
     id: page
@@ -69,16 +70,6 @@ AppPage {
 
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
-
-        Image {
-            Layout.fillWidth: true
-            Layout.preferredHeight: status === Image.Ready ? Math.min(width * 9 / 16, Kirigami.Units.gridUnit * 14) : 0
-            source: page.setlist ? (page.setlist.backgroundUri || page.setlist.imageUri) : ""
-            fillMode: Image.PreserveAspectCrop
-            verticalAlignment: Image.AlignTop
-            asynchronous: true
-            visible: status === Image.Ready
-        }
 
         ColumnLayout {
             Layout.fillWidth: true

@@ -16,19 +16,33 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 
 - **LIB-4** Home: Recently Added and New Releases as cover grids.
 - **LIB-5** Artists A–Z, by artist type where the server has types.
-- **LIB-6** An artist: Shuffle, Popular and Radio mixes, releases, singles, popular tracks,
-  similar artists; favorite the artist.
+- **LIB-6** An artist: Shuffle and Radio mixes, releases, singles, popular tracks (a
+  few at first, Show More for the rest, on the phone and Mac/iOS), similar artists; favorite the
+  artist. No Popular mix button: the popular tracks below play from their list. The artist's
+  actions are one row, in this order: Shuffle, Radio, Setlists, Want List; those that don't fit
+  go in a ⋯ menu at its end, so the row never wraps and more can be added. ♥ (favorite) sits in
+  the header beside the name. Headed by the artist's background image full width (else their photo; on Mac/iOS, else
+  an album cover blurred), the name over its foot, shown once: on a phone the bar's title fades in
+  only once the header has scrolled away. A header's picture is **never cropped**: the whole image,
+  fitted to the header, over a blurred, dimmed copy of itself filling the rest (its sides faded
+  into it). A fixed crop (top or centre) cut off heads whenever the window and the picture were
+  different shapes, or the faces sat low in it. This is for the desktop apps and the web UI, whose
+  windows take any shape (the setlist pages' headers included); a phone's and the TV's headers
+  are the picture's own shape (16:9), so they show it whole as they are.
 - **LIB-16** An artist's **Want List** (`/api/artists/{id}/wantlist`): the official studio albums
   the library doesn't have (the server's choice: an ASIN and a release country it's set for),
   each with links to look for it: Amazon and CamelCamelCamel (when there's an ASIN),
-  MusicBrainz, a web search. Reached from the artist page: at its bottom on the phone, the Mac and
-  the iPhone, in its menu in the KDE app, with its actions (Popular, Shuffle, Radio) in tofm.
+  MusicBrainz, a web search. Reached from the artist page's action row (LIB-6; on the iPhone, in its ⋯ menu),
+  at the bottom of the artist page on the phone, in its menu in the KDE app, with its actions (Popular,
+  Shuffle, Radio) in tofm.
 - **LIB-17** An artist's **Setlists**, concerts from setlist.fm matched to the library, when the
-  index has `HasSetlists` and the artist a MusicBrainz id (reached like the Want List, above it):
+  index has `HasSetlists` and the artist a MusicBrainz id (reached like the Want List, before it
+  in the action row; on the iPhone, in its ⋯ menu):
   - the artist's shows, newest first (`/api/artists/{id}/setlists`, 20 a page): each one's date,
     venue, city · state · country, tour, and how many of its songs are in the library ("No songs
-    yet" for a show to come). A search by city, venue and year (tofm: one line, "Tampa 2024" or
-    "venue:Red Rocks"). More pages load only when asked for: setlist.fm has a daily limit;
+    yet" for a show to come). A search by city, venue and year (on a phone, its fields hidden until
+    a search button shows them, a search done showing as a chip to change or clear) (tofm: one line, "Tampa
+    2024" or "venue:Red Rocks"). More pages load only when asked for: setlist.fm has a daily limit;
   - a show (`/api/setlists/{id}`): its songs in order, numbered as setlist.fm does, each encore
     under its heading, a cover's original artist, setlist.fm's notes. A song in the library is
     a row per track (a medley has several) that plays the show from there; tape and songs not
@@ -80,10 +94,12 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ❌ Popular mix, links at the bottom | — | ✅ | ❌ Popular mix | ❌ Popular action |
+| LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ❌ crops (top) | — |
 | LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-16 Want List | ✅ (bottom of the artist page) | — (not needed on the TV) | — | ✅ (bottom of the artist page) | ✅ (the artist page's menu) | ✅ (Enter opens a link, → lists them) |
-| LIB-17 setlists | ✅ | — (not needed on the TV) | — | ⚠️ written, not yet built (needs a Mac) | ✅ | ✅ |
+| LIB-16 Want List | ✅ (bottom of the artist page) | — (not needed on the TV) | — | ✅ (the artist's action row) | ✅ (the artist page's menu) | ✅ (Enter opens a link, → lists them) |
+| LIB-17 setlists | ✅ | — (not needed on the TV) | — | ✅ (seen on the Mac and iPhone) | ✅ | ✅ |
 | LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
 | LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
 | LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |

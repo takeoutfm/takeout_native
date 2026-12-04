@@ -52,43 +52,48 @@ private struct ArtistPage: View {
     let details: ArtistDetails
     @EnvironmentObject private var model: AppModel
 
+    /// All of Popular (up to ten), not just the first three.
+    @State private var allPopular = false
+    /// The hero's width, for its height (16:9, at most 360).
+    @State private var heroWidth: CGFloat = 400
+    /// 16:9 on the iPhone (at most 360); on the Mac a wide band (at most 220), so the albums
+    /// show without scrolling.
+    private var heroHeight: CGFloat {
+        #if os(macOS)
+        min(heroWidth * 0.3, 220)
+        #else
+        min(heroWidth * 9 / 16, 360)
+        #endif
+    }
+    /// The hero has scrolled away: the bar shows the name.
+    @State private var heroGone = false
+
     /// The shared favorite artists (LIB-6), which loading this page brought up to date.
     private var favorite: Bool { model.favoriteArtists.contains(details.artist.arid) }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 28) {
-                HeaderStack(alignment: .bottom) {
-                    Artwork(url: details.artist.imageUri, symbol: "person.fill")
-                        .frame(width: 180, height: 180)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(details.artist.name).font(.largeTitle.bold())
-                        if !details.artist.genre.isEmpty {
-                            Text(details.artist.genre).foregroundStyle(.secondary)
-                        }
-                        FlowRow {
-                            Button { mix(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
-                                .buttonStyle(.borderedProminent)
-                            Button { mix(.radio) } label: { Label("Radio", systemImage: "dot.radiowaves.left.and.right") }
-                            if !details.artist.arid.isEmpty {
-                                Button { model.toggleFavoriteArtist(details.artist) } label: {
-                                    Image(systemName: favorite ? "heart.fill" : "heart")
-                                }
-                                .help(favorite ? "Remove from Favorites" : "Add to Favorites")
-                            }
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                }
+                hero
+                VStack(alignment: .leading, spacing: 28) {
+                actionRow
                 if !details.popular.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         SectionTitle("Popular")
-                        ForEach(Array(details.popular.prefix(10).enumerated()), id: \.offset) { index, track in
+                        // Three at first, as the phone shows; Show More for up to ten.
+                        let popular = Array(details.popular.prefix(10))
+                        ForEach(Array(popular.prefix(allPopular ? 10 : 3).enumerated()), id: \.offset) { index, track in
                             TrackRow(title: track.title, detail: track.album, imageUri: track.coverUri, etag: track.etag,
                                      enqueue: { model.enqueueTrack(track.id, last: $0) }, trackId: track.id) {
                                 model.play { model.calls.tracksQueue(title: "Popular", tracks: details.popular, startIndex: Int32(index)) }
                             }
+                        }
+                        if popular.count > 3 {
+                            Button(allPopular ? "Show Less" : "Show More") {
+                                withAnimation { allPopular.toggle() }
+                            }
+                            .buttonStyle(.borderless)
+                            .padding(.top, 2)
                         }
                     }
                 }
@@ -96,18 +101,140 @@ private struct ArtistPage: View {
                 AlbumRow(title: "Singles & EPs", albums: details.singles)
                 AlbumRow(title: "Other Releases", albums: details.otherReleases)
                 ArtistRow(title: "Similar Artists", artists: details.similar)
-                // The artist's concerts from setlist.fm (LIB-17), when the server has them.
-                if model.hasSetlists && !details.artist.arid.isEmpty {
-                    PageLink(route: .setlists(artistId: artistId, name: details.artist.name), symbol: "music.mic",
-                             title: "Setlists", detail: "Concerts and what was played, from setlist.fm")
                 }
-                // The releases the library doesn't have (the server's Want List), last.
-                PageLink(route: .wantList(artistId: artistId, name: details.artist.name), symbol: "rectangle.stack.badge.plus",
-                         title: "Want List", detail: "Releases not in your library")
+                .padding(.horizontal, 24)
             }
+            .padding(.bottom, 24)
+        }
+        .coordinateSpace(name: "artistPage")
+        #if os(iOS)
+        // The hero runs up under the bar, as Apple Music's does.
+        .ignoresSafeArea(edges: .top)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        // The name is on the hero: the bar's title fades in once the hero has scrolled away.
+        .navigationTitle(heroGone ? details.artist.name : "")
+        .animation(.easeInOut(duration: 0.2), value: heroGone)
+    }
+
+    /// What the row under the hero offers, in order (♥ is on the hero).
+    private enum Action: Hashable { case shuffle, radio, setlists, wantList }
+
+    private var actions: [Action] {
+        var actions: [Action] = [.shuffle, .radio]
+        if model.hasSetlists && !details.artist.arid.isEmpty { actions.append(.setlists) }
+        actions.append(.wantList)
+        return actions
+    }
+
+    /**
+     * Shuffle, Radio, Setlists, Want List: as many as fit the width, the rest in a ⋯ menu at the
+     * end (so a narrow window or a new page never wraps the row or grows the page).
+     */
+    private var actionRow: some View {
+        ViewThatFits(in: .horizontal) {
+            actionRow(showing: 4)
+            actionRow(showing: 3)
+            actionRow(showing: 2)
+            actionRow(showing: 1)
+        }
+    }
+
+    private func actionRow(showing count: Int) -> some View {
+        HStack(spacing: 10) {
+            ForEach(actions.prefix(count), id: \.self) { action in
+                if action == .shuffle {
+                    actionButton(action).buttonStyle(.borderedProminent)
+                } else {
+                    actionButton(action).buttonStyle(.bordered)
+                }
+            }
+            if actions.count > count {
+                Menu {
+                    ForEach(actions.dropFirst(count), id: \.self) { actionButton($0) }
+                } label: {
+                    Image(systemName: "ellipsis").frame(height: 20)
+                }
+                #if os(macOS)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                #else
+                .buttonStyle(.bordered)
+                #endif
+                .accessibilityLabel("More")
+            }
+        }
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private func actionButton(_ action: Action) -> some View {
+        switch action {
+        case .shuffle:
+            Button { mix(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
+        case .radio:
+            Button { mix(.radio) } label: { Label("Radio", systemImage: "dot.radiowaves.left.and.right") }
+        case .setlists:
+            NavigationLink(value: Route.setlists(artistId: artistId, name: details.artist.name)) {
+                Label("Setlists", systemImage: "music.mic")
+            }
+            .help("Concerts and what was played, from setlist.fm")
+        case .wantList:
+            NavigationLink(value: Route.wantList(artistId: artistId, name: details.artist.name)) {
+                Label("Want List", systemImage: "rectangle.stack.badge.plus")
+            }
+            .help("Releases not in your library")
+        }
+    }
+
+    /**
+     * The artist's wide background image (else their photo, else an album cover blurred), full
+     * width (16:9 on the iPhone, a lower band on the Mac), with the name and genre over a dark
+     * fade at its foot, as on the phone and KDE app.
+     */
+    private var hero: some View {
+        let image = details.artist.backgroundUri.isEmpty ? details.artist.imageUri : details.artist.backgroundUri
+        // No picture of the artist: their first album's cover, blurred, rather than a grey box.
+        let cover = image.isEmpty ? (details.albums.first ?? details.singles.first)?.coverUri ?? "" : ""
+        return ZStack(alignment: .bottomLeading) {
+            if image.isEmpty && !cover.isEmpty {
+                Artwork(url: cover).blur(radius: 30).scaleEffect(1.2)
+            } else {
+                // the whole picture, never cropped, over a blur of itself (LIB-6)
+                HeroImage(url: image, symbol: "person.fill")
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+            HStack(alignment: .bottom, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(details.artist.name)
+                        .font(.largeTitle.bold())
+                        .lineLimit(2)
+                    if !details.artist.genre.isEmpty {
+                        Text(details.artist.genre).opacity(0.85)
+                    }
+                }
+                Spacer(minLength: 0)
+                // ♥ on the artist itself, by its name
+                if !details.artist.arid.isEmpty {
+                    Button { model.toggleFavoriteArtist(details.artist) } label: {
+                        Image(systemName: favorite ? "heart.fill" : "heart")
+                            .font(.title)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(favorite ? "Remove from Favorites" : "Add to Favorites")
+                    .accessibilityLabel(favorite ? "Remove from Favorites" : "Add to Favorites")
+                }
+            }
+            .foregroundStyle(.white)
             .padding(24)
         }
-        .navigationTitle(details.artist.name)
+        .frame(maxWidth: .infinity)
+        .frame(height: heroHeight)
+        .clipped()
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { heroWidth = $0 }
+        // gone once its foot is under the bar
+        .onGeometryChange(for: Bool.self, of: { $0.frame(in: .named("artistPage")).maxY < 100 }) { heroGone = $0 }
     }
 
     private func mix(_ mix: ArtistMix) {
@@ -122,6 +249,8 @@ struct PageLink: View {
     let symbol: String
     let title: String
     let detail: String
+    /// In a List, which draws its own chevron on the iPhone.
+    var inList = false
 
     var body: some View {
         NavigationLink(value: route) {
@@ -132,7 +261,11 @@ struct PageLink: View {
                     Text(detail).font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
+                #if os(iOS)
+                if !inList { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
+                #else
                 Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                #endif
             }
             .contentShape(Rectangle())
         }

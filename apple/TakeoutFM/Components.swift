@@ -263,6 +263,42 @@ struct Loaded<Value, Content: View>: View {
 }
 
 /**
+ * A hero's picture, never cropped: the whole image, fitted to the space, over a blurred and
+ * darkened copy of itself filling the rest (the sides in a wide window, above and below in a
+ * narrow one). A fixed crop (top or centre) cut off heads whenever the space and the image were
+ * different shapes. A placeholder [symbol] while it loads or when there's none.
+ */
+struct HeroImage: View {
+    let url: String
+    var symbol: String?
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                // the fill: the same picture, blurred and dimmed, cropped to the space
+                Artwork(url: url, symbol: symbol)
+                    .blur(radius: 30)
+                    .scaleEffect(1.2)
+                    .overlay(Color.black.opacity(0.25))
+            }
+            .overlay {
+                AsyncImage(url: URL(string: url)) { image in
+                    image.resizable().scaledToFit()
+                        // its sides fade into the blur, so no hard seam in a wide space
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                                     .init(color: .black, location: 0.06),
+                                                     .init(color: .black, location: 0.94),
+                                                     .init(color: .clear, location: 1)],
+                                             startPoint: .leading, endPoint: .trailing))
+                } placeholder: {
+                    Color.clear
+                }
+            }
+            .clipped()
+    }
+}
+
+/**
  * Remote artwork filling exactly the space it's given (cropped to it), or with [fit] the whole
  * image at its own shape (as tall as it is for the width given; a square placeholder until it
  * loads); a plain placeholder (with [symbol], if given) while loading or when there's none.

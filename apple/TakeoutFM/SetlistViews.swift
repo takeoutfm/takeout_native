@@ -3,6 +3,7 @@ import Shared
 
 /// Why setlists couldn't be shown, from the server's status: setlist.fm failing (502), a bad
 /// search (400), or anything else.
+@MainActor
 private func setlistProblem(_ error: Error, _ model: AppModel) -> String {
     let status = ((error as NSError).userInfo["KotlinException"] as? KotlinThrowable)
         .map { Int(model.calls.httpStatus(error: $0)) } ?? 0
@@ -48,13 +49,22 @@ struct SetlistsView: View {
     /// The search the list shows.
     @State private var searched = SetlistSearch(city: "", venue: "", year: "")
     @State private var loaded = false
+    /// The search fields, hidden on the iPhone until its search button shows them (as on the
+    /// phone); always shown on the Mac.
+    #if os(iOS)
+    @State private var searching = false
+    #else
+    private let searching = true
+    #endif
 
     var body: some View {
         List {
             PageLink(route: .tourSetlist(artistId: artistId, name: artistName), symbol: "music.mic",
-                     title: "Tour Setlist", detail: "What the current tour usually plays")
-            Section {
-                searchFields
+                     title: "Tour Setlist", detail: "What the current tour usually plays", inList: true)
+            if searching {
+                Section { searchFields }
+            } else if !searched.isEmpty {
+                Section { searchChip }
             }
             Section {
                 ForEach(shows, id: \.id) { show in
@@ -73,6 +83,14 @@ struct SetlistsView: View {
             SetlistSource(url: url, label: "\(artistName) setlists")
         }
         .navigationTitle(artistName)
+        #if os(iOS)
+        .toolbar {
+            Button { searching.toggle() } label: {
+                Image(systemName: searching ? "magnifyingglass.circle.fill" : "magnifyingglass")
+            }
+            .accessibilityLabel("Search shows")
+        }
+        #endif
         .task {
             // once: going back to the list keeps the shows (and the search) it had
             guard !loaded else { return }
@@ -82,36 +100,82 @@ struct SetlistsView: View {
     }
 
     private var searchFields: some View {
+        #if os(macOS)
+        // One row: there's room, and the fields stay their own size.
+        HStack(spacing: 8) {
+            TextField("City", text: $city).frame(maxWidth: 200).onSubmit(search)
+            TextField("Venue", text: $venue).frame(maxWidth: 200).onSubmit(search)
+            yearField
+            searchButtons
+            Spacer(minLength: 0)
+        }
+        .textFieldStyle(.roundedBorder)
+        #else
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 TextField("City", text: $city).onSubmit(search)
                 TextField("Venue", text: $venue).onSubmit(search)
             }
             HStack {
-                TextField("Year", text: $year)
-                    .frame(maxWidth: 90)
-                    .onSubmit(search)
-                    .onChange(of: year) { _, value in
-                        let digits = String(value.filter(\.isNumber).prefix(4))
-                        if digits != value { year = digits }
-                    }
-                    #if os(iOS)
-                    .keyboardType(.numberPad)
-                    #endif
-                Button("Search", action: search).buttonStyle(.borderedProminent)
-                if !searched.isEmpty {
-                    Button("Clear") {
-                        city = ""; venue = ""; year = ""
-                        search()
-                    }
-                    .buttonStyle(.bordered)
-                }
+                yearField
+                searchButtons
             }
         }
         .textFieldStyle(.roundedBorder)
+        #endif
+    }
+
+    private var yearField: some View {
+        TextField("Year", text: $year)
+            .frame(maxWidth: 90)
+            .onSubmit(search)
+            .onChange(of: year) { _, value in
+                let digits = String(value.filter(\.isNumber).prefix(4))
+                if digits != value { year = digits }
+            }
+            #if os(iOS)
+            .keyboardType(.numberPad)
+            #endif
+    }
+
+    @ViewBuilder
+    private var searchButtons: some View {
+        Button("Search", action: search).buttonStyle(.borderedProminent)
+        if !searched.isEmpty {
+            Button("Clear") {
+                city = ""; venue = ""; year = ""
+                search()
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
+    /// The search shown when its fields are hidden: click it to change it, ✕ to clear it.
+    private var searchChip: some View {
+        HStack(spacing: 8) {
+            Button {
+                #if os(iOS)
+                searching = true
+                #endif
+            } label: {
+                Label([searched.city, searched.venue, searched.year].filter { !$0.isEmpty }.joined(separator: " · "),
+                      systemImage: "magnifyingglass")
+            }
+            .buttonStyle(.plain)
+            Button {
+                city = ""; venue = ""; year = ""
+                search()
+            } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Clear search")
+            Spacer(minLength: 0)
+        }
     }
 
     private func search() {
+        #if os(iOS)
+        searching = false
+        #endif
         let search = SetlistSearch(city: city.trimmingCharacters(in: .whitespaces),
                                    venue: venue.trimmingCharacters(in: .whitespaces),
                                    year: year)
@@ -307,11 +371,15 @@ private struct SetlistPage: View {
                 .padding(.bottom, 16)
                 if let empty { Text(empty).foregroundStyle(.secondary) }
                 ForEach(Array(songs.enumerated()), id: \.offset) { index, song in
-                    if song.encore != (index > 0 ? songs[index - 1].encore : 0) {
-                        Text(song.encore > 1 ? "Encore \(song.encore)" : "Encore")
-                            .font(.headline).padding(.top, 12)
+                    // One view per song: several (an encore's heading, a medley's tracks) in
+                    // the lazy stack showed only the first song.
+                    VStack(alignment: .leading, spacing: 6) {
+                        if song.encore != (index > 0 ? songs[index - 1].encore : 0) {
+                            Text(song.encore > 1 ? "Encore \(song.encore)" : "Encore")
+                                .font(.headline).padding(.top, 12)
+                        }
+                        songRows(song)
                     }
-                    songRows(song)
                 }
                 SetlistSource(url: sourceUrl, label: sourceLabel).padding(.top, 16)
             }

@@ -12,7 +12,7 @@ struct TakeoutFMApp: App {
             .environmentObject(model)
             .environmentObject(model.player)
             .environmentObject(model.cache)
-            .frame(minWidth: 900, minHeight: 600)
+            .frame(minWidth: 700, minHeight: 600)
             // AppModel is made before NSApp exists, so apply the saved theme once it does.
             .onAppear { model.applyTheme() }
         }

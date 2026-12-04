@@ -20,13 +20,16 @@ what each page shows. Design: [../design/keeping-current.md](../design/keeping-c
   `refreshAtMs`, a track's or program's end), the page shown, the app active, the device awake.
   A timer that must stay runs only while the page can be seen, repeats rather than re-arming
   itself, and checks the clock when it fires (a timer can fire early, or late after sleep).
-  Nothing polls for a page no one can see.
+  Nothing polls for a page no one can see, including one covered by another page (Linux keeps
+  a page under a pushed one `visible`: its timers run on `AppPage.onScreen`).
 - **FRESH-4** A fetch that fails leaves what's shown and is tried again soon (about a minute),
   not at the next scheduled refresh. When the data has run out, the page says so rather than
   showing what ended.
 - **FRESH-5** "Now" is the server's time (the device's clock plus the skew measured with the
   fetch), and time-based data is never answered from a kept copy: its time would be the time it
-  was kept (**LIVE-4**).
+  was kept (**LIVE-4**). A schedule kept in memory is fine while "now" is still worked out
+  from the device's clock and its skew: the Radio screen's what's-on comes from the half hour
+  of every station's schedule fetched last, fetched again only as it runs out.
 - **FRESH-6** Relative times ("5 minutes ago", "yesterday") should stay true while shown: they
   move on at least as often as they change (each minute under an hour), and at once when the
   page is seen again.

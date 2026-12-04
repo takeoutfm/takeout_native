@@ -121,7 +121,7 @@ AppPage {
     Timer {
         id: following
         repeat: true
-        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        running: page.onScreen
         interval: 60000
         onRunningChanged: if (running && page.data) page.catchUp()
         onTriggered: if (!page.trackOn || page.trackOn.endMs - page.skew <= Date.now()) page.catchUp()

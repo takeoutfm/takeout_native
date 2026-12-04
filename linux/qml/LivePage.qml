@@ -121,7 +121,7 @@ AppPage {
     Timer {
         id: clock
         repeat: true
-        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        running: page.onScreen
         interval: 60000
         onRunningChanged: if (running) tick()
         onTriggered: tick()

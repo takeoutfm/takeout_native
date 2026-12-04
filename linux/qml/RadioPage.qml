@@ -49,7 +49,7 @@ AppPage {
     Timer {
         id: refresh
         repeat: true
-        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        running: page.onScreen
         interval: Math.min(10 * 60000, Math.max(2000, (page.onNow?.refreshAtMs ?? 0) > 0 ? page.onNow.refreshAtMs - Date.now() + 500 : 60000))
         onRunningChanged: if (running && (page.onNow?.refreshAtMs ?? 0) <= Date.now()) page.loadNow()
         onTriggered: if ((page.onNow?.refreshAtMs ?? 0) <= Date.now()) page.loadNow()

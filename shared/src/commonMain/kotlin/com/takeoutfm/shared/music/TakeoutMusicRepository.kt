@@ -42,6 +42,8 @@ class TakeoutMusicRepository(
     private val api: TakeoutApi,
     private val library: TakeoutLibrary,
     private val urls: TakeoutUrls,
+    /** The device's clock (tests set it). */
+    private val clock: Clock = Clock.System,
 ) {
     // ---- Home (shares /api/home with the video Home) ----
 
@@ -302,17 +304,41 @@ class TakeoutMusicRepository(
         }
     }
 
-    /** What's on each live station now, from one schedule request. */
-    suspend fun radioNow(): RadioNow {
-        val received = Clock.System.now().toEpochMilliseconds()
+    private val radioNowLock = Mutex()
+
+    /** Every live station's schedule as last fetched for [radioNow], kept until it runs out. */
+    private var keptRadio: KeptRadio? = null
+
+    private class KeptRadio(
+        val schedules: List<RadioSchedule>,
+        val skewMs: Long,
+        /** Server time when the first station's fetched tracks run out. */
+        val untilMs: Long,
+    )
+
+    /**
+     * What's on each live station now. One schedule request covers every station for the next
+     * half hour (the server's default), so what's on as tracks end comes from the one kept, and
+     * it's fetched again only as that runs out: the Radio screen asks at every station's track
+     * change, every 20 to 60 seconds with several stations.
+     */
+    suspend fun radioNow(): RadioNow = radioNowLock.withLock {
+        val now = clock.now().toEpochMilliseconds()
+        val kept = keptRadio?.takeIf { now + it.skewMs < it.untilMs - RadioRefetchBeforeMs }
+            ?: fetchRadio(now).also { keptRadio = it }
+        val serverNow = now + kept.skewMs
+        val on = kept.schedules.mapNotNull { it.onNow(serverNow) }.associateBy { it.stationId }
+        val firstEnd = on.values.minOfOrNull { it.track.endMs }
+        RadioNow(on, if (firstEnd == null) 0 else firstEnd - kept.skewMs)
+    }
+
+    private suspend fun fetchRadio(received: Long): KeptRadio {
         val view = api.radioSchedule()
         val serverNow = if (view.time > 0) view.time else received
         val skew = serverNow - received
-        val on = view.stations.orEmpty()
-            .mapNotNull { it.toSchedule(skew).onNow(serverNow) }
-            .associateBy { it.stationId }
-        val firstEnd = on.values.minOfOrNull { it.track.endMs }
-        return RadioNow(on, if (firstEnd == null) 0 else firstEnd - skew)
+        val schedules = view.stations.orEmpty().map { it.toSchedule(skew) }
+        val until = schedules.mapNotNull { it.tracks.lastOrNull()?.endMs }.minOrNull() ?: serverNow
+        return KeptRadio(schedules, skew, until)
     }
 
     /**
@@ -683,6 +709,9 @@ class TakeoutMusicRepository(
     )
 
     companion object {
+        /** How long before a kept schedule runs out [radioNow] fetches it again. */
+        const val RadioRefetchBeforeMs = 60_000L
+
         /** "san diego" → "San Diego", "winston-salem" → "Winston-Salem"; other letters as typed. */
         fun capitalizeWords(text: String): String = buildString {
             text.forEachIndexed { i, c ->

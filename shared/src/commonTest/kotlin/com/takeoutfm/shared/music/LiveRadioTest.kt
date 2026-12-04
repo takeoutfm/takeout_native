@@ -47,6 +47,12 @@ class LiveRadioTest {
     /** False for a server before 0.32.2, which has no /api/radio/{id}/shows. */
     private var showsRoute = true
 
+    /** The device's clock: the server's by default (no skew). */
+    private var deviceNow = serverNow
+    private val clock = object : kotlinx.datetime.Clock {
+        override fun now() = Instant.fromEpochMilliseconds(deviceNow)
+    }
+
     private fun repository(): TakeoutMusicRepository {
         val session = TakeoutSession(store = null).apply { signIn(server, ApiTokens("access", "media", "refresh")) }
         val engine = MockEngine { request ->
@@ -80,7 +86,7 @@ class LiveRadioTest {
             }
         }
         val api = TakeoutApi(session, "test", engine)
-        return TakeoutMusicRepository(api, TakeoutLibrary(api, session, MemoryStore()), TakeoutUrls(session))
+        return TakeoutMusicRepository(api, TakeoutLibrary(api, session, MemoryStore()), TakeoutUrls(session), clock)
     }
 
     @Test
@@ -148,6 +154,20 @@ class LiveRadioTest {
         assertEquals("Blue in Green", on.next?.title)
         assertNull(on.show)
         assertTrue(now.refreshAtMs > 0)
+    }
+
+    @Test
+    fun whatsOnComesFromTheKeptScheduleUntilItRunsOut() = runTest {
+        val music = repository()
+        assertEquals("So What", music.radioNow().stations.getValue("st-41").track.title)
+        // 10:10: "Blue in Green" is on, from the schedule fetched at 10:01
+        deviceNow = t0 + 600_000
+        assertEquals("Blue in Green", music.radioNow().stations.getValue("st-41").track.title)
+        assertEquals(1, seen.count { it.startsWith("/api/radio/schedule") })
+        // 10:14:30: the schedule (to 10:15) is about to run out, so it's fetched again
+        deviceNow = t0 + 870_000
+        music.radioNow()
+        assertEquals(2, seen.count { it.startsWith("/api/radio/schedule") })
     }
 
     @Test

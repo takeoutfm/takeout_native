@@ -52,7 +52,7 @@ AppPage {
     Timer {
         id: minutes
         repeat: true
-        running: page.visible && applicationWindow().visibility !== Window.Minimized
+        running: page.onScreen
         // At each minute (a QML Timer can fire a little early, so a moment after it).
         interval: 60000 - Date.now() % 60000 + 250
         onRunningChanged: if (running) page.now = Date.now()

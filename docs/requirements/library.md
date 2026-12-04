@@ -51,6 +51,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
   - the **Tour Setlist** (`/api/artists/{id}/tour`, from the shows list): what the current tour
     usually plays (songs at half or more of its recent shows, with how many played each), and
     Play (`/api/artists/{id}/tour/playlist`); "No recent shows with setlists" on a 404;
+  - a show's and the Tour Setlist's page show no artist picture (no header image, no photo):
+    the page is the show, and the title, its lines and the songs start at the top;
   - setlist.fm credited with a link to the source (the show, else the artist's setlists, else
     the site); a 502 says setlist.fm is unavailable, a 400 to check the search.
 - **LIB-7** A release: tracks by disc, play and shuffle, download, similar releases.
@@ -100,6 +102,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-16 Want List | ✅ (bottom of the artist page) | — (not needed on the TV) | — | ✅ (the artist's action row) | ✅ (the artist page's menu) | ✅ (Enter opens a link, → lists them) |
 | LIB-17 setlists | ✅ | — (not needed on the TV) | — | ✅ (seen on the Mac and iPhone) | ✅ | ✅ |
+| LIB-17 setlist pages without an artist picture | ❌ header image | — | — | ✅ | ❌ header image | — |
 | LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
 | LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
 | LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |

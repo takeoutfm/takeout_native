@@ -268,7 +268,6 @@ struct SetlistView: View {
         SetlistLoaded(load: { try await model.calls.setlist(setlistId: setlistId) }) { setlist in
             let show = setlist.show
             SetlistPage(
-                imageUri: setlist.imageUri,
                 title: show.venue,
                 lines: [
                     [setlist.artistName, show.dayText].filter { !$0.isEmpty }.joined(separator: " · "),
@@ -302,7 +301,6 @@ struct TourSetlistView: View {
         SetlistLoaded(load: { try await model.calls.tourSetlist(artistId: artistId) }) { tour in
             if let tour {
                 SetlistPage(
-                    imageUri: tour.imageUri,
                     title: tour.tour.isEmpty ? "Tour Setlist" : tour.tour,
                     lines: [
                         artistName,
@@ -328,12 +326,11 @@ struct TourSetlistView: View {
 }
 
 /**
- * A setlist: the artist's picture, title and lines, Play, then the songs in order with each
+ * A setlist: its title and lines (no artist picture), Play, then the songs in order with each
  * encore under its heading. A song in the library is a row per track (a medley has several)
  * that plays the setlist from there; tape and songs not in the library are greyed out.
  */
 private struct SetlistPage: View {
-    let imageUri: String
     let title: String
     let lines: [String]
     let empty: String?
@@ -348,24 +345,21 @@ private struct SetlistPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 6) {
-                HeaderStack(alignment: .bottom) {
-                    Artwork(url: imageUri, symbol: "person.fill")
-                        .frame(width: 140, height: 140)
-                        .clipShape(Circle())
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(title).font(.largeTitle.bold())
-                        ForEach(lines.filter { !$0.isEmpty }, id: \.self) { Text($0).foregroundStyle(.secondary) }
-                        if total > 0 {
-                            HStack(spacing: 12) {
-                                if matched > 0 {
-                                    Button { play(0) } label: { Label("Play", systemImage: "play.fill") }
-                                        .buttonStyle(.borderedProminent)
-                                        .labelStyle(.titleAndIcon)
-                                }
-                                Text("\(matched) of \(total) songs in your library")
-                                    .font(.footnote).foregroundStyle(.secondary)
+                // No artist picture: the page is the show (or tour), not the artist.
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.largeTitle.bold())
+                    ForEach(lines.filter { !$0.isEmpty }, id: \.self) { Text($0).foregroundStyle(.secondary) }
+                    if total > 0 {
+                        HStack(spacing: 12) {
+                            if matched > 0 {
+                                Button { play(0) } label: { Label("Play", systemImage: "play.fill") }
+                                    .buttonStyle(.borderedProminent)
+                                    .labelStyle(.titleAndIcon)
                             }
+                            Text("\(matched) of \(total) songs in your library")
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
+                        .padding(.top, 4)
                     }
                 }
                 .padding(.bottom, 16)

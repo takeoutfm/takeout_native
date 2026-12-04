@@ -749,11 +749,14 @@ class TakeoutMusicRepository(
         fun MusicQueue.startingAt(index: Int): MusicQueue =
             copy(startIndex = index.coerceIn(0, items.lastIndex.coerceAtLeast(0)))
 
-        /** A spiff playlist as a queue; entries without a location are dropped. */
+        /**
+         * A spiff playlist as a queue; entries without a location are dropped. An entry's first
+         * location plays, the rest are its fallbacks (a stream's other sources).
+         */
         fun ApiPlaylist.toQueue(absolute: (String) -> String): MusicQueue {
             val items = playlist.tracks.orEmpty().mapNotNull { entry ->
-                val location = entry.location?.firstOrNull()?.takeIf { it.isNotEmpty() }
-                    ?: return@mapNotNull null
+                val locations = entry.location.orEmpty().filter { it.isNotEmpty() }
+                val location = locations.firstOrNull() ?: return@mapNotNull null
                 QueueItem(
                     title = entry.title,
                     artist = entry.creator,
@@ -762,6 +765,7 @@ class TakeoutMusicRepository(
                     backgroundUri = absolute(entry.background),
                     uri = absolute(location),
                     etag = entry.identifier?.firstOrNull().orEmpty(),
+                    fallbackUris = locations.drop(1).map(absolute),
                 )
             }
             return MusicQueue(

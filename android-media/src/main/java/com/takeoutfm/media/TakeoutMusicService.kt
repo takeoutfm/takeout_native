@@ -134,6 +134,8 @@ abstract class TakeoutMusicService : MediaLibraryService() {
         // Reports plays to Takeout / ListenBrainz per the Music settings.
         listenTracker = ListenTracker(player, listenReporter).also { it.attach() }
         player.addListener(StreamTitles(player, streamHistory))
+        // A stream that fails tries its other sources (RADIO-2).
+        player.addListener(StreamFallback(player))
         historyProgress = HistoryProgress(player, history).also { it.attach() }
         val cache = mediaCache
         val downloads = downloadService

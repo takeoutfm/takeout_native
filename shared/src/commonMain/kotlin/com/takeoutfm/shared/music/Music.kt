@@ -297,6 +297,11 @@ data class QueueItem(
     val podcast: Boolean = false,
     /** A track scheduled on a live station: where it is in the schedule. Null otherwise. */
     val live: LiveSlot? = null,
+    /**
+     * A stream's other locations, in order, to try when [uri] fails (RADIO-2): the server lists
+     * a station in several formats or places. Empty for anything else.
+     */
+    val fallbackUris: List<String> = emptyList(),
 )
 
 /**

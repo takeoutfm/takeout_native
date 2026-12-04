@@ -233,6 +233,11 @@ class MusicPlayer(
                 _state.value = _state.value.copy(error = error.errorCodeName)
             }
 
+            // Cleared when the player is prepared again: a stream trying its next source.
+            override fun onPlayerErrorChanged(error: PlaybackException?) {
+                if (error == null) _state.value = _state.value.copy(error = null)
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 _state.value = _state.value.copy(error = null)
             }
@@ -294,6 +299,7 @@ internal fun QueueItem.toMediaItem(historyId: String? = null): MediaItem =
                         putBoolean(PodcastKey, podcast)
                         historyId?.let { putString(HistoryKey, it) }
                         live?.let { putBundle(LiveKey, it.toBundle()); putString(AlbumKey, album) }
+                        if (fallbackUris.isNotEmpty()) putStringArrayList(FallbackKey, ArrayList(fallbackUris))
                     }
                 )
                 .build()
@@ -353,6 +359,7 @@ internal fun MediaItem.toQueueItem(): QueueItem = QueueItem(
     etag = mediaId,
     podcast = isPodcast,
     live = liveSlot,
+    fallbackUris = mediaMetadata.extras?.getStringArrayList(FallbackKey).orEmpty(),
 )
 
 private suspend fun <T> ListenableFuture<T>.await(): T = suspendCancellableCoroutine { cont ->

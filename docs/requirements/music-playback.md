@@ -55,4 +55,4 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-10 small player | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (the bar) |
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) |
 | PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) |
-| PLAY-13 the track playing marked in lists | ✅ | ❌ | ❌ | ⚠️ written in `TrackRow`, not yet built or checked | ✅ | ✅ (♪ before the ♥, the title in green) |
+| PLAY-13 the track playing marked in lists | ✅ | ❌ | ❌ | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) |

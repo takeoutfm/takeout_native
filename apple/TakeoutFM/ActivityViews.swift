@@ -13,6 +13,7 @@ struct ActivityView: View {
     }
 
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var player: AudioPlayer
     @AppStorage("activityKind") private var kind: Kind = .artists
     @State private var interval: ActivityInterval = .recent
 
@@ -93,7 +94,9 @@ struct ActivityView: View {
                             } label: {
                                 row(imageUri: track.coverUri, symbol: "music.note", title: track.title,
                                     detail: [track.artist, track.album].filter { !$0.isEmpty }.joined(separator: " · "),
-                                    count: counted.count)
+                                    count: counted.count,
+                                    // by ETag, as in every track list (PLAY-13)
+                                    playing: !track.etag.isEmpty && player.current?.etag == track.etag)
                             }
                             .buttonStyle(.plain)
                         }
@@ -103,14 +106,17 @@ struct ActivityView: View {
         }
     }
 
-    /** A row: art (none when the server gives none, as for artists here), title, detail, count. */
-    private func row(imageUri: String, symbol: String, title: String, detail: String, count: Int32) -> some View {
+    /** A row: art (none when the server gives none, as for artists here), title, detail, count; a track marked when [playing]. */
+    private func row(imageUri: String, symbol: String, title: String, detail: String, count: Int32,
+                     playing: Bool = false) -> some View {
         HStack(spacing: 12) {
             if !imageUri.isEmpty {
                 Artwork(url: imageUri, symbol: symbol).frame(width: 40, height: 40)
+                    .overlay { if playing { PlayingMark() } }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(1)
+                    .foregroundStyle(playing ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 if !detail.isEmpty {
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }

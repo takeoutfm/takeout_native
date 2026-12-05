@@ -340,6 +340,18 @@ struct Artwork: View {
 }
 
 /** A track in a list; a click or tap (or Play in its menu) plays from it. With an [etag], a ♥ button. */
+/** The track playing, over its cover in a track list (PLAY-13): a speaker on a dimmed cover. */
+struct PlayingMark: View {
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.5)
+            Image(systemName: "speaker.wave.2.fill").font(.caption).foregroundStyle(.white)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .accessibilityLabel("Playing")
+    }
+}
+
 struct TrackRow: View {
     var number: String?
     /// Room for [number] ("12", or a time on a station's page).
@@ -382,16 +394,8 @@ struct TrackRow: View {
             }
             if let imageUri {
                 Artwork(url: imageUri).frame(width: 36, height: 36)
-                    .overlay {
-                        if nowPlaying {
-                            ZStack {
-                                Color.black.opacity(0.5)
-                                Image(systemName: "speaker.wave.2.fill").font(.caption).foregroundStyle(.white)
-                            }
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .accessibilityLabel("Playing")
-                        }
-                    }
+                    // over the cover only where there's no number to replace
+                    .overlay { if nowPlaying && number == nil { PlayingMark() } }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(1)

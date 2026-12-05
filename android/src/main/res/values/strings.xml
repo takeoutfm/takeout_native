@@ -102,6 +102,7 @@
     <!-- Music -->
     <string name="added_to_queue">Added to the queue</string>
     <string name="playing_next">Playing next</string>
+    <string name="playing_now">Playing</string>
     <string name="cant_play">Couldn\'t play that. Check your connection and try again.</string>
     <string name="cant_play_reason">Can\'t play this (%1$s)</string>
     <string name="cant_save">Couldn\'t save that. Try again.</string>

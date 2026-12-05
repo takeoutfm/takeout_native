@@ -137,6 +137,7 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val hasSetlists by viewModel.hasSetlists.collectAsStateWithLifecycle()
     val details = (state as? Load.Loaded)?.value
     val list = rememberLazyListState()
@@ -193,6 +194,7 @@ fun ArtistScreen(main: MainViewModel, nav: MusicNav, viewModel: ArtistViewModel 
                         track = track,
                         favorite = track.etag in favorites,
                         downloaded = downloads[track.etag]?.status,
+                        playing = track.etag.isNotEmpty() && track.etag == playingEtag,
                         onClick = { main.playArtist(id, ArtistMix.Popular, index) },
                         onFavorite = { main.setTrackFavorite(track.etag, it) },
                         onEnqueue = { last -> main.enqueueTrack(track.id, last) },
@@ -296,6 +298,7 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val details = (state as? Load.Loaded)?.value
     MusicPage(title = details?.album?.name.orEmpty(), onBack = nav.back) { padding ->
         if (details == null) {
@@ -367,6 +370,7 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                         track = track,
                         favorite = track.etag in favorites,
                         downloaded = downloads[track.etag]?.status,
+                        playing = track.etag.isNotEmpty() && track.etag == playingEtag,
                         onClick = { main.playAlbum(id, index) },
                         onFavorite = { main.setTrackFavorite(track.etag, it) },
                         onEnqueue = { last -> main.enqueueTrack(track.id, last) },

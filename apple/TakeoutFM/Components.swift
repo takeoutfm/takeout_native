@@ -356,22 +356,46 @@ struct TrackRow: View {
     var removeFromPlaylist: (() -> Void)?
     let play: () -> Void
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var player: AudioPlayer
     @State private var hovering = false
     /// Bumped when a swipe queues the track, for its haptic.
     @State private var queued = 0
 
+    /// The track playing (paused too), by ETag as its URL differs by queue (PLAY-13): a speaker
+    /// in place of its number or over its cover, and its title in the accent colour. Streams and
+    /// live radio have no ETag, so they mark nothing.
+    private var nowPlaying: Bool { !etag.isEmpty && player.current?.etag == etag }
+
     var body: some View {
         HStack(spacing: 12) {
             if let number {
-                Text(number).monospacedDigit().foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(width: numberWidth, alignment: .trailing)
+                Group {
+                    if nowPlaying {
+                        Image(systemName: "speaker.wave.2.fill").foregroundStyle(.tint)
+                            .accessibilityLabel("Playing")
+                    } else {
+                        Text(number).monospacedDigit().foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                }
+                .frame(width: numberWidth, alignment: .trailing)
             }
             if let imageUri {
                 Artwork(url: imageUri).frame(width: 36, height: 36)
+                    .overlay {
+                        if nowPlaying {
+                            ZStack {
+                                Color.black.opacity(0.5)
+                                Image(systemName: "speaker.wave.2.fill").font(.caption).foregroundStyle(.white)
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .accessibilityLabel("Playing")
+                        }
+                    }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lineLimit(1)
+                    .foregroundStyle(nowPlaying ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                 if !detail.isEmpty {
                     Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }

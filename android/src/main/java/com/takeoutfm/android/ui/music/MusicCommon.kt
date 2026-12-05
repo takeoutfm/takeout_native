@@ -4,6 +4,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.draw.alpha
@@ -192,6 +196,8 @@ fun TrackRow(
     showAlbum: Boolean = false,
     /** On the device (or downloading). */
     downloaded: com.takeoutfm.media.offline.CacheStatus? = null,
+    /** The track playing (PLAY-13): marked in place of its number, or over its cover. */
+    playing: Boolean = false,
 ) {
     var menu by remember { mutableStateOf(false) }
     ListItem(
@@ -199,13 +205,13 @@ fun TrackRow(
         leadingContent = {
             if (number != null) {
                 Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) {
-                    Text("$number", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (playing) PlayingIcon() else Text("$number", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
-                Art(track.coverUri, track.album, Modifier.size(48.dp).aspectRatio(1f), RoundedCornerShape(6.dp))
+                TrackArt(track.coverUri, track.album, playing, Modifier.size(48.dp).aspectRatio(1f))
             }
         },
-        headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { PlayingTitle(track.title, playing) },
         supportingContent = {
             Text(
                 if (showAlbum) listOf(track.artist, track.album).filter { it.isNotEmpty() }.joinToString(" · ") else track.artist,
@@ -240,6 +246,36 @@ fun TrackRow(
             }
         },
     )
+}
+
+/** The mark on the track playing in a list (PLAY-13): an equalizer in the accent colour. */
+@Composable
+fun PlayingIcon(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
+    Icon(Icons.Filled.GraphicEq, contentDescription = stringResource(R.string.playing_now), tint = tint, modifier = modifier)
+}
+
+/** A track's title in a list; the one playing (PLAY-13) in the accent colour. */
+@Composable
+fun PlayingTitle(title: String, playing: Boolean) {
+    Text(
+        title,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        color = if (playing) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Unspecified,
+    )
+}
+
+/** A track's cover in a list, with the playing mark (PLAY-13) over it when it's the one playing. */
+@Composable
+fun TrackArt(uri: String, title: String, playing: Boolean, modifier: Modifier) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Art(uri, title, Modifier.matchParentSize(), shape)
+        if (playing) {
+            Box(Modifier.matchParentSize().clip(shape).background(Color.Black.copy(alpha = 0.5f)))
+            PlayingIcon(tint = Color.White)
+        }
+    }
 }
 
 /** A button in an [ActionRow]: what it shows, and what it does. */

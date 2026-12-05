@@ -39,6 +39,7 @@ would notice. Fixing one updates its status table in the same commit.
 |---|---|---|
 | An artist's action row: text-only buttons when that fits more, filling the row | iPhone (and the Mac) | LIB-6 |
 | A failed stream tries its next source | Mac/iOS, Linux, tofm | RADIO-2 |
+| The track playing marked in track lists | TV, watch; Mac/iOS written but not yet built or checked | PLAY-13 |
 | Say why a track can't play | watch | PLAY-12 |
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |

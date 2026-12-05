@@ -29,6 +29,12 @@ QQC2.ItemDelegate {
     /** Shows whether it's downloaded (or how far along) when given. */
     property string etag: ""
     readonly property var download: etag ? Core.downloadsByEtag[etag] : undefined
+    /**
+     * The track playing (paused too), matched by ETag as its URL differs by queue (PLAY-13):
+     * a speaker in place of its number or over its cover, and its title in the accent colour.
+     * Streams and live radio have no ETag, so they mark nothing.
+     */
+    readonly property bool nowPlaying: etag.length > 0 && (Player.current?.etag ?? "") === etag
     /** A control at the row's end (a podcast episode's Download). */
     property Component trailing: null
     /** Offers Remove from Playlist in the menu (a playlist's own rows), which emits [remove]. */
@@ -41,12 +47,28 @@ QQC2.ItemDelegate {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        QQC2.Label {
+        Item {
             visible: row.number.length > 0
-            text: row.number
-            opacity: 0.6
-            horizontalAlignment: Text.AlignRight
             Layout.preferredWidth: row.numberWidth
+            implicitHeight: numberLabel.implicitHeight
+            QQC2.Label {
+                id: numberLabel
+                anchors.fill: parent
+                visible: !row.nowPlaying
+                text: row.number
+                opacity: 0.6
+                horizontalAlignment: Text.AlignRight
+            }
+            Kirigami.Icon {
+                visible: row.nowPlaying
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: Kirigami.Units.iconSizes.small
+                height: width
+                source: "audio-volume-high"
+                isMask: true
+                color: Kirigami.Theme.highlightColor
+            }
         }
         Image {
             visible: row.imageUri.length > 0
@@ -57,6 +79,19 @@ QQC2.ItemDelegate {
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
             sourceSize.width: width * Screen.devicePixelRatio
             sourceSize.height: height * Screen.devicePixelRatio
+            Rectangle {
+                visible: row.nowPlaying
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.5)
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: Kirigami.Units.iconSizes.small
+                    height: width
+                    source: "audio-volume-high"
+                    isMask: true
+                    color: "white"
+                }
+            }
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -65,6 +100,7 @@ QQC2.ItemDelegate {
                 Layout.fillWidth: true
                 text: row.title
                 elide: Text.ElideRight
+                color: row.nowPlaying && !row.highlighted && !row.down ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
             }
             QQC2.Label {
                 Layout.fillWidth: true

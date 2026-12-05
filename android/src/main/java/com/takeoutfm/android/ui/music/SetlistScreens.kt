@@ -387,6 +387,7 @@ private fun ShowRow(show: SetlistShow, onClick: () -> Unit) {
 fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val setlist = (state as? SetlistLoad.Show)?.setlist
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     // the page starts with its title: the bar shows it once that has scrolled away
     val headerGone by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
@@ -417,7 +418,7 @@ fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewMode
             if (show.songs == 0) {
                 item { Message(stringResource(R.string.setlist_no_songs_yet)) }
             }
-            setlistSongs(setlist.songs) { main.playSetlist(show.id, it) }
+            setlistSongs(setlist.songs, playingEtag) { main.playSetlist(show.id, it) }
             item { SetlistSource(show.url, setlist.artistName) }
             item { Spacer(Modifier.height(96.dp)) }
         }
@@ -432,6 +433,7 @@ fun SetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: SetlistViewMode
 fun TourSetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: TourSetlistViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tour = (state as? SetlistLoad.Tour)?.tour
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
     val headerGone by remember { derivedStateOf { list.firstVisibleItemIndex > 0 } }
     MusicPage(
@@ -464,7 +466,7 @@ fun TourSetlistScreen(main: MainViewModel, nav: MusicNav, viewModel: TourSetlist
                     onPlay = { main.playTourSetlist(viewModel.artistId) },
                 )
             }
-            setlistSongs(tour.songs) { main.playTourSetlist(viewModel.artistId, it) }
+            setlistSongs(tour.songs, playingEtag) { main.playTourSetlist(viewModel.artistId, it) }
             item { SetlistSource(tour.url, tour.artistName) }
             item { Spacer(Modifier.height(96.dp)) }
         }
@@ -518,7 +520,7 @@ private fun SetlistHeader(
  * (a medley has several) that plays the setlist from there; tape and songs not in the library
  * are greyed out.
  */
-private fun LazyListScope.setlistSongs(songs: List<SetlistSong>, play: (Int) -> Unit) {
+private fun LazyListScope.setlistSongs(songs: List<SetlistSong>, playingEtag: String, play: (Int) -> Unit) {
     var encore = 0
     songs.forEachIndexed { i, song ->
         if (song.encore != encore) {
@@ -552,6 +554,7 @@ private fun LazyListScope.setlistSongs(songs: List<SetlistSong>, play: (Int) -> 
                         title = track.title,
                         detail = listOf(track.album, song.detail).filter { it.isNotEmpty() }.joinToString(" · "),
                         onClick = { play(song.queueIndex + t) },
+                        playing = track.etag.isNotEmpty() && track.etag == playingEtag,
                     )
                 }
             }
@@ -561,7 +564,7 @@ private fun LazyListScope.setlistSongs(songs: List<SetlistSong>, play: (Int) -> 
 
 /** A setlist row: its number in the show, the cover, title and detail; null [onClick]: greyed. */
 @Composable
-private fun SongRow(number: Int, coverUri: String?, title: String, detail: String, onClick: (() -> Unit)?) {
+private fun SongRow(number: Int, coverUri: String?, title: String, detail: String, onClick: (() -> Unit)?, playing: Boolean = false) {
     ListItem(
         modifier = Modifier
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.alpha(0.55f)),
@@ -571,11 +574,11 @@ private fun SongRow(number: Int, coverUri: String?, title: String, detail: Strin
                     if (number > 0) Text("$number", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Box(Modifier.size(44.dp)) {
-                    if (coverUri != null) Art(coverUri, title, Modifier.fillMaxSize(), RoundedCornerShape(6.dp))
+                    if (coverUri != null) TrackArt(coverUri, title, playing, Modifier.fillMaxSize())
                 }
             }
         },
-        headlineContent = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { PlayingTitle(title, playing) },
         supportingContent = if (detail.isEmpty()) null else {
             { Text(detail, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         },

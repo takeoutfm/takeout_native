@@ -164,6 +164,7 @@ fun SearchScreen(main: MainViewModel, nav: MusicNav, videoNav: com.takeoutfm.and
     val results by viewModel.results.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
@@ -215,6 +216,7 @@ fun SearchScreen(main: MainViewModel, nav: MusicNav, videoNav: com.takeoutfm.and
                         track = track,
                         favorite = track.etag in favorites,
                         downloaded = downloads[track.etag]?.status,
+                        playing = track.etag.isNotEmpty() && track.etag == playingEtag,
                         onClick = { main.playTrack(track.id) },
                         onFavorite = { main.setTrackFavorite(track.etag, it) },
                         onEnqueue = { last -> main.enqueueTrack(track.id, last) },
@@ -436,6 +438,7 @@ class QueueViewModel @Inject constructor(
 fun QueueScreen(main: MainViewModel, nav: MusicNav, viewModel: QueueViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val route = viewModel.route
     val favorites = route.kind == QueueKind.Favorites
     val play = { index: Int, shuffle: Boolean ->
@@ -508,9 +511,10 @@ fun QueueScreen(main: MainViewModel, nav: MusicNav, viewModel: QueueViewModel = 
                 }
             }
             itemsIndexed(queue.items) { index, item ->
+                val playing = item.etag.isNotEmpty() && item.etag == playingEtag
                 ListItem(
-                    leadingContent = { Art(item.imageUri, item.album, Modifier.size(48.dp), RoundedCornerShape(6.dp)) },
-                    headlineContent = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingContent = { TrackArt(item.imageUri, item.album, playing, Modifier.size(48.dp)) },
+                    headlineContent = { PlayingTitle(item.title, playing) },
                     supportingContent = { Text(listOf(item.artist, item.album).filter { it.isNotEmpty() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingContent = {
                         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

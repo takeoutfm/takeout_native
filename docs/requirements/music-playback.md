@@ -34,6 +34,12 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   notification (phone), Now Playing and remote commands (Mac/iOS), MPRIS (Linux, tofm),
   Android Auto (phone), the watch's tile and complication.
 - **PLAY-12** A track that can't play says why; playback goes on with the next.
+- **PLAY-13** The track playing is marked wherever it shows in a track list (an album, search
+  results, a playlist or the favorite tracks, an artist's popular tracks, a setlist, Recent
+  Tracks and Activity): a speaker or equalizer in place of its number or over its cover, and its
+  title in the accent colour. Paused, it stays marked; the mark moves with playback and goes when
+  nothing plays. Matched by the track's ETag, as the same track has a different URL in each
+  queue; streams and live radio have none, and mark nothing.
 
 ## Status
 
@@ -49,3 +55,4 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-10 small player | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (the bar) |
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) |
 | PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) |
+| PLAY-13 the track playing marked in lists | ✅ | ❌ | ❌ | ⚠️ written in `TrackRow`, not yet built or checked | ✅ | ✅ (♪ before the ♥, the title in green) |

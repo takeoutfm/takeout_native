@@ -945,6 +945,9 @@ Element Tofm::renderPage(const Page &page, int height)
     scroll = std::clamp(scroll, 0, std::max(0, int(shown.size()) - height));
 
     const QStringList favorites = m_core->favoriteTracks();
+    // The track playing (paused too), by ETag as its URL differs by queue (PLAY-13): ♪ before
+    // it and its title in green. Streams and live radio have none, so mark nothing.
+    const QString playingEtag = m_player->current().value("etag").toString();
     auto width = [](const QString &text) { return text.isEmpty() ? 0 : string_width(str(text)); };
     // An artist's ♥ row says what the shared favorite artists say now.
     const QStringList favoriteArtists = m_core->favoriteArtists();
@@ -997,9 +1000,12 @@ Element Tofm::renderPage(const Page &page, int height)
         } else if (row.kind == Row::Note) {
             line = text("   " + str(row.title)) | dim;
         } else {
+            const bool playing = !row.etag.isEmpty() && row.etag == playingEtag;
             const std::string heart = favorites.contains(row.etag) && !row.etag.isEmpty() ? "♥ " : "  ";
-            Element heartMark = text(" " + heart) | size(WIDTH, EQUAL, 3);
-            if (heart != "  ") heartMark = heartMark | color(Color::Red); // else selecting the row would show a red block
+            Element heartText = text(heart) | size(WIDTH, EQUAL, 2);
+            if (heart != "  ") heartText = heartText | color(Color::Red); // else selecting the row would show a red block
+            Element playMark = playing ? text("♪") | color(Color::Green) : text(" ");
+            Element heartMark = hbox({playMark | size(WIDTH, EQUAL, 1), heartText}) | size(WIDTH, EQUAL, 3);
             // Fitted by hand: the marks always show, the title gets what's left, the detail the rest.
             const Fitted f = fitted(row);
             const int room = std::max(10, listWidth - 3 - width(f.right) - width(f.mark) - 1);
@@ -1009,6 +1015,7 @@ Element Tofm::renderPage(const Page &page, int height)
             const QString detailText = detail0.isEmpty() || detailRoom < 4 ? QString() : cut(detail0, detailRoom);
             Element title = text(str(titleText));
             title = row.kind == Row::Action ? title | color(Color::Cyan) : title | bold;
+            if (playing) title = title | color(Color::Green);
             Element detail = detailText.isEmpty() ? text("") : text("  " + str(detailText)) | dim;
             Element right = text(str(f.right)) | dim;
             line = hbox({hbox({heartMark, title, detail, filler(), right,

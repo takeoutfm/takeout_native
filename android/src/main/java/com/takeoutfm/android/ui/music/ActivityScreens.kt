@@ -201,6 +201,7 @@ fun RecentTracksScreen(main: MainViewModel, nav: MusicNav, viewModel: RecentTrac
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by main.favoriteEtags.collectAsStateWithLifecycle()
     val downloads by main.downloads.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     val title = stringResource(R.string.recent_tracks)
     val tracks = (state as? Load.Loaded)?.value.orEmpty()
     MusicPage(
@@ -218,6 +219,7 @@ fun RecentTracksScreen(main: MainViewModel, nav: MusicNav, viewModel: RecentTrac
                     track = track,
                     favorite = track.etag in favorites,
                         downloaded = downloads[track.etag]?.status,
+                        playing = track.etag.isNotEmpty() && track.etag == playingEtag,
                     onClick = { main.playTracks(title, tracks, index) },
                     onFavorite = { main.setTrackFavorite(track.etag, it) },
                     onEnqueue = { last -> main.enqueueTrack(track.id, last) },
@@ -276,6 +278,7 @@ class ActivityViewModel @Inject constructor(private val music: TakeoutMusicRepos
 fun ActivityScreen(main: MainViewModel, nav: MusicNav, viewModel: ActivityViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val interval by viewModel.interval.collectAsStateWithLifecycle()
+    val playingEtag by main.playingEtag.collectAsStateWithLifecycle()
     var type by rememberSaveable { mutableStateOf(ActivityType.Artists) }
     val title = stringResource(R.string.activity)
     val stats = (state as? Load.Loaded)?.value
@@ -328,9 +331,10 @@ fun ActivityScreen(main: MainViewModel, nav: MusicNav, viewModel: ActivityViewMo
                         )
                     }
                     ActivityType.Tracks -> itemsIndexed(stats.tracks) { index, (track, n) ->
+                        val playing = track.etag.isNotEmpty() && track.etag == playingEtag
                         ListItem(
-                            leadingContent = { Art(track.coverUri, track.album, Modifier.size(48.dp), RoundedCornerShape(6.dp)) },
-                            headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingContent = { TrackArt(track.coverUri, track.album, playing, Modifier.size(48.dp)) },
+                            headlineContent = { PlayingTitle(track.title, playing) },
                             supportingContent = { Text(listOf(track.artist, track.album).filter { it.isNotEmpty() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingContent = { count(n) },
                             modifier = Modifier.clickable { main.playTracks(title, tracks, index) },

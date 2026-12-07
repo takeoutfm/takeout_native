@@ -100,7 +100,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
-| LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ❌ icons always, natural widths (2 and ⋯ on an iPhone) | — (Kirigami's toolbar) | — |
+| LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |
 | LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ✅ (`HeroImage`) | — |
 | LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |

@@ -82,6 +82,8 @@ final class MediaCache: NSObject, ObservableObject {
     private var active: [Int: String] = [:]  // task id → etag
     private var session: URLSession!
     private static let parallel = 2
+    /// Failed for want of a network: downloaded again when it's back (PLAY-14).
+    private var offline: Set<String> = []
 
     init(calls: SwiftCalls, directory: URL) {
         self.calls = calls
@@ -91,6 +93,7 @@ final class MediaCache: NSObject, ObservableObject {
         try? FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: true)
         session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
         load()
+        NetworkMonitor.shared.onReconnect { [weak self] in self?.networkBack() }
     }
 
     // MARK: Asking
@@ -170,6 +173,13 @@ final class MediaCache: NSObject, ObservableObject {
         save()
     }
 
+    /** Downloads cut off by the network going away, again now it's back. */
+    private func networkBack() {
+        let again = offline
+        offline = []
+        for etag in again { retry(etag) }
+    }
+
     /** Downloads a failed entry again, as it was. */
     func retry(_ etag: String) {
         guard entries[etag] != nil, status[etag] == .failed else { return }
@@ -203,6 +213,7 @@ final class MediaCache: NSObject, ObservableObject {
                 } catch {
                     NSLog("Download \(entry.title) failed: \(error)")
                     status[etag] = .failed
+                    if NetworkMonitor.isNetworkError(error) { offline.insert(etag) }
                     startNext()
                 }
             }
@@ -357,6 +368,7 @@ final class MediaCache: NSObject, ObservableObject {
             NSLog("Download failed: \(error.map { "\($0)" } ?? "?")")
         }
         status[etag] = .failed
+        if NetworkMonitor.isNetworkError(error) { offline.insert(etag) }
     }
 
     fileprivate func progressed(_ etag: String, fraction: Double) {

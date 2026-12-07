@@ -117,6 +117,9 @@ files.
   (`StreamResolver`) and fetches it without, two at a time; interrupted ones restart at
   launch. `AudioPlayer` and `VideoPlayerModel` play the file when there is one. Playback
   Caching (Settings) keeps a track or episode once it plays to its end, by downloading it.
+  A network drop (PLAY-14): `NetworkMonitor` (NWPathMonitor) says when the network is back;
+  `AudioPlayer` holds a stream that failed for want of it (retrying every 5 s, giving up after
+  a minute) rather than skipping, and `MediaCache` restarts downloads it cut off.
   Debug builds take `-downloadAlbum al-…`, `-playAlbum al-…` and `-seekNearEnd YES` (jump
   near the first track's end; with `-play_settings.playbackCaching true
   -play_settings.reportPlays false` it tests caching without changing settings or stats),

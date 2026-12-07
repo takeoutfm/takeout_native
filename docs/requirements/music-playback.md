@@ -43,10 +43,13 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 - **PLAY-14** On a mobile device (phone, watch, iPhone), playback rides out a **network change**
   (leaving home Wi-Fi for mobile data, a short drop): what's buffered plays on while the stream
   reconnects, and once the network is back it carries on where it was, unless the viewer paused
-  meanwhile. A network error isn't a
-  track that can't play (**PLAY-12**) or a failed stream source (**RADIO-2**): it doesn't skip to
-  the next track or source. Only when the network stays away for a while (about a minute) does
-  playback stop and say why. Downloaded and kept tracks aren't affected.
+  meanwhile. That includes a drop as one track ends and the next, not yet loaded, starts: the
+  next track waits for the network. A network error isn't a track that can't play (**PLAY-12**)
+  or a failed stream source (**RADIO-2**): it doesn't skip to the next track or source. While it
+  waits, the player says so ("Waiting for the network…") and pausing stops the wait. Only when
+  the network stays away for a while (about a minute) does playback stop and say why; play then
+  tries again from where it was. Downloaded and kept tracks aren't affected, and a download (or
+  Playback Caching's copy) cut off by the drop starts again when the network is back.
 
 ## Status
 
@@ -63,4 +66,4 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) |
 | PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) |
 | PLAY-13 the track playing marked in lists | ✅ | ❌ | ❌ | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) |
-| PLAY-14 rides out a network change | ❌ stops once ExoPlayer's few quick retries run out | — (stays on one network) | ❌ the same (shared service) | ✅ 30 s Wi-Fi drops played through on the Mac and the iPhone simulator (AVPlayer loads far ahead, past a usual handoff); a drop outlasting what's loaded isn't handled apart: it would be a track that can't play (next track) or a failed source | — (stays on one network) | — (stays on one network) |
+| PLAY-14 rides out a network change | ❌ stops once ExoPlayer's few quick retries run out | — (stays on one network) | ❌ the same (shared service) | ✅ mid-track drops play through (AVPlayer loads far ahead); a drop at a track change waits, retries every 5 s and on the network's return (`NetworkMonitor`), and went on on the Mac after a 40 s drop; on the iPhone simulator it waited, but the simulator stays offline after the Mac's Wi-Fi returns, so going on wasn't seen there | — (stays on one network) | — (stays on one network) |

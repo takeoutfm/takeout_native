@@ -82,6 +82,19 @@ final class AudioPlayer: ObservableObject {
     private var liveFetching = false
     /// Stream sources given up on for their next (RADIO-2), whose late errors are ignored.
     private var failedSources: [AVPlayerItem] = []
+    /// The current item was let go after a network error (PLAY-14) and waits for the network
+    /// to come back to load again: the bar says so, and shows pause, which stops the wait.
+    @Published private(set) var waitingForNetwork = false
+    /// Where the item let go after a network error was, to load it again from there (on the
+    /// network's return, or play after a pause or after giving up).
+    private var reloadAt: Double?
+    /// When a wait began; it gives up about a minute later (`giveUp`).
+    private var waitStarted: Date?
+    private var waitPosition: Double = 0
+    private var waitError: Error?
+    private var giveUp: Task<Void, Never>?
+    /// A retry while the device says it's online (the path came up before the stream failed).
+    private var retry: Task<Void, Never>?
     #if DEBUG
     private var seekedNearEnd = false
     #endif
@@ -103,6 +116,7 @@ final class AudioPlayer: ObservableObject {
     /// Who: the artist, or for a stream's song "Artist · Station".
     var displaySubtitle: String {
         guard let item = current else { return "" }
+        if waitingForNetwork { return "Waiting for the network…" }
         guard let icy = streamTitle else { return item.artist }
         guard let artist = Self.split(icy)?.artist else { return item.title }
         return "\(artist) · \(item.title)"
@@ -125,8 +139,10 @@ final class AudioPlayer: ObservableObject {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] paused in
-                self?.isPaused = paused
-                self?.pausedChanged(paused)
+                guard let self else { return }
+                // Waiting for the network has no item, but isn't the viewer's pause.
+                isPaused = paused && !waitingForNetwork
+                if !waitingForNetwork { pausedChanged(paused) }
             }
             .store(in: &bag)
         // AVFoundation fails quietly: say why an item couldn't be opened or stopped short, and go
@@ -167,6 +183,7 @@ final class AudioPlayer: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.advanced() }
             .store(in: &bag)
+        NetworkMonitor.shared.onReconnect { [weak self] in self?.networkBack() }
         remoteCommands()
     }
 
@@ -207,11 +224,28 @@ final class AudioPlayer: ObservableObject {
     }
 
     func pause() {
+        // Waiting for the network: stop waiting; play loads it again from where it was.
+        if waitingForNetwork {
+            endWait()
+            isPaused = true
+            playingChanged(false)
+            return
+        }
         player.pause()
     }
 
+    func resume() {
+        // Let go after a network error (paused while waiting, or given up): load it again.
+        if player.currentItem == nil, current != nil, let at = reloadAt {
+            load(from: index, at: at, announce: false)
+            player.play()
+            return
+        }
+        player.play()
+    }
+
     func togglePlay() {
-        if player.timeControlStatus == .paused { player.play() } else { player.pause() }
+        if isPaused { resume() } else { pause() }
     }
 
     func next() {
@@ -287,6 +321,8 @@ final class AudioPlayer: ObservableObject {
     func stop() {
         saveProgress()
         saveEpisode()
+        endWait()
+        reloadAt = nil
         player.removeAllItems()
         items = []
         queueTitle = ""
@@ -300,8 +336,10 @@ final class AudioPlayer: ObservableObject {
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
     }
 
-    /// Queues the items from [start] on (AVQueuePlayer only plays forward).
-    private func load(from start: Int, at seconds: Double) {
+    /// Queues the items from [start] on (AVQueuePlayer only plays forward). [announce]: a new
+    /// item, as opposed to the same one loaded again after a network error (its listen goes on).
+    private func load(from start: Int, at seconds: Double, announce: Bool = true) {
+        if announce { endWait() } else { reloadAt = nil }
         player.removeAllItems()
         index = start
         for item in items[start...] {
@@ -309,6 +347,7 @@ final class AudioPlayer: ObservableObject {
             player.insert(playerItem, after: nil)
         }
         if seconds > 0 { seekPlayer(to: seconds) }
+        guard announce else { return }
         trackChanged()
         liveStarted(at: seconds)
     }
@@ -350,6 +389,16 @@ final class AudioPlayer: ObservableObject {
     private func couldNotPlay(_ error: Error?, item failed: AVPlayerItem?) {
         // A source already swapped out can still report late (failed, then stopped short).
         if let failed, failedSources.contains(where: { $0 === failed }) { return }
+        // The device's network went away (leaving Wi-Fi for mobile data): not the item's fault,
+        // so wait for it rather than skip through the queue (PLAY-14). Offline, any streamed
+        // item's failure counts: the next track, not yet loaded at the change, fails as
+        // AVFoundation's -11800 (-12860) rather than a URL error.
+        if let item = current, NetworkMonitor.isNetworkError(error)
+            || (!NetworkMonitor.shared.isOnline && cache.localURL(item.etag) == nil) {
+            waitForNetwork(failed, error: error)
+            return
+        }
+        endWait()
         // A stream tries its other locations first (RADIO-2): the server lists a station in
         // several formats or places, and one being down (a 502 from its CDN) shouldn't stop it.
         if let item = current, let next = item.fallbackUris.first {
@@ -408,6 +457,83 @@ final class AudioPlayer: ObservableObject {
             }
         }
         return error.localizedDescription.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    }
+
+    // ---- Riding out a network change (PLAY-14) ----
+
+    /**
+     * The current item failed for want of a network: let it go, and load it again from where it
+     * was once the network is back (`networkBack`). AVPlayer plays on through a drop by itself
+     * while what it has loaded lasts; this is when it runs out, or the next track couldn't start.
+     */
+    private func waitForNetwork(_ failed: AVPlayerItem?, error: Error?) {
+        if let failed { failedSources.append(failed) }
+        let time = player.currentTime().seconds
+        let wasCurrent = failed == nil || failed === player.currentItem
+        // A stream starts again from now; a track from where it stopped.
+        let streamed = current?.etag.isEmpty == true || isLive
+        let at = !streamed && wasCurrent && time.isFinite ? max(time, 0) : 0
+        // A retry that failed before it got anywhere keeps the place the wait began at.
+        if waitStarted == nil || at > 0 { waitPosition = at }
+        reloadAt = waitPosition
+        waitError = error
+        NSLog("Network lost playing \(current?.title ?? ""): waiting to go on at \(Int(reloadAt ?? 0)) s")
+        waitingForNetwork = true
+        isPaused = false
+        player.removeAllItems()
+        if waitStarted == nil {
+            waitStarted = Date()
+            giveUp = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled else { return }
+                self?.networkStayedAway()
+            }
+        }
+        // The network's return tries again at once; meanwhile, every 5 s until giving up, as
+        // the new network can come up before the stream gives up (no event follows), and a
+        // path update can go missing (the simulator never reports the network back).
+        retry?.cancel()
+        retry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.networkBack()
+        }
+    }
+
+    /// The network is back (or changed): go on with what was let go, unless the viewer paused.
+    private func networkBack() {
+        guard waitingForNetwork, reloadAt != nil else { return }
+        retry?.cancel()
+        if isLiveRadio {
+            // The station's schedule went on meanwhile: tune in to what's on now.
+            jumpToLive()
+            return
+        }
+        NSLog("Network back: going on with \(current?.title ?? "")")
+        load(from: index, at: reloadAt ?? 0, announce: false)
+        player.play()
+    }
+
+    /// About a minute without a network: stop, and say why. Play tries again.
+    private func networkStayedAway() {
+        guard waitingForNetwork else { return }
+        let title = current.map { "“\($0.title)”" } ?? "this"
+        failures.send("Can't play \(title): \(Self.reason(waitError)).")
+        endWait()
+        isPaused = true
+        playingChanged(false)
+    }
+
+    /// Done waiting: playing again, the viewer paused or chose something else, or given up.
+    /// What was let go keeps its place (`reloadAt`) for play.
+    private func endWait() {
+        giveUp?.cancel()
+        retry?.cancel()
+        giveUp = nil
+        retry = nil
+        waitStarted = nil
+        waitError = nil
+        if waitingForNetwork { waitingForNetwork = false }
     }
 
     private static func describe(_ item: AVPlayerItem) -> String {
@@ -505,6 +631,8 @@ final class AudioPlayer: ObservableObject {
     }
 
     private func playingChanged(_ playing: Bool) {
+        // Playing again ends a wait; a late "playing" from before the item was let go doesn't.
+        if playing, player.timeControlStatus == .playing { endWait() }
         isPlaying = playing
         listens.playing(isPlaying: playing, durationMs: durationMs)
         if !playing {
@@ -668,8 +796,8 @@ final class AudioPlayer: ObservableObject {
     private func remoteCommands() {
         let center = MPRemoteCommandCenter.shared()
         center.togglePlayPauseCommand.addTarget { [weak self] _ in self?.togglePlay(); return .success }
-        center.playCommand.addTarget { [weak self] _ in self?.player.play(); return .success }
-        center.pauseCommand.addTarget { [weak self] _ in self?.player.pause(); return .success }
+        center.playCommand.addTarget { [weak self] _ in self?.resume(); return .success }
+        center.pauseCommand.addTarget { [weak self] _ in self?.pause(); return .success }
         center.nextTrackCommand.addTarget { [weak self] _ in self?.next(); return .success }
         center.previousTrackCommand.addTarget { [weak self] _ in self?.previous(); return .success }
     }

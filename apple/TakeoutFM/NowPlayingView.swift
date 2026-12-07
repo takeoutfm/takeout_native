@@ -120,7 +120,7 @@ struct NowPlayingView: View {
             // One line, sliding sideways when it's too long, so the cover keeps its size and
             // the controls stay put from track to track.
             MarqueeText(text: player.displayTitle, font: .largeTitle.bold())
-            Text(player.streamTitle == nil ? item.artist : player.displaySubtitle).font(.title2).lineLimit(1)
+            Text(player.streamTitle == nil && !player.waitingForNetwork ? item.artist : player.displaySubtitle).font(.title2).lineLimit(1)
             if let slot = item.live {
                 stationLink(slot)
             } else if !player.isLive && !item.album.isEmpty && item.album != item.artist {

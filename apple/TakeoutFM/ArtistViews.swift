@@ -129,24 +129,30 @@ private struct ArtistPage: View {
 
     /**
      * Shuffle, Radio, Setlists, Want List: as many as fit the width, the rest in a ⋯ menu at the
-     * end (so a narrow window or a new page never wraps the row or grows the page).
+     * end (so a narrow window or a new page never wraps the row or grows the page). More buttons
+     * beat icons: when dropping their icons fits more, they show text only (LIB-6). The buttons
+     * shown share out the width, filling the row edge to edge; the ⋯ menu keeps its icons.
      */
     private var actionRow: some View {
         ViewThatFits(in: .horizontal) {
-            actionRow(showing: 4)
-            actionRow(showing: 3)
-            actionRow(showing: 2)
-            actionRow(showing: 1)
+            ForEach((1...actions.count).reversed(), id: \.self) { count in
+                actionRow(showing: count, icons: true)
+                actionRow(showing: count, icons: false)
+            }
         }
     }
 
-    private func actionRow(showing count: Int) -> some View {
+    private func actionRow(showing count: Int, icons: Bool) -> some View {
         HStack(spacing: 10) {
             ForEach(actions.prefix(count), id: \.self) { action in
+                // A flexible frame's ideal width is its label's, so ViewThatFits still measures
+                // the natural row; the row it picks then stretches its buttons to fill.
+                let button = actionButton(action)
+                    .labelStyle(RowLabelStyle(icon: icons))
                 if action == .shuffle {
-                    actionButton(action).buttonStyle(.borderedProminent)
+                    button.buttonStyle(.borderedProminent)
                 } else {
-                    actionButton(action).buttonStyle(.bordered)
+                    button.buttonStyle(.bordered)
                 }
             }
             if actions.count > count {
@@ -157,14 +163,30 @@ private struct ArtistPage: View {
                 }
                 #if os(macOS)
                 .menuIndicator(.hidden)
-                .fixedSize()
                 #else
                 .buttonStyle(.bordered)
                 #endif
+                .fixedSize()
                 .accessibilityLabel("More")
             }
         }
-        .fixedSize()
+        .lineLimit(1)
+    }
+
+    /** An action button's label: icon and title, or the title alone; as wide as the row allows. */
+    private struct RowLabelStyle: LabelStyle {
+        let icon: Bool
+        func makeBody(configuration: Configuration) -> some View {
+            Group {
+                if icon {
+                    HStack(spacing: 6) { configuration.icon; configuration.title }
+                } else {
+                    configuration.title
+                }
+            }
+            .fixedSize()
+            .frame(maxWidth: .infinity)
+        }
     }
 
     @ViewBuilder

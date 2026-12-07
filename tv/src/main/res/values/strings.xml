@@ -111,6 +111,7 @@ https://www.apache.org/licenses/LICENSE-2.0
     <string name="music_until">until %1$s</string>
     <string name="music_listen">Listen</string>
     <string name="music_listening">Listening</string>
+    <string name="music_playing_now">Playing now</string>
     <string name="music_resume">Resume</string>
     <string name="music_now">Now</string>
     <string name="music_just_now">now</string>

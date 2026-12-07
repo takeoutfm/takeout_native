@@ -1,5 +1,7 @@
 package com.takeoutfm.tv.presentation.screens.music.artist
 
+import com.takeoutfm.tv.presentation.utils.PlayingOverCover
+import com.takeoutfm.tv.presentation.utils.isPlayingTrack
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -228,12 +230,16 @@ fun TrackRow(
         key = { it.id },
         itemTitle = { it.title },
         itemImage = { track, _, imageModifier ->
-            MusicImage(
-                url = track.coverUri,
-                contentDescription = track.title,
-                modifier = imageModifier.fillMaxWidth(),
-                placeholderKey = track.id,
-            )
+            Box(imageModifier.fillMaxWidth()) {
+                MusicImage(
+                    url = track.coverUri,
+                    contentDescription = track.title,
+                    modifier = Modifier.matchParentSize(),
+                    placeholderKey = track.id,
+                )
+                // The track playing (PLAY-13).
+                if (isPlayingTrack(track.etag)) PlayingOverCover(size = 48.dp)
+            }
         },
         modifier = Modifier.padding(top = 16.dp),
         itemDirection = ItemDirection.Square,

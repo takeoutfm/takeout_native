@@ -1,5 +1,11 @@
 package com.takeoutfm.tv.presentation.screens.music.player
 
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import com.takeoutfm.tv.presentation.utils.LocalPlayingEtag
 import androidx.compose.runtime.withFrameNanos
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -171,6 +177,12 @@ class MiniPlayerViewModel @Inject constructor(
     val player: MusicPlayer,
 ) : ViewModel() {
     val nowPlaying: StateFlow<NowPlaying> = player.state
+
+    /** The ETag of the track playing, or "" (PLAY-13): see [LocalPlayingEtag]. */
+    val playingEtag: StateFlow<String> = player.state
+        .map { it.current?.etag.orEmpty() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, player.state.value.current?.etag.orEmpty())
 }
 
 /** Focus gained this soon after a D-pad press was moved in by the user. */

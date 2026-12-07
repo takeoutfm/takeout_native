@@ -1,5 +1,9 @@
 package com.takeoutfm.wear.ui
 
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import com.takeoutfm.media.offline.CachePurge
 import com.takeoutfm.media.offline.CacheUsage
 import com.takeoutfm.shared.offline.CacheLimit
@@ -84,6 +88,15 @@ class WatchViewModel @Inject constructor(
     val session_: StateFlow<SessionState> = session.state
     val endpoint: String get() = session.endpoint
     val nowPlaying: StateFlow<NowPlaying> = player.state
+
+    /**
+     * The ETag of the track playing (paused too), or "" for none, a stream or live radio: track
+     * lists mark the row it matches (PLAY-13). By ETag, as the same track's URL differs by queue.
+     */
+    val playingEtag: StateFlow<String> = player.state
+        .map { it.current?.etag.orEmpty() }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, player.state.value.current?.etag.orEmpty())
 
     /** Where the track is; read while playing only as long as a screen collects it. */
     val positionMs: StateFlow<Long> = player.positionMs

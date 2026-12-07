@@ -16,6 +16,8 @@
 
 package com.takeoutfm.tv.presentation
 
+import com.takeoutfm.tv.presentation.screens.music.player.MiniPlayerViewModel
+import com.takeoutfm.tv.presentation.utils.LocalPlayingEtag
 import com.takeoutfm.tv.presentation.utils.PlayerBarHider
 import com.takeoutfm.tv.presentation.utils.LocalPlayerBarHider
 import com.takeoutfm.tv.presentation.screens.music.playlists.PlaylistScreen
@@ -100,6 +102,9 @@ private fun AppContent(
         .none { route.startsWith(it.name) }
     // A page that is the player itself (a station's, while it's playing) leaves it out too.
     val playerBar = remember { PlayerBarHider() }
+    // The track playing, which track lists mark (PLAY-13).
+    val miniPlayer: MiniPlayerViewModel = hiltViewModel()
+    val playingEtag by miniPlayer.playingEtag.collectAsStateWithLifecycle()
 
     // Lets the mini player send focus back to the screen's last focused card or row.
     val focusReturn = remember { FocusReturn() }
@@ -116,7 +121,11 @@ private fun AppContent(
                 false
             }
     ) {
-        CompositionLocalProvider(LocalFocusReturn provides focusReturn, LocalPlayerBarHider provides playerBar) {
+        CompositionLocalProvider(
+            LocalFocusReturn provides focusReturn,
+            LocalPlayerBarHider provides playerBar,
+            LocalPlayingEtag provides playingEtag,
+        ) {
         NavHost(
             modifier = Modifier
                 .onFocusedBoundsChanged { it?.let(focusReturn::onFocused) }

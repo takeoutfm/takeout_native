@@ -38,8 +38,6 @@ would notice. Fixing one updates its status table in the same commit.
 | Gap | Apps missing it | Rule |
 |---|---|---|
 | A failed stream tries its next source | Linux, tofm | RADIO-2 |
-| Playback rides out a network change (Wi-Fi to mobile data) | phone, watch | PLAY-14 |
-| The track playing marked in track lists | TV, watch | PLAY-13 |
 | Say why a track can't play | watch | PLAY-12 |
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |

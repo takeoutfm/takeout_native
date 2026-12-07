@@ -1,5 +1,8 @@
 package com.takeoutfm.tv.presentation.screens.music.album
 
+import com.takeoutfm.tv.presentation.utils.PlayingIcon
+import com.takeoutfm.tv.presentation.utils.isPlayingTrack
+import com.takeoutfm.tv.presentation.utils.playingTitleColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -182,6 +185,9 @@ private fun TrackListItem(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The track playing (PLAY-13): the mark in place of its number, its title in the accent colour.
+    val playing = isPlayingTrack(track.etag)
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -192,6 +198,7 @@ private fun TrackListItem(
             focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
         ),
         modifier = modifier
+            .onFocusChanged { focused = it.hasFocus }
             .fillMaxWidth()
             .padding(vertical = 2.dp),
     ) {
@@ -199,13 +206,16 @@ private fun TrackListItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(
-                text = track.trackNum.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.width(48.dp),
-            )
+            Box(Modifier.width(48.dp)) {
+                if (playing) {
+                    PlayingIcon(tint = playingTitleColor(true, focused))
+                } else {
+                    Text(text = track.trackNum.toString(), style = MaterialTheme.typography.titleMedium)
+                }
+            }
             Text(
                 text = track.title,
+                color = playingTitleColor(playing, focused),
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

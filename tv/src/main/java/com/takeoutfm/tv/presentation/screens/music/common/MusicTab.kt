@@ -1,5 +1,12 @@
 package com.takeoutfm.tv.presentation.screens.music.common
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import com.takeoutfm.tv.presentation.utils.PlayingIcon
+import com.takeoutfm.tv.presentation.utils.PlayingOverCover
+import com.takeoutfm.tv.presentation.utils.isPlayingTrack
+import com.takeoutfm.tv.presentation.utils.playingTitleColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -92,6 +99,7 @@ fun MusicTrackRow(
         modifier = modifier,
         onLongClick = onLongClick,
         trailing = trailing,
+        playing = isPlayingTrack(track.etag),
     )
 }
 
@@ -110,7 +118,10 @@ fun MusicListRow(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     trailing: String? = null,
+    /** The track playing (PLAY-13): marked over its art, its title in the accent colour. */
+    playing: Boolean = false,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -122,6 +133,7 @@ fun MusicListRow(
         ),
         modifier = modifier
             .returnFocusTarget()
+            .onFocusChanged { focused = it.hasFocus }
             .fillMaxWidth()
             .padding(vertical = 2.dp),
     ) {
@@ -130,19 +142,27 @@ fun MusicListRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             if (imageUri != null) {
-                MusicImage(
-                    url = imageUri,
-                    contentDescription = null,
-                    modifier = Modifier
+                Box(
+                    Modifier
                         .padding(end = 16.dp)
                         .size(44.dp)
-                        .clip(JetStreamCardShape),
-                    placeholderKey = placeholderKey,
-                )
+                        .clip(JetStreamCardShape)
+                ) {
+                    MusicImage(
+                        url = imageUri,
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                        placeholderKey = placeholderKey,
+                    )
+                    if (playing) PlayingOverCover()
+                }
+            } else if (playing) {
+                PlayingIcon(Modifier.padding(end = 16.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
+                    color = playingTitleColor(playing, focused),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

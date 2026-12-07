@@ -9,6 +9,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Metadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -109,11 +110,29 @@ abstract class TakeoutMusicService : MediaLibraryService() {
     private var playedDownloads: PlayedDownloads? = null
     private var liveFollower: LiveFollower? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var behindLive = false
+    private var waitingForNetwork = false
+
+    /** What the app's player shows besides the player's own state: [BehindLiveKey], [WaitingKey]. */
+    private fun publishExtras() {
+        session?.sessionExtras = Bundle().apply {
+            putBoolean(BehindLiveKey, behindLive)
+            putBoolean(WaitingKey, waitingForNetwork)
+        }
+    }
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        val player = playerFactory.builder(mediaCache)
+        // Waits out a network change instead of failing (PLAY-14); says so through the session.
+        val networkWait = NetworkWait(onWaiting = { waiting ->
+            mainHandler.post {
+                waitingForNetwork = waiting
+                publishExtras()
+            }
+        })
+        val player = playerFactory.builder(mediaCache, loadErrorHandlingPolicy = networkWait)
             // Music: pauses for calls, other apps' audio and video in this app; resumes after
             // short interruptions.
             .setAudioAttributes(
@@ -130,12 +149,20 @@ abstract class TakeoutMusicService : MediaLibraryService() {
             .let(::configure)
             .build()
             .also { playerFactory.addDebugLogging(it) }
+            .also { it.addAnalyticsListener(networkWait) }
             .also(::onPlayerCreated)
         // Reports plays to Takeout / ListenBrainz per the Music settings.
         listenTracker = ListenTracker(player, listenReporter).also { it.attach() }
         player.addListener(StreamTitles(player, streamHistory))
         // A stream that fails tries its other sources (RADIO-2).
         player.addListener(StreamFallback(player))
+        // The network gone for a while (PLAY-14): paused, so play (which prepares again) tries
+        // once more from where it was.
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (error.isNetworkError) player.pause()
+            }
+        })
         historyProgress = HistoryProgress(player, history).also { it.attach() }
         val cache = mediaCache
         val downloads = downloadService
@@ -146,7 +173,8 @@ abstract class TakeoutMusicService : MediaLibraryService() {
         repeatSetting?.let { savedRepeat = SavedRepeat(player, it).also { r -> r.attach() } }
         radio?.let { repository ->
             liveFollower = LiveFollower(player, repository, scope, liveWindow) { behind ->
-                session?.sessionExtras = Bundle().apply { putBoolean(BehindLiveKey, behind) }
+                behindLive = behind
+                publishExtras()
             }.also { it.attach() }
         }
 
@@ -194,6 +222,7 @@ abstract class TakeoutMusicService : MediaLibraryService() {
         }
         session = null
         scope.cancel()
+        mainHandler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
@@ -593,3 +622,6 @@ internal const val JumpToLiveAction = "takeout.JUMP_TO_LIVE"
 
 /** True in the session's extras while a live station plays behind live. */
 internal const val BehindLiveKey = "takeout.behindLive"
+
+/** In the session's extras: playback waits for the network (PLAY-14, [NetworkWait]). */
+internal const val WaitingKey = "takeout.waitingForNetwork"

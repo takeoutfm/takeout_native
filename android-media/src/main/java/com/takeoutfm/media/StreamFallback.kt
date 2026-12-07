@@ -14,6 +14,8 @@ import androidx.media3.common.Player
  */
 internal class StreamFallback(private val player: Player) : Player.Listener {
     override fun onPlayerError(error: PlaybackException) {
+        // The network gone for a while (PLAY-14): every source would fail the same way.
+        if (error.isNetworkError) return
         val item = player.currentMediaItem ?: return
         val next = item.withNextSource() ?: return
         Log.i(Tag, "${error.errorCodeName}: trying the stream's next source")

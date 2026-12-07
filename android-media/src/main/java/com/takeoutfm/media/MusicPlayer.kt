@@ -51,6 +51,10 @@ data class NowPlaying(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     /** Why the current track can't play, or null. */
     val error: String? = null,
+    /** [error] is the network's, gone for a while (PLAY-14): play tries again from where it was. */
+    val networkError: Boolean = false,
+    /** Playback waits for the network to come back (PLAY-14); see [waitingForNetwork]. */
+    val networkWait: Boolean = false,
     /** A live stream (Live Radio): no ETag and no length, so no seeking or skipping. */
     val isLive: Boolean = false,
     /** What a live stream says is playing now (its ICY metadata), or null. */
@@ -66,6 +70,9 @@ data class NowPlaying(
     /** The current item's ETag and the next one's (which the player may already read ahead). */
     val loadedEtags: Set<String> get() = listOfNotNull(current, items.getOrNull(index + 1)).map { it.etag }.filter { it.isNotEmpty() }.toSet()
     val hasQueue: Boolean get() = items.isNotEmpty()
+
+    /** "Waiting for the network…": playing (not paused) and stalled on the network (PLAY-14). */
+    val waitingForNetwork: Boolean get() = networkWait && playWhenReady && !isPlaying && error == null
 }
 
 /**
@@ -219,7 +226,10 @@ class MusicPlayer(
             MediaController.Builder(context, token)
                 .setListener(object : MediaController.Listener {
                     override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
-                        _state.value = _state.value.copy(behindLive = extras.getBoolean(BehindLiveKey))
+                        _state.value = _state.value.copy(
+                            behindLive = extras.getBoolean(BehindLiveKey),
+                            networkWait = extras.getBoolean(WaitingKey),
+                        )
                     }
                 })
                 .buildAsync().await()
@@ -230,20 +240,23 @@ class MusicPlayer(
             override fun onEvents(player: Player, events: Player.Events) = update(player)
 
             override fun onPlayerError(error: PlaybackException) {
-                _state.value = _state.value.copy(error = error.errorCodeName)
+                _state.value = _state.value.copy(error = error.errorCodeName, networkError = error.isNetworkError)
             }
 
             // Cleared when the player is prepared again: a stream trying its next source.
             override fun onPlayerErrorChanged(error: PlaybackException?) {
-                if (error == null) _state.value = _state.value.copy(error = null)
+                if (error == null) _state.value = _state.value.copy(error = null, networkError = false)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                _state.value = _state.value.copy(error = null)
+                _state.value = _state.value.copy(error = null, networkError = false)
             }
         })
         controller = c
-        _state.value = _state.value.copy(behindLive = c.sessionExtras.getBoolean(BehindLiveKey))
+        _state.value = _state.value.copy(
+            behindLive = c.sessionExtras.getBoolean(BehindLiveKey),
+            networkWait = c.sessionExtras.getBoolean(WaitingKey),
+        )
         update(c)
         c
     }

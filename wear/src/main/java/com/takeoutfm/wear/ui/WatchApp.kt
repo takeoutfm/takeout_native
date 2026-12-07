@@ -220,6 +220,7 @@ private fun Pages(vm: WatchViewModel) {
             val id = entry.arguments?.getString("id").orEmpty()
             val state = load(id) { vm.music.albumDetails(id) }
             val downloads by vm.downloads.collectAsStateWithLifecycle()
+            val playingEtag by vm.playingEtag.collectAsStateWithLifecycle()
             val details = (state as? Load.Loaded)?.value
             ListPage(details?.album?.name ?: "") {
                 if (details == null) {
@@ -241,7 +242,12 @@ private fun Pages(vm: WatchViewModel) {
                 }
                 items(details.tracks.size) { i ->
                     val t = details.tracks[i]
-                    Entry(t.title, onClick = { play { vm.music.albumQueue(id, i) } }, secondary = if (downloads[t.etag]?.status == CacheStatus.Cached) "✓ ${t.artist}" else t.artist)
+                    Entry(
+                        t.title,
+                        onClick = { play { vm.music.albumQueue(id, i) } },
+                        secondary = if (downloads[t.etag]?.status == CacheStatus.Cached) "✓ ${t.artist}" else t.artist,
+                        playing = t.etag.isNotEmpty() && t.etag == playingEtag,
+                    )
                 }
             }
         }
@@ -360,6 +366,7 @@ private fun Pages(vm: WatchViewModel) {
         composable("downloads") {
             val downloads by vm.downloads.collectAsStateWithLifecycle()
             val usage by vm.cacheUsage.collectAsStateWithLifecycle()
+            val playingEtag by vm.playingEtag.collectAsStateWithLifecycle()
             val list = downloads.values.sortedWith(compareBy({ it.info.groupTitle }, { it.item.title }))
             ListPage(stringResource(R.string.downloads)) {
                 if (list.isEmpty()) item { Text(stringResource(R.string.nothing_here)) }
@@ -379,6 +386,7 @@ private fun Pages(vm: WatchViewModel) {
                             else -> d.info.groupTitle
                         },
                         imageUri = d.item.imageUri,
+                        playing = d.item.etag.isNotEmpty() && d.item.etag == playingEtag,
                     )
                 }
                 if (list.isNotEmpty()) {
@@ -513,8 +521,23 @@ private fun Player(vm: WatchViewModel) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                // A live station's track: the station, with the show while one is on.
-                item.live?.let {
+                // The network gone for a while, or playback waiting for it (PLAY-14), in place of
+                // the station.
+                val network = when {
+                    playing.networkError -> stringResource(com.takeoutfm.media.R.string.no_network)
+                    playing.waitingForNetwork -> stringResource(com.takeoutfm.media.R.string.waiting_for_network)
+                    else -> null
+                }
+                if (network != null) {
+                    Text(
+                        network,
+                        style = MaterialTheme.typography.caption2,
+                        color = if (playing.networkError) MaterialTheme.colors.error else MaterialTheme.colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else item.live?.let {
                     Text(
                         it.label,
                         style = MaterialTheme.typography.caption2,

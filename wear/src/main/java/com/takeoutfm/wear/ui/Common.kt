@@ -1,5 +1,11 @@
 package com.takeoutfm.wear.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -84,27 +90,54 @@ fun Entry(
     imageUri: String? = null,
     icon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** The track playing (PLAY-13): an equalizer for its icon (over its image), its title in the accent colour. */
+    playing: Boolean = false,
 ) {
     Chip(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         colors = ChipDefaults.secondaryChipColors(),
-        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        label = {
+            Text(
+                label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                color = if (playing) MaterialTheme.colors.primary else Color.Unspecified,
+            )
+        },
         secondaryLabel = secondary?.takeIf { it.isNotEmpty() }?.let {
             { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colors.onSurfaceVariant) }
         },
         icon = when {
             !imageUri.isNullOrEmpty() -> {
                 {
-                    AsyncImage(
-                        imageUri, contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(ChipDefaults.LargeIconSize).clip(CircleShape),
-                    )
+                    Box(Modifier.size(ChipDefaults.LargeIconSize).clip(CircleShape), contentAlignment = Alignment.Center) {
+                        AsyncImage(
+                            imageUri, contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                        if (playing) {
+                            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
+                            PlayingIcon(tint = Color.White)
+                        }
+                    }
                 }
             }
+            playing -> { { PlayingIcon() } }
             icon != null -> { { Icon(icon, contentDescription = null, modifier = Modifier.size(ChipDefaults.IconSize)) } }
             trailing != null -> null
             else -> null
         },
+    )
+}
+
+/** The mark on the track playing (PLAY-13): an equalizer, in the accent colour unless [tint] says otherwise. */
+@Composable
+fun PlayingIcon(tint: Color = MaterialTheme.colors.primary) {
+    Icon(
+        Icons.Filled.GraphicEq,
+        contentDescription = stringResource(R.string.playing_now),
+        tint = tint,
+        modifier = Modifier.size(ChipDefaults.IconSize),
     )
 }

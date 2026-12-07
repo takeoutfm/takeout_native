@@ -11,6 +11,7 @@ import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.util.EventLogger
 import com.takeoutfm.media.offline.TakeoutMediaCache
 import com.takeoutfm.shared.api.TakeoutSession
@@ -62,14 +63,23 @@ class TakeoutPlayerFactory(
      * A player for Takeout streams; [cache] reads files kept on the device by their ETag (the
      * media items' custom cache key) and, for music and podcasts, keeps them as they play
      * ([video] only reads: downloaded videos play from it, others stream).
+     * [loadErrorHandlingPolicy] replaces ExoPlayer's retries (music: [NetworkWait]).
      */
     @OptIn(UnstableApi::class)
-    fun builder(cache: TakeoutMediaCache? = null, video: Boolean = false): ExoPlayer.Builder {
+    fun builder(
+        cache: TakeoutMediaCache? = null,
+        video: Boolean = false,
+        loadErrorHandlingPolicy: LoadErrorHandlingPolicy? = null,
+    ): ExoPlayer.Builder {
         val dataSourceFactory = (if (video) cache?.videoDataSourceFactory else cache?.playbackDataSourceFactory) ?: upstream
         // Try another decoder before failing, e.g. when the hardware one can't init this stream.
         val renderersFactory = DefaultRenderersFactory(context).setEnableDecoderFallback(true)
         return ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(dataSourceFactory).apply {
+                    loadErrorHandlingPolicy?.let { setLoadErrorHandlingPolicy(it) }
+                }
+            )
     }
 
     /** Logs tracks (with decoder support), formats and errors to logcat as "EventLogger". */

@@ -175,12 +175,18 @@ private fun PlayerDetails(
     Text(subtitle, style = MaterialTheme.typography.titleMedium, minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
     val error = playing.error
     Text(
-        if (error != null) stringResource(R.string.cant_play_reason, error) else third,
+        when {
+            // The network gone for a while, or playback waiting for it (PLAY-14).
+            playing.networkError -> stringResource(com.takeoutfm.media.R.string.no_network)
+            error != null -> stringResource(R.string.cant_play_reason, error)
+            playing.waitingForNetwork -> stringResource(com.takeoutfm.media.R.string.waiting_for_network)
+            else -> third
+        },
         color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         minLines = 1,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = if (item.live != null && error == null) Modifier.clickable(onClick = onStation) else Modifier,
+        modifier = if (item.live != null && error == null && !playing.waitingForNetwork) Modifier.clickable(onClick = onStation) else Modifier,
     )
 
     if (playing.isLive) {

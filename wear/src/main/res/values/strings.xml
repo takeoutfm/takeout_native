@@ -27,6 +27,7 @@
     <string name="cant_play">Couldn\'t play that</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
+    <string name="playing_now">Playing now</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="shuffle">Shuffle</string>

@@ -1,5 +1,6 @@
 package com.takeoutfm.tv.presentation.screens.music.playlists
 
+import com.takeoutfm.tv.presentation.utils.isPlayingTrack
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -199,6 +200,7 @@ fun PlaylistScreen(
                         onClick = { onPlay(viewModel.ref(index)) },
                         onLongClick = { menuItem = index to item },
                         modifier = Modifier.padding(horizontal = childPadding.start),
+                        playing = isPlayingTrack(item.etag),
                     )
                 }
             }

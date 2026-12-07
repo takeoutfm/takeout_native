@@ -95,7 +95,7 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
 - **Linux**: run `linux/build/takeoutfm` (single instance: if the installed one is running,
   a second just raises it); sign in with the device code. Pause through MPRIS to look at the
   window without playing (`qdbus6 org.mpris.MediaPlayer2.takeoutfm /org/mpris/MediaPlayer2
-  org.mpris.MediaPlayer2.Player.Pause`). Offline: `unshare -rn linux/build/takeoutfm`. Its data:
+  org.mpris.MediaPlayer2.Player.Pause`). Offline: `unshare -rn linux/build/takeoutfm`. `TAKEOUTFM_FAIL_FIRST_SOURCE=1` starts each stream on a dead address (RADIO-2). Its data:
   `~/.local/share/takeoutfm` (downloads in `media/`). Screenshots: `spectacle -b -n -a -o
   file.png`. `tofm`: run `linux/build/tofm` in a real terminal (the app's Terminal panel can't
   answer terminal queries); data in `~/.local/share/tofm`, log `~/.local/state/tofm/tofm.log`.

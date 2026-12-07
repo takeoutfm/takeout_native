@@ -107,6 +107,10 @@ private:
     bool isStream() const;
     void streamTitleChanged(const QString &title);
     void ended(qint64 entryId);
+    /** Where mpv's playlist entry [entryId] is in the queue, or -1. */
+    int entryIndex(qint64 entryId) const;
+    /** Plays stream [index] from its next source, if it has one left (RADIO-2). */
+    bool tryNextSource(int index);
     void tick();
     void saveProgress();
     void saveEpisode();

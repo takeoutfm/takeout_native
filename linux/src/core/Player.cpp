@@ -161,6 +161,16 @@ void Player::play(const QVariantMap &queue, bool shuffled, int start)
     if (m_repeat == RepeatOne) setRepeatMode(savedRepeat());
     const int generation = ++m_generation;
     QVariantList list = queue.value("items").toList();
+    // TAKEOUTFM_FAIL_FIRST_SOURCE=1: each stream starts on a dead address, to see RADIO-2's failover.
+    if (qEnvironmentVariableIntValue("TAKEOUTFM_FAIL_FIRST_SOURCE")) {
+        for (QVariant &v : list) {
+            QVariantMap item = v.toMap();
+            if (!text(item, "etag").isEmpty()) continue;
+            item["fallbackUris"] = QVariantList{item.value("uri")} + item.value("fallbackUris").toList();
+            item["uri"] = QStringLiteral("https://unreachable.invalid/stream");
+            v = item;
+        }
+    }
     int index = start >= 0 ? start : queue.value("startIndex").toInt();
     double seconds = start >= 0 ? 0 : queue.value("startPositionMs").toLongLong() / 1000.0;
     if (shuffled) {
@@ -394,7 +404,10 @@ void Player::onEvents()
             if (end->reason == MPV_END_FILE_REASON_EOF) {
                 ended(end->playlist_entry_id);
             } else if (end->reason == MPV_END_FILE_REASON_ERROR) {
-                qWarning() << "Can't play" << text(current(), "uri") << mpv_error_string(end->error);
+                const int failed = entryIndex(end->playlist_entry_id);
+                const QString uri = text(failed >= 0 ? m_items.at(failed).toMap() : current(), "uri");
+                qWarning() << "Can't play" << uri << mpv_error_string(end->error);
+                if (failed >= 0 && tryNextSource(failed)) break;
                 report("listenStopped", {});
                 const char *reason = end->error == MPV_ERROR_LOADING_FAILED ? "load"
                     : end->error == MPV_ERROR_UNKNOWN_FORMAT ? "format"
@@ -459,20 +472,45 @@ void Player::streamTitleChanged(const QString &title)
     Q_EMIT currentChanged();
 }
 
-void Player::ended(qint64 entryId)
+int Player::entryIndex(qint64 entryId) const
 {
-    // An episode that played to its end is complete.
     for (int i = 0; i < m_items.size(); ++i) {
         const QByteArray property = "playlist/" + QByteArray::number(i) + "/id";
         int64_t id = -1;
-        if (mpv_get_property(m_mpv, property.constData(), MPV_FORMAT_INT64, &id) < 0 || id != entryId) continue;
+        if (mpv_get_property(m_mpv, property.constData(), MPV_FORMAT_INT64, &id) >= 0 && id == entryId) return i;
+    }
+    return -1;
+}
+
+bool Player::tryNextSource(int index)
+{
+    // A stream tries its other locations first (RADIO-2): the server lists a station in several
+    // formats or places, and one being down (a 502 from its CDN) shouldn't stop it.
+    QVariantMap item = m_items.at(index).toMap();
+    QVariantList fallbacks = item.value("fallbackUris").toList();
+    if (fallbacks.isEmpty()) return false;
+    item["uri"] = fallbacks.takeFirst();
+    item["fallbackUris"] = fallbacks;
+    m_items[index] = item;
+    qInfo() << "Trying the stream's next source" << text(item, "uri");
+    // In the failed entry's place, playing; then the failed entry (now after it) goes.
+    loadFile(item, "insert-at-play", index, 0);
+    const QByteArray after = QByteArray::number(index + 1);
+    command(m_mpv, {"playlist-remove", after.constData()});
+    setFlag(m_mpv, "pause", false);
+    return true;
+}
+
+void Player::ended(qint64 entryId)
+{
+    // An episode that played to its end is complete.
+    if (const int i = entryIndex(entryId); i >= 0) {
         const QVariantMap item = m_items.at(i).toMap();
         if (item.value("podcast").toBool() && m_duration > 0)
             report("reportProgress", {{"etag", text(item, "etag")}, {"positionMs", durationMs()}, {"durationMs", durationMs()}});
         // Playback Caching (the core checks it's on): kept, with the queue it played in.
         if (!text(item, "etag").isEmpty() && m_core->localFile(text(item, "etag")).isEmpty())
             report("keepPlayed", {{"item", item}, {"historyId", m_historyId}, {"queueTitle", m_queueTitle}});
-        break;
     }
 }
 

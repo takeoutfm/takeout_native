@@ -12,6 +12,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   station that has nothing on plays its playlist, the schedule as plain tracks. The server lists
   a stream's sources (formats or places) in order: the first plays, and when it fails (its
   server down, a 502, a format the device can't play) the next is tried, until none are left.
+  The device's own network dropping isn't a failed source (**PLAY-14**).
 - **RADIO-3** A live stream has no length: no seeking, no skipping; the player shows it's
   live, and play/pause only, also in the system's controls (notification, lock screen,
   Android Auto).

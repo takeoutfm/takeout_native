@@ -40,6 +40,12 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   title in the accent colour. Paused, it stays marked; the mark moves with playback and goes when
   nothing plays. Matched by the track's ETag, as the same track has a different URL in each
   queue; streams and live radio have none, and mark nothing.
+- **PLAY-14** Playback rides out a **network change** (leaving home Wi-Fi for mobile data, a
+  short drop): what's buffered plays on while the stream reconnects, and once the network is
+  back it carries on where it was, unless the viewer paused meanwhile. A network error isn't a
+  track that can't play (**PLAY-12**) or a failed stream source (**RADIO-2**): it doesn't skip to
+  the next track or source. Only when the network stays away for a while (about a minute) does
+  playback stop and say why. Downloaded and kept tracks aren't affected.
 
 ## Status
 
@@ -56,3 +62,4 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) |
 | PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) |
 | PLAY-13 the track playing marked in lists | ✅ | ❌ | ❌ | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) |
+| PLAY-14 rides out a network change | ❌ stops once ExoPlayer's few quick retries run out | ❌ the same (shared service) | ❌ the same (shared service) | ✅ 30 s Wi-Fi drops played through on the Mac and the iPhone simulator (AVPlayer loads far ahead, past a usual handoff); a drop outlasting what's loaded isn't handled apart: it would be a track that can't play (next track) or a failed source | ❓ not yet checked (mpv) | ❓ not yet checked (mpv) |

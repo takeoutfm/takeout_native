@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.25)
-project(takeoutfm VERSION 0.1 LANGUAGES CXX)
+# One version with the phone, TV, watch and Apple apps: takeout.versionName in gradle.properties
+# (e.g. 3.2.0-dev). The apps show it as is; the packages write it 3.2.0~dev, which apt sorts
+# before 3.2.0.
+file(STRINGS "${CMAKE_CURRENT_LIST_DIR}/../gradle.properties" TAKEOUT_VERSION REGEX "^takeout\\.versionName=")
+string(REGEX REPLACE "^takeout\\.versionName=" "" TAKEOUT_VERSION "${TAKEOUT_VERSION}")
+string(REGEX MATCH "^[0-9]+(\\.[0-9]+)*" TAKEOUT_VERSION_NUMBER "${TAKEOUT_VERSION}")
+string(REPLACE "-" "~" TAKEOUT_DEB_VERSION "${TAKEOUT_VERSION}")
+project(takeoutfm VERSION ${TAKEOUT_VERSION_NUMBER} LANGUAGES CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/../gradle.properties")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -117,7 +125,7 @@ qt_add_qml_module(takeoutfm
         qml/AppPage.qml
         qml/Marquee.qml
         qml/AddToPlaylistDialog.qml)
-target_compile_definitions(takeoutfm PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(takeoutfm PRIVATE PROJECT_VERSION="${TAKEOUT_VERSION}")
 target_link_libraries(takeoutfm PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::DBus Qt6::OpenGL Qt6::Qml Qt6::Quick Qt6::QuickControls2
     KF6::Kirigami KF6::I18n KF6::I18nQml KF6::CoreAddons KF6::DBusAddons KF6::Crash KF6::ColorScheme PkgConfig::MPV takeoutcore)
@@ -136,7 +144,7 @@ add_library(tofmui STATIC tui/Tofm.cpp tui/Tofm.h tui/Browse.cpp tui/NowPlaying.
     tui/Cover.cpp tui/Cover.h tui/CoverCells.cpp tui/CoverCells.h tui/Library.cpp tui/Video.cpp tui/Settings.cpp
     tui/Downloads.cpp tui/Bus.h tui/Requests.h)
 target_include_directories(tofmui PUBLIC tui)
-target_compile_definitions(tofmui PUBLIC PROJECT_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(tofmui PUBLIC PROJECT_VERSION="${TAKEOUT_VERSION}")
 target_link_libraries(tofmui PUBLIC takeoutcore Qt6::DBus Qt6::Network Qt6::Gui PkgConfig::CHAFA
     ftxui::component ftxui::dom ftxui::screen)
 add_executable(tofm tui/main.cpp)
@@ -169,10 +177,18 @@ install(TARGETS tofm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT tofm)
 install(FILES tui/tofm.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1 COMPONENT tofm)
 install(FILES data/copyright DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/tofm COMPONENT tofm)
 
-# cpack in the build directory makes takeoutfm-core_, takeoutfm_ and tofm_<version>_amd64.deb.
+# cpack in the build directory makes takeoutfm-core_, takeoutfm_ and tofm_<version>_amd64.deb
+# (apt/publish.sh adds them to the apt repo).
 set(CPACK_PACKAGE_NAME takeoutfm)
+set(CPACK_PACKAGE_VERSION ${TAKEOUT_DEB_VERSION})
 set(CPACK_PACKAGE_VENDOR TakeoutFM)
-set(CPACK_PACKAGE_CONTACT "TakeoutFM <defsub@defsub.com>")
+# The maintainer from the environment, as Debian's tools take it (apt/publish.sh sets it from
+# its config); not kept in git.
+if(DEFINED ENV{DEBEMAIL})
+    set(CPACK_PACKAGE_CONTACT "$ENV{DEBFULLNAME} <$ENV{DEBEMAIL}>")
+else()
+    set(CPACK_PACKAGE_CONTACT TakeoutFM)
+endif()
 set(CPACK_PACKAGE_HOMEPAGE_URL https://takeoutfm.com/)
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/../COPYING")
 set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
@@ -196,7 +212,7 @@ set(CPACK_DEBIAN_CORE_PACKAGE_SECTION libs)
 set(CPACK_DEBIAN_CORE_PACKAGE_CONFLICTS libtakeout)
 set(CPACK_DEBIAN_CORE_PACKAGE_REPLACES libtakeout)
 # The C API changes with the apps: each needs the core built with it.
-set(CPACK_DEBIAN_TOFM_PACKAGE_DEPENDS "takeoutfm-core (= ${PROJECT_VERSION})")
+set(CPACK_DEBIAN_TOFM_PACKAGE_DEPENDS "takeoutfm-core (= ${TAKEOUT_DEB_VERSION})")
 # Each package's first line is its summary (no CPACK_PACKAGE_DESCRIPTION_SUMMARY: CPackDeb would put it
 # in front of all of them).
 set(CPACK_DEBIAN_TAKEOUTFM_DESCRIPTION "Music, radio, podcasts, movies and TV from your Takeout server
@@ -210,7 +226,7 @@ characters; movies and TV open in mpv.")
 # tofm opens videos in mpv.
 set(CPACK_DEBIAN_TOFM_PACKAGE_RECOMMENDS mpv)
 set(CPACK_DEBIAN_TAKEOUTFM_PACKAGE_DEPENDS
-    "takeoutfm-core (= ${PROJECT_VERSION}), qml6-module-org-kde-kirigami, qml6-module-qtquick-effects, qml6-module-org-kde-ki18n, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-org-kde-kirigamiaddons-components, qml6-module-org-kde-coreaddons, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript, qml6-module-qtcore, qml6-module-qt-labs-platform | qml6-module-qtquick-dialogs, qml6-module-org-kde-desktop | kf6-qqc2-desktop-style, qt6-image-formats-plugins")
+    "takeoutfm-core (= ${TAKEOUT_DEB_VERSION}), qml6-module-org-kde-kirigami, qml6-module-qtquick-effects, qml6-module-org-kde-ki18n, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-org-kde-kirigamiaddons-components, qml6-module-org-kde-coreaddons, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-templates, qml6-module-qtqml-workerscript, qml6-module-qtcore, qml6-module-qt-labs-platform | qml6-module-qtquick-dialogs, qml6-module-org-kde-desktop | kf6-qqc2-desktop-style, qt6-image-formats-plugins")
 include(CPack)
 
 # ---- Tests ----

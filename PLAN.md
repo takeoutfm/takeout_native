@@ -27,8 +27,8 @@ The phase-by-phase log of how each app was built (2026-10-25 to 2026-11-14) is i
 | TV (`:tv`) | Released | the gaps below; `docs/design/tv.md` lists its own open items |
 | Watch (`:wear`) | Released | not yet checked: downloads and offline play, the complication; downloads aren't limited to Wi-Fi |
 | Mac/iOS (`apple/`) | In progress | iPad check; downloads, radio and podcasts on the iPhone; a real device (needs a team); lock screen and Control Center, picture-in-picture, Siri; CarPlay not started |
-| Linux, KDE (`linux/`) | Working, packaged as debs | Flatpak (KDE runtime 6.x, an mpv module) |
-| tofm (`linux/tui/`) | Working, packaged as a deb | none of the gaps below; no person pages (LIB-9–11), and mpv decides what a video does at its end (VIDEO-6) |
+| Linux, KDE (`linux/`) | Working, released (apt repository, Ubuntu 26.04) | Flatpak (KDE runtime 6.x, an mpv module) |
+| tofm (`linux/tui/`) | Working, released (apt repository, Ubuntu 26.04) | none of the gaps below; no person pages (LIB-9–11), and mpv decides what a video does at its end (VIDEO-6) |
 
 ## Gaps between apps
 

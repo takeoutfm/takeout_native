@@ -12,7 +12,8 @@ Mac/iOS, Linux (KDE) and a terminal client, on one Kotlin Multiplatform core.
   requirements and design before changing it.
 - **`PLAN.md`**: the roadmap: where each app stands and the gaps between apps.
 - Per platform: `docs/design/tv.md` (the TV's screens; read before larger TV changes),
-  `apple/README.md` (building the Apple apps), `fdroid/README.md` (publishing).
+  `apple/README.md` (building the Apple apps), `fdroid/README.md` and `apt/README.md`
+  (publishing).
 
 Licensed GPL-3.0-or-later (`COPYING`; notices in `LICENSES.md`); the Takeout server is
 AGPL-3.0. Files from Google's JetStream sample (mostly `tv/`) keep their Apache-2.0 headers.
@@ -58,6 +59,10 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   The Mac/iOS apps carry the same version (`apple/project.yml` `MARKETING_VERSION` /
   `CURRENT_PROJECT_VERSION`); `fdroid/publish.sh` stops if they differ.
   `fdroid/publish.sh [--deploy]` publishes them to the F-Droid repo in `~/fdroid`.
+- The Linux apps carry the same version (`linux/CMakeLists.txt` reads `gradle.properties`;
+  debs write `-dev` as `~dev`). `apt/publish.sh [--deploy]` builds them and the server
+  (`takeoutfm-server`, `make deb` in `~/projects/takeout`) into the apt repo in `~/apt`
+  (`apt/README.md`).
 - Phone instrumented tests (Android Auto's tree, `TrackPicksTest`, …): `./gradlew
   :android:assembleDebug :android:assembleDebugAndroidTest`, `adb install -r` both APKs (`-t`
   for the test one), then `adb shell am instrument -w

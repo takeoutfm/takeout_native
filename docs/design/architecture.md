@@ -18,6 +18,7 @@ Kotlin parts, with the Apple and Linux apps built by their own tools against the
 | `apple/` | the macOS and iOS apps (`com.takeoutfm.mac`, `com.takeoutfm.ios`) | Xcode (project from XcodeGen), the core as a static framework from Gradle |
 | `linux/` | the KDE app (`com.takeoutfm.linux`) and `tofm`, the terminal client | CMake + Ninja, the core as `libtakeout.so` from Gradle |
 | `fdroid/` | publishing the Android apps to the F-Droid repository | a script |
+| `apt/` | publishing the Linux apps and the Takeout server to the apt repository | a script |
 
 ## The shared core (`:shared`)
 
@@ -126,4 +127,5 @@ user defaults, a JSON file.
 - The KDE app's `src/VideoView`: its own mpv rendering into Qt Quick; tofm plays video in mpv
   as a program of its own.
 - No JVM (decision [006](../decisions/006-linux-native.md)); everything builds, runs and is
-  tested on the development machine. Packaged as three debs (`cpack`).
+  tested on the development machine. Packaged as three debs (`cpack`), published in our apt repo (`apt/`, decision
+  [018](../decisions/018-apt-repo.md)).

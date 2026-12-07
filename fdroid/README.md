@@ -7,7 +7,8 @@ what's versioned: the app metadata and the publish script.
 
 Keep `keystore.p12`: everyone who added the repo trusts its fingerprint, and a new key means
 re-adding the repo. The APKs are signed with the release key from `android/key.properties`
-(`8d25f6…`, the same as the Flutter apps); `publish.sh` refuses anything else.
+(the same as the Flutter apps); `publish.sh` reads its certificate from that keystore and
+refuses an APK signed with anything else.
 
 ## Setup
 

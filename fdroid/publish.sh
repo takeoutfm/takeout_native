@@ -11,8 +11,6 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 repo=${FDROID_DIR:-$HOME/fdroid}
 site=${TAKEOUTFM_SITE:-$HOME/projects/takeoutfm_site}
-# The release key's certificate (android/key.properties); every APK must be signed with it.
-signer=8d25f6b695579669411378cad10f89c22c0ddfa2dd39b3b5b5b63f85f843b169
 
 deploy=
 case "${1:-}" in
@@ -38,6 +36,18 @@ if [ "$apple_version" != "$version" ] || [ "$apple_code" != "$code" ]; then
 fi
 # The build needs JDK 17 (apt's fdroidserver pulls in a newer default java).
 export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}
+
+# Every APK must be signed with the release key: its certificate's SHA-256, read from the
+# keystore android/key.properties names (neither is committed).
+props=$root/android/key.properties
+[ -f "$props" ] || { echo "no $props: the APKs would be signed with the debug key" >&2; exit 1; }
+prop() { sed -n "s/^$1=//p" "$props"; }
+store=$(prop storeFile)
+case $store in /*) ;; *) store=$root/android/$store ;; esac
+signer=$(TAKEOUT_STOREPASS=$(prop storePassword) "$JAVA_HOME/bin/keytool" -list -v \
+    -keystore "$store" -storepass:env TAKEOUT_STOREPASS -alias "$(prop keyAlias)" |
+    sed -n 's/^[[:space:]]*SHA256: //p' | tr -d : | tr A-F a-f)
+[ -n "$signer" ] || { echo "can't read the release key from $store (android/key.properties)" >&2; exit 1; }
 
 (cd "$root" && ./gradlew :android:assembleRelease :tv:assembleRelease :wear:assembleRelease)
 

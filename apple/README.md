@@ -121,7 +121,8 @@ files.
   near the first track's end; with `-play_settings.playbackCaching true
   -play_settings.reportPlays false` it tests caching without changing settings or stats),
   `-play_settings.cacheLimit 1073741824` (a 1 GB cache for this launch, to see the purge) and
-  `-fakeFreeBytes 1000000000` (a nearly full disk: the warnings, and asking before a movie).
+  `-fakeFreeBytes 1000000000` (a nearly full disk: the warnings, and asking before a movie)
+  and `-failFirstSource YES` (each stream starts on a dead address, to see it try the next).
 - Audio assets ask for precise timing: without it AVFoundation seeks FLAC approximately and
   the clock drifts from what's heard.
 - Listens: `AudioPlayer` tells the shared `ListenSession` (`SwiftCalls.listenSession()`)

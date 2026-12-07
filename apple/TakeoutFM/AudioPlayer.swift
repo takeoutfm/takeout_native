@@ -80,6 +80,8 @@ final class AudioPlayer: ObservableObject {
     /// When a live station's track was paused, for resuming behind live or jumping (RADIO-12).
     private var livePausedAt: Date?
     private var liveFetching = false
+    /// Stream sources given up on for their next (RADIO-2), whose late errors are ignored.
+    private var failedSources: [AVPlayerItem] = []
     #if DEBUG
     private var seekedNearEnd = false
     #endif
@@ -135,7 +137,7 @@ final class AudioPlayer: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] item in
                 NSLog("Can't play \(Self.describe(item)): \(item.error.map { "\($0)" } ?? "unknown error")")
-                self?.couldNotPlay(item.error)
+                self?.couldNotPlay(item.error, item: item)
             }
             .store(in: &bag)
         NotificationCenter.default.publisher(for: AVPlayerItem.failedToPlayToEndTimeNotification)
@@ -144,7 +146,7 @@ final class AudioPlayer: ObservableObject {
                 self?.listens.stopped()
                 let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
                 NSLog("Stopped short \((note.object as? AVPlayerItem).map(Self.describe) ?? ""): \(error.map { "\($0)" } ?? "")")
-                self?.couldNotPlay(error)
+                self?.couldNotPlay(error, item: note.object as? AVPlayerItem)
             }
             .store(in: &bag)
         NotificationCenter.default.publisher(for: AVPlayerItem.newErrorLogEntryNotification)
@@ -174,11 +176,25 @@ final class AudioPlayer: ObservableObject {
         saveEpisode()
         historyId = calls.recordPlayed(queue: queue)
         generation += 1
+        failedSources = []
         behindLive = false
         livePausedAt = nil
         liveFetching = false
         if repeatMode == .one { repeatMode = savedRepeat }
         var list = queue.items
+        #if DEBUG
+        // `-failFirstSource YES`: each stream starts on a dead address, to see RADIO-2's failover.
+        if UserDefaults.standard.bool(forKey: "failFirstSource") {
+            list = list.map { item in
+                guard item.etag.isEmpty else { return item }
+                return QueueItem(
+                    title: item.title, artist: item.artist, album: item.album, imageUri: item.imageUri,
+                    backgroundUri: item.backgroundUri, uri: "https://unreachable.invalid/stream",
+                    etag: item.etag, podcast: item.podcast, live: item.live,
+                    fallbackUris: [item.uri] + item.fallbackUris)
+            }
+        }
+        #endif
         var index = start ?? Int(queue.startIndex)
         var seconds = start == nil ? Double(queue.startPositionMs) / 1000 : 0
         if shuffled { list.shuffle(); index = 0; seconds = 0 }
@@ -331,7 +347,22 @@ final class AudioPlayer: ObservableObject {
      * The current item couldn't play: why, for the window's message (`failures`), then the next
      * item, as on the phone. A live stream has no next to go to.
      */
-    private func couldNotPlay(_ error: Error?) {
+    private func couldNotPlay(_ error: Error?, item failed: AVPlayerItem?) {
+        // A source already swapped out can still report late (failed, then stopped short).
+        if let failed, failedSources.contains(where: { $0 === failed }) { return }
+        // A stream tries its other locations first (RADIO-2): the server lists a station in
+        // several formats or places, and one being down (a 502 from its CDN) shouldn't stop it.
+        if let item = current, let next = item.fallbackUris.first {
+            NSLog("Can't play \(item.uri): trying the stream's next source \(next)")
+            if let failed { failedSources.append(failed) }
+            items[index] = QueueItem(
+                title: item.title, artist: item.artist, album: item.album, imageUri: item.imageUri,
+                backgroundUri: item.backgroundUri, uri: next, etag: item.etag, podcast: item.podcast,
+                live: item.live, fallbackUris: Array(item.fallbackUris.dropFirst()))
+            load(from: index, at: 0)
+            player.play()
+            return
+        }
         let title = current.map { "“\($0.title)”" } ?? "this"
         failures.send("Can't play \(title): \(Self.reason(error)).")
         guard index + 1 < items.count else { return }

@@ -115,7 +115,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-13 playlists: remove, delete | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (D on a track) |
 | LIB-13 playlists as covers | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | — text |
 | LIB-14 activity | ✅ | ✅ (a music tab) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
-| LIB-14 artists not in the library open nothing | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| LIB-14 artists not in the library open nothing | ✅ | ✅ | — | ✅ (seen on the Mac and iPhone; artists without a picture get the placeholder) | ✅ | ✅ |
 | LIB-15 offline browsing | ✅ | — streams, online only | ✅ | ✅ | ✅ | ✅ |
 
 Not done anywhere: the artist page's Tracks Like This.

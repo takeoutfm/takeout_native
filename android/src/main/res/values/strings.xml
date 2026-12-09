@@ -199,7 +199,6 @@
     <string name="activity_last_week">Last Week</string>
     <string name="activity_last_month">Last Month</string>
     <string name="activity_this_month">This Month</string>
-    <string name="play_count">%1$d plays</string>
 
     <!-- Video -->
     <string name="resume">Resume</string>
@@ -320,6 +319,10 @@
     <string name="delete_playlist_detail">It\'s deleted on the server, for every app. Its tracks stay in the library.</string>
     <string name="favorite_tracks_subtitle">Tracks you ♥</string>
 
+    <plurals name="play_count">
+        <item quantity="one">%1$d play</item>
+        <item quantity="other">%1$d plays</item>
+    </plurals>
     <plurals name="track_count">
         <item quantity="one">%1$d track</item>
         <item quantity="other">%1$d tracks</item>

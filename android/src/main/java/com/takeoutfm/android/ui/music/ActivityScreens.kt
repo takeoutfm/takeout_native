@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -310,7 +311,7 @@ fun ActivityScreen(main: MainViewModel, nav: MusicNav, viewModel: ActivityViewMo
                 LoadingOrEmpty(state is Load.Loading, stringResource(R.string.cant_load))
                 return@Column
             }
-            val count = @Composable { n: Int -> Text(stringResource(R.string.play_count, n), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            val count = @Composable { n: Int -> Text(pluralStringResource(R.plurals.play_count, n, n), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 when (type) {
                     ActivityType.Artists -> itemsIndexed(stats.artists) { _, (artist, n) ->

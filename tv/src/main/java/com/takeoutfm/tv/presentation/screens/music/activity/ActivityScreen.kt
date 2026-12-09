@@ -121,11 +121,13 @@ fun ActivityScreen(
                     ActivityKind.Artists -> itemsIndexed(stats.artists, key = { i, c -> "a-$i-${c.item.id}" }) { _, counted ->
                         MusicListRow(
                             imageUri = counted.item.imageUri,
-                            placeholderKey = counted.item.id,
+                            placeholderKey = counted.item.id.ifEmpty { counted.item.name },
                             title = counted.item.name,
                             subtitle = counted.item.genre,
                             trailing = plays(counted.count),
-                            onClick = { onArtistClick(counted.item) },
+                            // An artist not in the library (a compilation's) has no page; the
+                            // row stays focusable so the list scrolls through it.
+                            onClick = { if (counted.item.id.isNotEmpty()) onArtistClick(counted.item) },
                             modifier = rowModifier,
                         )
                     }

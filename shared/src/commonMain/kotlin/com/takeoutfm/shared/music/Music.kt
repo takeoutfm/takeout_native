@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Artist(
+    /** "ar-<id>", or "" for an artist not in the library (a compilation's, in Activity). */
     val id: String,
     val name: String,
     val imageUri: String,

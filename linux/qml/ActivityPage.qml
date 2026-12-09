@@ -98,17 +98,44 @@ AppPage {
                 width: parent.width
                 text: item.name
                 subtitle: artist ? "" : item.artist
-                onClicked: artist
-                    ? applicationWindow().open("ArtistPage", {artistId: item.id, artist: item})
-                    : applicationWindow().open("AlbumPage", {albumId: item.id, album: item})
+                // An artist not in the library (a compilation's) has no id and no page.
+                readonly property bool opens: !artist || !!item.id
+                hoverEnabled: opens
+                onClicked: {
+                    if (!opens) return
+                    if (artist) applicationWindow().open("ArtistPage", {artistId: item.id, artist: item})
+                    else applicationWindow().open("AlbumPage", {albumId: item.id, album: item})
+                }
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.largeSpacing
-                    Image {
-                        // the server gives artists here no picture
-                        visible: source != ""
+                    // An artist: round, as in the Artists list, with the artist icon when there's
+                    // no picture (the server gives artists here none).
+                    Kirigami.ShadowedImage {
+                        id: photo
+                        visible: row.artist
                         Layout.preferredWidth: Kirigami.Units.iconSizes.large
                         Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                        source: row.artist ? (row.item.imageUri ?? "") : (row.item.coverUri ?? "")
+                        radius: width / 2
+                        color: Kirigami.Theme.alternateBackgroundColor
+                        source: row.artist ? (row.item.imageUri ?? "") : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        sourceSize.width: width * Screen.devicePixelRatio
+                        sourceSize.height: height * Screen.devicePixelRatio
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: parent.width / 2
+                            height: width
+                            source: "view-media-artist"
+                            visible: photo.status !== Image.Ready
+                            color: Kirigami.Theme.disabledTextColor
+                        }
+                    }
+                    Image {
+                        visible: !row.artist && source != ""
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                        source: row.artist ? "" : (row.item.coverUri ?? "")
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         sourceSize.width: width * Screen.devicePixelRatio

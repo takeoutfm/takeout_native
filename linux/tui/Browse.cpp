@@ -292,6 +292,8 @@ Tofm::PagePtr Tofm::activityPage(int kind, int interval)
                 const QVariantMap counted = value.toMap(), artist = counted.value("item").toMap();
                 if (artist.value("name").toString().isEmpty()) continue;
                 Row row = artistRow(artist);
+                // Not in the library (a compilation's artist): no page to open.
+                if (artist.value("id").toString().isEmpty()) row.activate = nullptr;
                 row.right = plays(counted);
                 page.rows.push_back(row);
             }

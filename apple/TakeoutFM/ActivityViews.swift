@@ -72,8 +72,13 @@ struct ActivityView: View {
                 case .artists:
                     ForEach(Array(stats.artists.enumerated()), id: \.offset) { _, counted in
                         if let artist = counted.item {
-                            NavigationLink(value: Route.artist(artist.id)) {
+                            if artist.id.isEmpty {
+                                // Not in the library (a compilation's artist): no page to open.
                                 row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count)
+                            } else {
+                                NavigationLink(value: Route.artist(artist.id)) {
+                                    row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count)
+                                }
                             }
                         }
                     }

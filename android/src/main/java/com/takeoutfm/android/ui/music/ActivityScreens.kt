@@ -318,7 +318,8 @@ fun ActivityScreen(main: MainViewModel, nav: MusicNav, viewModel: ActivityViewMo
                             leadingContent = { Art(artist.imageUri, artist.name.take(1), Modifier.size(48.dp), RoundedCornerShape(50)) },
                             headlineContent = { Text(artist.name) },
                             trailingContent = { count(n) },
-                            modifier = Modifier.clickable { nav.openArtist(artist.id) },
+                            // An artist not in the library (a compilation's) has no page.
+                            modifier = Modifier.clickable(enabled = artist.id.isNotEmpty()) { nav.openArtist(artist.id) },
                         )
                     }
                     ActivityType.Releases -> itemsIndexed(stats.albums) { _, (album, n) ->

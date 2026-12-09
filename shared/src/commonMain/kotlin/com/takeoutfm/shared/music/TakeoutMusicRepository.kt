@@ -602,7 +602,9 @@ class TakeoutMusicRepository(
     // ---- Mapping ----
 
     private fun ApiArtist.toArtist() = Artist(
-        id = "$ArtistPrefix$id",
+        // Activity counts compilation tracks for their own artists, who may not be in the
+        // library: those come with a name only (ID 0).
+        id = if (id == 0) "" else "$ArtistPrefix$id",
         name = name,
         imageUri = urls.absolute(image),
         genre = genre,

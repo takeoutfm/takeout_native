@@ -82,7 +82,9 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
   four albums' covers; a playlist's page has an album's header (the mosaic, name, track count,
   Play / Shuffle / Download).
 - **LIB-14** Activity: the server's play stats by period (recent, this and last week and
-  month, …) for artists, releases and tracks.
+  month, …) for artists, releases and tracks. A track shows its own artist (on a compilation,
+  not "Various Artists"), and the server counts a compilation's plays for each track's artist.
+  Such an artist may not be in the library: it shows by name and opens nothing.
 
 ## Offline
 
@@ -113,6 +115,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-13 playlists: remove, delete | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (D on a track) |
 | LIB-13 playlists as covers | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | — text |
 | LIB-14 activity | ✅ | ✅ (a music tab) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
+| LIB-14 artists not in the library open nothing | ✅ | ✅ | — | ✅ | ✅ | ✅ |
 | LIB-15 offline browsing | ✅ | — streams, online only | ✅ | ✅ | ✅ | ✅ |
 
 Not done anywhere: the artist page's Tracks Like This.

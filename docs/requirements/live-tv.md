@@ -27,8 +27,12 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 - **LIVE-7** Break music plays even when the video is hidden: a song's cover art must not hold
   up its audio.
 - **LIVE-8** Pause puts the viewer **behind live**: the program plays on from there until it
-  ends; Jump to Live tunes again. Back from sleep or the background, a viewer at live is
-  tuned to what's on now (what played on meanwhile is gone by); one behind live stays put.
+  ends; Jump to Live tunes again. Rewinding (the remote's <<, where the player allows it) does
+  the same, so the slot's end doesn't cut the program off; going forward stops at live, and
+  reaching it while playing is being at live again. Back from sleep or the background, a viewer
+  at live is tuned to what's on now (what played on meanwhile is gone by); one behind live stays
+  put, also when the screen is rebuilt (the TV's activity recreated: it went back to live after
+  a pause through the screensaver).
 - **LIVE-9** Channels change from the guide while playing; the channel, program and what's
   next show over the picture.
 - **LIVE-10** Audio and subtitles follow the viewer's choices ([video-tracks.md](video-tracks.md)).
@@ -55,7 +59,8 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-6 never early | ✅ waits until the end | ✅ | ✅ | ✅ |
 | LIVE-7 music under a hidden video | ✅ Media3 plays audio without a surface | ✅ | ✅ VLC the same | ✅ |
 | LIVE-8 behind live, Jump to Live | ✅ | ✅ | ✅ | ✅ |
-| LIVE-8 retunes after sleep or the background | ⚠️ not checked | ⚠️ not checked | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
+| LIVE-8 rewinding puts you behind, forward stops at live | — no seeking | ✅ seen on the Chromecast (the remote's << and >>; rewound, the film played past its slot) | ⚠️ not checked | ⚠️ not checked |
+| LIVE-8 retunes after sleep or the background | ⚠️ not checked | ✅ paused through the screensaver, still behind live (Chromecast); kept across a recreated activity, paused or playing (seen, forced by a font-scale change) | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
 | LIVE-10 track choices | ✅ | ✅ | ✅ | ✅ |
 | LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ✅ seen on the Chromecast | ⚠️ written (pause, leaving, each minute, before sleep or the background), not yet seen | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |

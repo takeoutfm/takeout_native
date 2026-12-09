@@ -121,6 +121,7 @@ import com.takeoutfm.tv.presentation.screens.videoPlayer.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
@@ -154,7 +155,8 @@ private sealed interface Tuned {
 
 /**
  * Live TV: plays whatever is on the channel now from where it is now, by the server's clock.
- * Up and down change channel, OK pauses (then you're behind live) and jumps back to live.
+ * Up and down change channel, OK pauses (then you're behind live, as after the remote's <<) and
+ * jumps back to live.
  * A movie or episode watched for 10 minutes keeps its place, saved on pause, on leaving it and
  * when the app goes to the background, so it can be finished from Continue Watching (LIVE-11).
  */
@@ -229,6 +231,30 @@ fun LivePlayerScreen(
                 }
             }
 
+            // The remote's << and >> (through the media session): back from live puts the
+            // viewer behind, so the film plays on past its slot; never ahead of live (LIVE-8).
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+                val program = (tuned as? Tuned.Playing)?.program ?: return
+                val g = viewModel.current.value ?: return
+                val live = (g.now() - program.start).inWholeMilliseconds
+                val wasBehind = behind
+                when {
+                    newPosition.positionMs < live - LiveSlackMs -> behind = true
+                    newPosition.positionMs > live + LiveSlackMs -> {
+                        exoPlayer.seekTo(live)
+                        return
+                    }
+                    // at live again; paused, still behind
+                    else -> behind = paused
+                }
+                if (behind != wasBehind) bannerKey++
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 view.keepScreenOn = isPlaying
             }
@@ -244,6 +270,10 @@ fun LivePlayerScreen(
         }
         exoPlayer.addListener(listener)
         onDispose {
+            // Rebuilt (the activity recreated), a viewer behind live comes back where they were.
+            (tuned as? Tuned.Playing)?.takeIf { behind }?.let {
+                viewModel.keepBehind(BehindLive(channel, it.program, it.next, exoPlayer.currentPosition, paused))
+            }
             leaveWatch()
             view.keepScreenOn = false
             exoPlayer.removeListener(listener)
@@ -265,6 +295,8 @@ fun LivePlayerScreen(
         behind = false
         tuned = Tuned.Tuning
         bannerKey++
+        // Behind live when the screen was rebuilt: that program first, from where it was.
+        var resume = viewModel.takeBehind(channel)
         while (isActive) {
             // What was playing (another channel, the slot before) is left.
             leaveWatch()
@@ -284,17 +316,22 @@ fun LivePlayerScreen(
                 delay(RetryMs)
                 continue
             }
-            when (val t = tune(ch, g.now())) {
+            val resuming = resume
+            resume = null
+            val tuning = resuming?.let { Tune.Program(it.program, it.positionMs.milliseconds, it.next) }
+                ?: tune(ch, g.now())
+            when (val t = tuning) {
                 is Tune.Program -> {
                     val program = t.program
                     tuned = Tuned.Playing(program, t.next)
                     playbackError = null
                     ended = false
                     isBuffering = true
+                    if (resuming != null) behind = true
                     exoPlayer.setMediaItem(program.toMediaItem(), t.offset.inWholeMilliseconds)
                     exoPlayer.prepare()
-                    exoPlayer.playWhenReady = true
                     watch.begin(program.etag, t.offset.inWholeMilliseconds)
+                    exoPlayer.playWhenReady = resuming?.paused != true
                     // Live: until the slot ends, even if the file runs long. Behind live: until
                     // the file ends, then back to whatever is on now.
                     untilProgramDone(g, program.end, { ended }, { behind })
@@ -701,6 +738,17 @@ private fun GuideProgram.toMediaItem(): MediaItem = MediaItem.Builder()
 
 private const val FadeTickMs = 100L
 private const val RetryMs = 30_000L
+/** How near live a seek counts as live (a seek's position is the one asked for). */
+private const val LiveSlackMs = 2_000L
+
+/** A program being watched behind live, kept while the screen is rebuilt. */
+data class BehindLive(
+    val channel: String,
+    val program: GuideProgram,
+    val next: GuideProgram?,
+    val positionMs: Long,
+    val paused: Boolean,
+)
 private val MaxWait = 5.minutes
 
 @HiltViewModel
@@ -729,6 +777,17 @@ class LivePlayerViewModel @Inject constructor(
 
     /** The guide, reloaded when it gets stale. */
     suspend fun guide(): Guide = liveGuide.get().also { _current.value = it }
+
+    private var behindLive: BehindLive? = null
+
+    /** Keeps where a viewer behind live was, for the screen rebuilt (it outlives it). */
+    fun keepBehind(b: BehindLive) {
+        behindLive = b
+    }
+
+    /** Where the viewer was behind live on [channel] before the screen was rebuilt, once. */
+    fun takeBehind(channel: String): BehindLive? =
+        behindLive.also { behindLive = null }?.takeIf { it.channel == channel }
 
     /** Moves [delta] channels through the lineup, wrapping around. */
     fun tune(delta: Int) {

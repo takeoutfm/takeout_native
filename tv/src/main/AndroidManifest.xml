@@ -66,9 +66,12 @@ https://www.apache.org/licenses/LICENSE-2.0
             android:shell="true"
             tools:targetApi="31" />
 
+        <!-- Handles its own configuration changes: recreated (the remote reconnecting, the
+             display's mode), the live player would lose the viewer's place behind live. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|screenSize|smallestScreenSize|screenLayout|orientation|density|uiMode"
             android:theme="@style/Theme.App.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

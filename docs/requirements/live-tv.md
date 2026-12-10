@@ -59,8 +59,8 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-6 never early | ✅ waits until the end | ✅ | ✅ | ✅ |
 | LIVE-7 music under a hidden video | ✅ Media3 plays audio without a surface | ✅ | ✅ VLC the same | ✅ |
 | LIVE-8 behind live, Jump to Live | ✅ | ✅ | ✅ | ✅ |
-| LIVE-8 rewinding puts you behind, forward stops at live | — no seeking | ✅ seen on the Chromecast (the remote's << and >>; rewound, the film played past its slot) | ⚠️ not checked | ⚠️ not checked |
-| LIVE-8 retunes after sleep or the background | ⚠️ not checked | ✅ paused through the screensaver, still behind live (Chromecast); kept across a recreated activity, paused or playing (seen, forced by a font-scale change) | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
+| LIVE-8 rewinding puts you behind, forward stops at live | ✅ seen on the emulator (media keys through the session; the on-screen controls still don't seek) | ✅ seen on the Chromecast (the remote's << and >>; rewound, the film played past its slot) | ⚠️ not checked | ⚠️ not checked |
+| LIVE-8 retunes after sleep or the background | ⚠️ retuning not checked; behind live kept in the activity's saved state across a recreated activity, paused or playing (seen on the emulator); after the process ends in the background, the same state, not yet seen | ✅ paused through the screensaver, still behind live (Chromecast); kept across a recreated activity, paused or playing (seen, forced by a font-scale change) | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
 | LIVE-10 track choices | ✅ | ✅ | ✅ | ✅ |
 | LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ✅ seen on the Chromecast | ⚠️ written (pause, leaving, each minute, before sleep or the background), not yet seen | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |

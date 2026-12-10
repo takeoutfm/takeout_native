@@ -79,7 +79,7 @@
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|density|uiMode" />
 
         <service
             android:name=".playback.DownloadService"

@@ -114,6 +114,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -183,6 +184,7 @@ class LivePlayerActivity : ComponentActivity() {
         })
         val first = savedInstanceState?.getString(ExtraChannel) ?: intent.getStringExtra(ExtraChannel) ?: return finish()
         channel = first
+        resume = savedInstanceState?.let(::behindFrom)?.takeIf { it.channel == first }
         setContent {
             TakeoutTheme {
                 LivePlayer(
@@ -197,6 +199,15 @@ class LivePlayerActivity : ComponentActivity() {
 
     private var channel by mutableStateOf("")
 
+    /** Paused, or rewound with the media keys: the program plays on past its slot (LIVE-8). */
+    private var behind by mutableStateOf(false)
+
+    /** The program playing now, if any (not break music or the slate). */
+    private var playingProgram: GuideProgram? = null
+
+    /** Where the viewer was behind live before the activity was recreated, taken by the first tune. */
+    private var resume: BehindLive? = null
+
     /** In picture-in-picture: just the picture, no banner or buttons. */
     private var inPip by mutableStateOf(false)
 
@@ -204,6 +215,26 @@ class LivePlayerActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(ExtraChannel, channel)
+        // Behind live, recreated (a configuration change, or the process ended in the
+        // background), the viewer comes back to the same place, not to live.
+        val program = playingProgram
+        if (behind && program != null) {
+            outState.putString(ExtraBehindEtag, program.etag)
+            outState.putLong(ExtraBehindStart, program.start.toEpochMilliseconds())
+            outState.putLong(ExtraBehindPosition, player.currentPosition)
+            outState.putBoolean(ExtraBehindPaused, !player.playWhenReady)
+        }
+    }
+
+    private fun behindFrom(state: Bundle): BehindLive? {
+        val etag = state.getString(ExtraBehindEtag) ?: return null
+        return BehindLive(
+            channel = state.getString(ExtraChannel).orEmpty(),
+            etag = etag,
+            start = Instant.fromEpochMilliseconds(state.getLong(ExtraBehindStart)),
+            positionMs = state.getLong(ExtraBehindPosition),
+            paused = state.getBoolean(ExtraBehindPaused),
+        )
     }
 
     /** Another channel tuned from the guide while this one is open (or in picture-in-picture). */
@@ -253,8 +284,9 @@ class LivePlayerActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         saveWatch()
-        // Closed from picture-in-picture, or backgrounded without it: stop.
-        if (!isInPictureInPictureMode) player.pause()
+        // Closed from picture-in-picture, or backgrounded without it: stop (not when only
+        // recreated for a configuration change).
+        if (!isInPictureInPictureMode && !isChangingConfigurations) player.pause()
     }
 
     override fun onDestroy() {
@@ -273,7 +305,6 @@ class LivePlayerActivity : ComponentActivity() {
     ) {
         var tuned by remember { mutableStateOf<Tuned>(Tuned.Tuning) }
         var current by remember { mutableStateOf<Guide?>(null) }
-        var behind by remember { mutableStateOf(false) }
         var paused by remember { mutableStateOf(false) }
         var buffering by remember { mutableStateOf(true) }
         var error by remember { mutableStateOf<String?>(null) }
@@ -320,6 +351,30 @@ class LivePlayerActivity : ComponentActivity() {
                     }
                 }
 
+                // Media keys (a headset's or car's << and >>, through the media session): back
+                // from live puts the viewer behind; never ahead of live (LIVE-8).
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int,
+                ) {
+                    if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+                    val program = (tuned as? Tuned.Playing)?.program ?: return
+                    val g = current ?: return
+                    val live = (g.now() - program.start).inWholeMilliseconds
+                    val wasBehind = behind
+                    when {
+                        newPosition.positionMs < live - LiveSlackMs -> behind = true
+                        newPosition.positionMs > live + LiveSlackMs -> {
+                            player.seekTo(live)
+                            return
+                        }
+                        // at live again; paused, still behind
+                        else -> behind = paused
+                    }
+                    if (behind != wasBehind) bannerKey++
+                }
+
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     window.decorView.keepScreenOn = isPlaying
                 }
@@ -346,6 +401,8 @@ class LivePlayerActivity : ComponentActivity() {
             behind = false
             tuned = Tuned.Tuning
             bannerKey++
+            // Behind live before the activity was recreated: that program first, from there.
+            var resuming = resume.also { resume = null }?.takeIf { it.channel == channel }
             while (isActive) {
                 // What was playing (another channel, the slot before) is left.
                 leaveWatch()
@@ -366,10 +423,19 @@ class LivePlayerActivity : ComponentActivity() {
                     delay(RetryMs)
                     continue
                 }
-                when (val t = tune(ch, g.now())) {
+                val back = resuming?.let { b ->
+                    (tune(ch, b.start) as? Tune.Program)?.takeIf { it.program.etag == b.etag }
+                        ?.copy(offset = b.positionMs.milliseconds)
+                }
+                val paused0 = resuming?.paused == true && back != null
+                resuming = null
+                val tuning = back ?: tune(ch, g.now())
+                playingProgram = (tuning as? Tune.Program)?.program
+                when (val t = tuning) {
                     is Tune.Program -> {
                         val program = t.program
                         tuned = Tuned.Playing(program, t.next)
+                        if (back != null) behind = true
                         // the controls and banner for a moment, then they hide
                         bannerKey++
                         error = null
@@ -378,8 +444,8 @@ class LivePlayerActivity : ComponentActivity() {
                         player.volume = 1f
                         player.setMediaItem(program.toMediaItem(), t.offset.inWholeMilliseconds)
                         player.prepare()
-                        player.playWhenReady = true
                         watch.begin(program.etag, t.offset.inWholeMilliseconds)
+                        player.playWhenReady = !paused0
                         untilProgramDone(g, program.end, { ended }, { behind })
                         leaveWatch()
                         if (behind) {
@@ -500,6 +566,12 @@ class LivePlayerActivity : ComponentActivity() {
 
     companion object {
         private const val ExtraChannel = "channel"
+        private const val ExtraBehindEtag = "behind.etag"
+        private const val ExtraBehindStart = "behind.start"
+        private const val ExtraBehindPosition = "behind.position"
+        private const val ExtraBehindPaused = "behind.paused"
+        /** How near live a seek counts as live (a seek's position is the one asked for). */
+        private const val LiveSlackMs = 2_000L
         private const val BannerMs = 5_000L
         private const val RetryMs = 30_000L
 
@@ -729,6 +801,15 @@ private suspend fun untilMusicDone(g: Guide, t: Tune.Music, ended: () -> Boolean
 
 /** How often the volume steps during a fade. */
 private const val FadeTickMs = 100L
+
+/** A program watched behind live, kept in the activity's saved state; found again by [start] and [etag]. */
+private data class BehindLive(
+    val channel: String,
+    val etag: String,
+    val start: Instant,
+    val positionMs: Long,
+    val paused: Boolean,
+)
 
 /** The longest wait before looking again (the schedule may have changed meanwhile). */
 private val MaxWait = 5.minutes

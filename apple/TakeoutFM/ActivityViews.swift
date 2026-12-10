@@ -74,10 +74,12 @@ struct ActivityView: View {
                         if let artist = counted.item {
                             if artist.id.isEmpty {
                                 // Not in the library (a compilation's artist): no page to open.
-                                row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count)
+                                row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count,
+                                    alwaysArt: true)
                             } else {
                                 NavigationLink(value: Route.artist(artist.id)) {
-                                    row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count)
+                                    row(imageUri: artist.imageUri, symbol: "person.fill", title: artist.name, detail: "", count: counted.count,
+                                        alwaysArt: true)
                                 }
                             }
                         }
@@ -111,11 +113,14 @@ struct ActivityView: View {
         }
     }
 
-    /** A row: art (none when the server gives none, as for artists here), title, detail, count; a track marked when [playing]. */
+    /**
+     * A row: art (none when the server gives none, unless [alwaysArt]: artists get the
+     * placeholder, as in the Artists list), title, detail, count; a track marked when [playing].
+     */
     private func row(imageUri: String, symbol: String, title: String, detail: String, count: Int32,
-                     playing: Bool = false) -> some View {
+                     playing: Bool = false, alwaysArt: Bool = false) -> some View {
         HStack(spacing: 12) {
-            if !imageUri.isEmpty {
+            if alwaysArt || !imageUri.isEmpty {
                 Artwork(url: imageUri, symbol: symbol).frame(width: 40, height: 40)
                     .overlay { if playing { PlayingMark() } }
             }

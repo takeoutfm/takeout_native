@@ -32,7 +32,8 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   Now Playing.
 - **PLAY-11** The system's controls work: media keys and headsets, the lock screen and
   notification (phone), Now Playing and remote commands (Mac/iOS), MPRIS (Linux, tofm),
-  Android Auto (phone), the watch's tile and complication.
+  Android Auto (phone), the watch's tile and complication. A video or channel playing has them
+  while it plays (VIDEO-13, LIVE-14).
 - **PLAY-12** A track that can't play says why; playback goes on with the next.
 - **PLAY-13** The track playing is marked wherever it shows in a track list (an album, search
   results, a playlist or the favorite tracks, an artist's popular tracks, a setlist, Recent

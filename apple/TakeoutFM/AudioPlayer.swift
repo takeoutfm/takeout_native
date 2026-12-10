@@ -184,7 +184,7 @@ final class AudioPlayer: ObservableObject {
             .sink { [weak self] _ in self?.advanced() }
             .store(in: &bag)
         NetworkMonitor.shared.onReconnect { [weak self] in self?.networkBack() }
-        remoteCommands()
+        SystemControls.shared.setMusic(self)
     }
 
     /// Plays [queue] from its start track, or from [start] (at its beginning) when given.
@@ -333,7 +333,7 @@ final class AudioPlayer: ObservableObject {
         behindLive = false
         livePausedAt = nil
         trackChanged()
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        SystemControls.shared.clear(from: self)
     }
 
     /// Queues the items from [start] on (AVQueuePlayer only plays forward). [announce]: a new
@@ -699,6 +699,7 @@ final class AudioPlayer: ObservableObject {
 
     private func updateNowPlaying() {
         guard let item = current else { return }
+        SystemControls.shared.commandsChanged(self)
         // A stream's song is "Artist - Title"; the station goes where the album would.
         let song = streamTitle.flatMap(Self.split)
         var info: [String: Any] = [
@@ -713,14 +714,10 @@ final class AudioPlayer: ObservableObject {
         ]
         // The cover on the lock screen, in Control Center and the Mac's Now Playing.
         if let image = artwork?.image {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            info[MPMediaItemPropertyArtwork] = image.nowPlayingArtwork
         }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
-        MPNowPlayingInfoCenter.default().playbackState = isPlaying ? .playing : .paused
-        // A live station's track: play / pause only (RADIO-10).
-        let center = MPRemoteCommandCenter.shared()
-        center.nextTrackCommand.isEnabled = item.live == nil
-        center.previousTrackCommand.isEnabled = item.live == nil
+        // not while a video or live player has the system's controls (SystemControls)
+        SystemControls.shared.publish(info, playing: isPlaying, from: self)
     }
 
     /// An ICY title as artist and title, when it has that form.
@@ -793,13 +790,20 @@ final class AudioPlayer: ObservableObject {
         }
     }
 
-    private func remoteCommands() {
-        let center = MPRemoteCommandCenter.shared()
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in self?.togglePlay(); return .success }
-        center.playCommand.addTarget { [weak self] _ in self?.resume(); return .success }
-        center.pauseCommand.addTarget { [weak self] _ in self?.pause(); return .success }
-        center.nextTrackCommand.addTarget { [weak self] _ in self?.next(); return .success }
-        center.previousTrackCommand.addTarget { [weak self] _ in self?.previous(); return .success }
+}
+
+/** The system's controls for music (PLAY-11), through `SystemControls`. */
+extension AudioPlayer: SystemControllable {
+    /// Previous and next; a live station's track: play / pause only (RADIO-10).
+    var systemCommands: SystemCommands { SystemCommands(previousNext: current?.live == nil) }
+    func systemPlay() { resume() }
+    func systemPause() { pause() }
+    func systemTogglePlay() { togglePlay() }
+    func systemNext() { next() }
+    func systemPrevious() { previous() }
+
+    func publishNowPlaying() {
+        if current == nil { SystemControls.shared.clear(from: self) } else { updateNowPlaying() }
     }
 }
 

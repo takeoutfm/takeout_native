@@ -1,4 +1,5 @@
 import Combine
+import MediaPlayer
 import Shared
 import SwiftUI
 #if os(macOS)
@@ -72,6 +73,9 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
     private var loading: Task<Void, Never>?
     /// This video's id with the stream proxy, while it's registered.
     private var proxied: String?
+    /// The title's backdrop, for the lock screen and Control Center.
+    private var artwork: LoadedArtwork?
+    private var artworkTask: Task<Void, Never>?
 
     init(calls: SwiftCalls, cache: MediaCache) {
         self.calls = calls
@@ -87,6 +91,8 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
     }
 
     func load(_ request: VideoPlayRequest) {
+        // the system's controls are this player's while it's open (as music's are otherwise)
+        SystemControls.shared.claim(self)
         save()
         player.stop()
         unregister()
@@ -104,8 +110,14 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
         subtitlesChosen = false
         loading = Task {
             do {
-                let d = try await calls.videoDetails(id: request.id)
+                var d = try await calls.videoDetails(id: request.id)
+                // A series plays its episode as itself (as on the phone): its title, its
+                // previous and next episodes, going on at its end.
+                if let episode = d.playEpisodeId { d = try await calls.videoDetails(id: episode) }
                 details = d
+                SystemControls.shared.commandsChanged(self)
+                loadArtwork(d.backdropUri)
+                updateNowPlaying()
                 guard !d.videoUri.isEmpty else {
                     failure = "There's no video file for this title."
                     return
@@ -141,11 +153,14 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
 
     func jump(seconds: Int32) {
         if seconds < 0 { player.jumpBackward(-seconds) } else { player.jumpForward(seconds) }
+        timeMs = max(0, min(timeMs + Int64(seconds) * 1000, lengthMs > 0 ? lengthMs : .max))
+        updateNowPlaying()
     }
 
     func seek(toMs ms: Int64) {
         player.time = VLCTime(int: Int32(clamping: ms))
         timeMs = ms
+        updateNowPlaying()
     }
 
     func selectAudio(_ index: Int32) {
@@ -171,14 +186,55 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
     func setSpeed(_ rate: Float) {
         player.rate = rate
         speed = rate
+        updateNowPlaying()
     }
 
     /** Saves the place and stops (the window closed). */
     func close() {
         loading?.cancel()
+        artworkTask?.cancel()
         save()
         player.stop()
         unregister()
+        SystemControls.shared.release(self)
+    }
+
+    private func loadArtwork(_ url: String) {
+        guard url != artwork?.url else { return }
+        artworkTask?.cancel()
+        artwork = nil
+        artworkTask = Task {
+            let loaded = await LoadedArtwork.load(url)
+            guard !Task.isCancelled, details?.backdropUri == url else { return }
+            artwork = loaded
+            updateNowPlaying()
+        }
+    }
+
+    /**
+     * The lock screen's and Control Center's Now Playing (the Mac's too): the title (an
+     * episode's series and number under it), its backdrop, and where it's at.
+     */
+    private func updateNowPlaying() {
+        guard let d = details else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: d.title,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue,
+            MPMediaItemPropertyPlaybackDuration: Double(lengthMs) / 1000,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: Double(timeMs) / 1000,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(speed) : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(speed),
+        ]
+        if let episode = d.episode {
+            // the episode's own name over its series (its title repeats the series: "Series · S1E2 Name")
+            if !episode.name.isEmpty { info[MPMediaItemPropertyTitle] = episode.name }
+            info[MPMediaItemPropertyArtist] = episode.seriesTitle
+            info[MPMediaItemPropertyAlbumTitle] = "Season \(episode.season), Episode \(episode.episode)"
+        } else if !d.year.isEmpty {
+            info[MPMediaItemPropertyArtist] = d.year
+        }
+        if let image = artwork?.image { info[MPMediaItemPropertyArtwork] = image.nowPlayingArtwork }
+        SystemControls.shared.publish(info, playing: isPlaying, from: self)
     }
 
     private func unregister() {
@@ -224,8 +280,10 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
         #if DEBUG
         if state != .buffering { NSLog("VLC \(VLCMediaPlayerStateToString(state)) at \(player.time.intValue) ms") }
         #endif
+        let wasPlaying = isPlaying
         isPlaying = player.isPlaying
         isBuffering = state == .opening || state == .buffering && !hasPlayed
+        if isPlaying != wasPlaying { updateNowPlaying() }
         switch state {
         case .playing:
             if !hasPlayed { started() }
@@ -282,7 +340,12 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
 
     private func timeChanged() {
         timeMs = Int64(player.time.intValue)
-        lengthMs = Int64(player.media?.length.intValue ?? 0)
+        let length = Int64(player.media?.length.intValue ?? 0)
+        // the system's seek bar runs by itself from the rate; it needs the length once known
+        if length != lengthMs {
+            lengthMs = length
+            updateNowPlaying()
+        }
         isBuffering = false
         // VLCKit 3 reports .playing once, then keeps saying "buffering" while it plays; a
         // moving clock is what shows playback started.
@@ -300,6 +363,33 @@ final class VideoPlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate
         #endif
         if Date().timeIntervalSince(savedAt) > 10 { save() }
     }
+}
+
+/** The system's controls for a movie or episode: play / pause, 10 s back and ahead, seeking, and the previous and next episodes. */
+extension VideoPlayerModel: SystemControllable {
+    var systemCommands: SystemCommands {
+        SystemCommands(
+            previousNext: details?.previousEpisodeId != nil || details?.nextEpisodeId != nil,
+            skip: true,
+            seek: true
+        )
+    }
+
+    func systemPlay() { if !player.isPlaying { player.play() } }
+    func systemPause() { if player.isPlaying { player.pause() } }
+    func systemTogglePlay() { togglePlay() }
+    func systemSkip(seconds: Double) { jump(seconds: Int32(seconds.rounded())) }
+    func systemSeek(to seconds: Double) { seek(toMs: Int64(seconds * 1000)) }
+
+    func systemNext() {
+        if let next = details?.nextEpisodeId { load(VideoPlayRequest(id: next, startOver: true)) }
+    }
+
+    func systemPrevious() {
+        if let previous = details?.previousEpisodeId { load(VideoPlayRequest(id: previous, startOver: true)) }
+    }
+
+    func publishNowPlaying() { updateNowPlaying() }
 }
 
 /** VLC's tracks as the players' menus show them, and the shared best-audio-track choice. */

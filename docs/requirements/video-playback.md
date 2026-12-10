@@ -33,6 +33,11 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
 - **VIDEO-10** Music pauses when a video starts.
 - **VIDEO-11** The player never blocks the interface waiting on the media engine (a frozen
   window was the result on Linux).
+- **VIDEO-13** The system's controls follow the video while it plays, as for music (PLAY-11):
+  the lock screen, Control Center or the notification, media keys and headsets show the
+  title (an episode: its name, the series, season and episode) with its picture, and work
+  play/pause, skip back and ahead, seek, and previous / next episode where there's one.
+  Closing the player hands them back to the music, paused as it was left.
 
 ## Status
 
@@ -47,5 +52,6 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
 | VIDEO-9 full screen / PiP | ✅ PiP | — | ⚠️ full screen; Mac floats on top (P); iOS: no PiP until VLCKit 4 | ✅ full screen | — mpv's |
 | VIDEO-10 music pauses | ✅ | ✅ | ✅ | ✅ | ✅ |
 | VIDEO-11 never blocks | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ | — |
+| VIDEO-13 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing and remote commands (iPhone: info and commands seen; Mac: media keys pause and resume, music's back on close) | ⚠️ not checked | — mpv's |
 
 The watch has no video.

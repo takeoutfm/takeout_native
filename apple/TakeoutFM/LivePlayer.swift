@@ -1,4 +1,5 @@
 import Combine
+import MediaPlayer
 import Shared
 import SwiftUI
 #if os(macOS)
@@ -57,15 +58,23 @@ func programTitle(_ p: LiveProgram) -> String {
 final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     @Published private(set) var channel = ""
     /** The last `tune` answer. */
-    @Published private(set) var tuned: LiveTune?
-    @Published private(set) var behind = false
+    @Published private(set) var tuned: LiveTune? {
+        didSet { if tuned != oldValue { nowPlayingChanged() } }
+    }
+    @Published private(set) var behind = false {
+        didSet { if behind != oldValue { nowPlayingChanged() } }
+    }
     @Published private(set) var error: String?
     /** The server's time, in epoch ms, ticking along. */
     @Published private(set) var now: Int64 = 0
-    @Published private(set) var isPlaying = false
+    @Published private(set) var isPlaying = false {
+        didSet { if isPlaying != oldValue { updateNowPlaying() } }
+    }
     @Published private(set) var isBuffering = false
     /** The program's file ended before its slot: the slate until the slot's end. */
-    @Published private(set) var fileEnded = false
+    @Published private(set) var fileEnded = false {
+        didSet { if fileEnded != oldValue { nowPlayingChanged() } }
+    }
     @Published private(set) var audioTracks: [MediaTrack] = []
     @Published private(set) var subtitleTracks: [MediaTrack] = []
     @Published private(set) var audioTrack: Int32 = -1
@@ -100,6 +109,9 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
     private var proxied: String?
     /** This program's subtitles were set as picked last (once VLC listed them). */
     private var subtitlesChosen = false
+    /** The program's (or song's) picture, for the lock screen and Control Center. */
+    private var artwork: LoadedArtwork?
+    private var artworkTask: Task<Void, Never>?
 
     var program: LiveProgram? { tuned?.program }
     var track: LiveProgram? { tuned?.track }
@@ -125,6 +137,8 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
 
     /** Plays [name] from what's on now. */
     func play(_ name: String) {
+        // the system's controls are this player's while it's open (as music's are otherwise)
+        SystemControls.shared.claim(self)
         channel = name
         tune()
     }
@@ -215,8 +229,70 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         fade?.cancel()
         clock?.invalidate()
         clock = nil
+        artworkTask?.cancel()
         stop()
         tuned = nil
+        SystemControls.shared.release(self)
+    }
+
+    /** What's on, or what can be done, changed: Now Playing and its commands follow. */
+    private func nowPlayingChanged() {
+        SystemControls.shared.commandsChanged(self)
+        loadArtwork()
+        updateNowPlaying()
+    }
+
+    /// What's shown: the program, or the song of break music, or what's up next on the slate.
+    private var shownProgram: LiveProgram? {
+        playingProgram ? program : (tuned?.kind == "music" ? track : nil) ?? next
+    }
+
+    private func loadArtwork() {
+        let p = shownProgram
+        let url = p.map { $0.imageUri.isEmpty ? $0.backdropUri : $0.imageUri } ?? ""
+        guard url != artwork?.url else { return }
+        artworkTask?.cancel()
+        artwork = nil
+        guard !url.isEmpty else { return }
+        artworkTask = Task {
+            let loaded = await LoadedArtwork.load(url)
+            guard !Task.isCancelled else { return }
+            artwork = loaded
+            updateNowPlaying()
+        }
+    }
+
+    /**
+     * The lock screen's and Control Center's Now Playing (the Mac's too), as the banner says it:
+     * the program (or the song over a break, or what's up next), the channel, Behind live.
+     */
+    private func updateNowPlaying() {
+        guard let tuned else { return }
+        let title: String
+        if playingProgram, let p = program {
+            title = programTitle(p)
+        } else if tuned.kind == "music", let song = track {
+            title = song.title
+        } else if let next {
+            title = "Up next: \(programTitle(next))"
+        } else {
+            title = channel
+        }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: [channel, behind && playingProgram ? "Behind live" : ""]
+                .filter { !$0.isEmpty }.joined(separator: " · "),
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue,
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+        ]
+        if tuned.kind == "music", let song = track, !song.subtitle.isEmpty {
+            info[MPMediaItemPropertyAlbumTitle] = song.subtitle
+        } else if let p = program, playingProgram, p.kind == "episode", !p.subtitle.isEmpty {
+            info[MPMediaItemPropertyAlbumTitle] = p.subtitle
+        }
+        if let image = artwork?.image { info[MPMediaItemPropertyArtwork] = image.nowPlayingArtwork }
+        SystemControls.shared.publish(info, playing: isPlaying, from: self)
     }
 
     /** Tunes again in [ms] (a second at least, five minutes at most). */
@@ -417,6 +493,15 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         if started && !subtitlesChosen { subtitlesChosen = player.applySubtitlePreference() }
         if started && (audioTracks.isEmpty || subtitleTracks.isEmpty) { refreshTracks() }
     }
+}
+
+/** The system's controls for live TV: play / pause of a program only (pausing puts it behind live), as in the player. */
+extension LivePlayerModel: SystemControllable {
+    var systemCommands: SystemCommands { SystemCommands(playPause: playingProgram) }
+    func systemPlay() { if !isPlaying { togglePause() } }
+    func systemPause() { if isPlaying { togglePause() } }
+    func systemTogglePlay() { togglePause() }
+    func publishNowPlaying() { updateNowPlaying() }
 }
 
 // MARK: - Pieces of both apps' live players

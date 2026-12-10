@@ -44,6 +44,10 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
   blocking call to mpv during break music).
 - **LIVE-13** Picture-in-picture (phone) on leaving the app while a channel plays, following
   the schedule, with the slate in the small window during breaks.
+- **LIVE-14** The system's controls follow the channel while it plays (PLAY-11): the program
+  (or the song during break music, or what's up next on the slate), the channel, and its
+  picture, as a live stream; play/pause only, and only during a program (pausing puts it
+  behind live, LIVE-8). Closing the player hands them back to the music.
 
 ## Status
 
@@ -60,6 +64,7 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ✅ seen on the Chromecast | ⚠️ written (pause, leaving, each minute, before sleep or the background), not yet seen | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |
 | LIVE-13 picture-in-picture | ✅ | — | ⚠️ Mac: floats on top (P), seen; iOS: none until VLCKit 4 | — |
+| LIVE-14 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing and play/pause (iPhone: info and commands seen; Mac: pause and resume, a minute paused too) | ⚠️ not checked |
 
 None on the watch or in tofm. LIVE-6 and LIVE-7 were found on Linux (2026-11-14); the others
 hold by how they wait (until the slot's end) and by their engines.

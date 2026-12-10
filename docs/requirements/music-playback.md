@@ -46,10 +46,15 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   meanwhile. That includes a drop as one track ends and the next, not yet loaded, starts: the
   next track waits for the network. A network error isn't a track that can't play (**PLAY-12**)
   or a failed stream source (**RADIO-2**): it doesn't skip to the next track or source. While it
-  waits, the player says so ("Waiting for the network…") and pausing stops the wait. Only when
-  the network stays away for a while (about a minute) does playback stop and say why; play then
-  tries again from where it was. Downloaded and kept tracks aren't affected, and a download (or
-  Playback Caching's copy) cut off by the drop starts again when the network is back.
+  waits, the player says so ("Waiting for the network…") and pausing stops the wait. It keeps
+  trying for as long as buffered audio plays; only once playback has stood still for a while
+  (about a minute, out of audio or paused) does it stop and say why; play then tries again from
+  where it was. A network error is any failure to load, however the dropped connection shows
+  (a reset, a timeout, a stream cut short, an unknown host), unless the server answered (an
+  HTTP error: a few quick retries, then the next track or source) or the file itself is at
+  fault (it can't be read or isn't there: no retries). Downloaded and kept tracks aren't
+  affected, and a download (or Playback Caching's copy) cut off by the drop starts again when
+  the network is back.
 
 ## Status
 
@@ -66,4 +71,4 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) |
 | PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) |
 | PLAY-13 the track playing marked in lists | ✅ | ✅ (the equalizer for the number in an album, over the cover in track tiles and list rows; the title tinted unless focused; seen in an album and search results, and on the Chromecast) | ✅ (album tracks and Downloads: the equalizer as the icon or over the cover, the title tinted) | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) |
-| PLAY-14 rides out a network change | ✅ `NetworkWait` retries a load that fails for want of a network, 1–3 s apart, for a minute; Now Playing says "Waiting for the network…"; a drop at a track change waited and went on when the network came back; after a minute it stops, paused ("No network: play to try again"), and play went on from there (emulator). A mid-track drop (buffered audio playing on) and a cut-off download not yet seen | — (stays on one network) | ✅ the same (shared service): a drop at a track change waited ("Waiting for the network…") and went on (emulator) | ✅ mid-track drops play through (AVPlayer loads far ahead); a drop at a track change waits, retries every 5 s and on the network's return (`NetworkMonitor`), and went on on the Mac after a 40 s drop; on the iPhone simulator it waited, but the simulator stays offline after the Mac's Wi-Fi returns, so going on wasn't seen there | — (stays on one network) | — (stays on one network) |
+| PLAY-14 rides out a network change | ✅ `NetworkWait` retries a load that fails for want of a network (any I/O error but an HTTP status or the file's own), 1–3 s apart, while buffered audio plays and for a minute after playback stops; each load and playback error is logged with its causes (release builds too); Now Playing says "Waiting for the network…"; a drop at a track change waited and went on when the network came back; after a minute it stops, paused ("No network: play to try again"), and play went on from there (emulator). Mid-track: Wi-Fi off with mobile data on played through; with no network at all it played its 3.5 min of buffered audio, retried meanwhile, stopped 62 s after the audio ran out, and play went on from there; a partly cached podcast reaching the end of its cached part offline waited and went on when mobile data came back (emulator). A cut-off download not yet seen | — (stays on one network) | ✅ the same (shared service): a drop at a track change waited ("Waiting for the network…") and went on (emulator) | ✅ mid-track drops play through (AVPlayer loads far ahead); a drop at a track change waits, retries every 5 s and on the network's return (`NetworkMonitor`), and went on on the Mac after a 40 s drop; on the iPhone simulator it waited, but the simulator stays offline after the Mac's Wi-Fi returns, so going on wasn't seen there | — (stays on one network) | — (stays on one network) |

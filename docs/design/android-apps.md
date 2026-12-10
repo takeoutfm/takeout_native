@@ -132,7 +132,8 @@ design has the details per platform. The TV's screens and their behaviour:
   `TakeoutMusicService`, a background `MediaSessionService`) plays; the UI only talks to
   `MusicPlayer` (`:android-media`, a `MediaController` singleton with `NowPlaying` state),
   provided in `TakeoutModule`. The service retries loads through `NetworkWait` (PLAY-14: a
-  network error waits up to a minute instead of failing) and tries a stream's other sources
+  network error, which is any I/O error but an HTTP status or the file's own, keeps retrying
+  while buffered audio plays and for a minute once playback stops) and tries a stream's other sources
   through `StreamFallback` (RADIO-2).
   The mini player is an overlay in `App.kt`; it also provides `LocalPlayingEtag`, which track
   lists use to mark the track playing (PLAY-13). Video playback stays screen-scoped.

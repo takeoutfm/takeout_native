@@ -30,14 +30,20 @@ The server's service is enabled on install but only starts once `/var/lib/takeou
 
 ## Suites
 
-One suite per distribution, named by codename: only `resolute` (Ubuntu 26.04) so far. The apps
-are tied to the libraries they're built against: the KDE app needs exactly the Qt it was built
-with (`qt6-base-private-abi (= 6.10.2)`), both need Qt 6.10, and tofm needs FTXUI 5. So a suite
-is built on that distribution (`publish.sh` refuses any other). When Ubuntu updates Qt, rebuild
+One suite per distribution, named by codename: `resolute` (Ubuntu 26.04) and `stonking`
+(26.10), listed in `suites=` in `publish.sh`. The apps are tied to the libraries they're built
+against: the KDE app needs exactly the Qt it was built with (`qt6-base-private-abi (= 6.10.2)`
+on resolute, `6.11.2` on stonking), and tofm needs the FTXUI it was built with (5 on resolute,
+6 on stonking). So a suite is built on its own distribution: `publish.sh` publishes the suite
+of the release it runs on and leaves the others as they are. When Ubuntu updates Qt, rebuild
 and publish, or `takeoutfm` holds back the upgrade.
 
-Adding a distribution means building there (a container) and a second `suite` in
-`publish.sh`; each suite has its own pool (`pool/<suite>/`).
+Each suite has its own pool (`pool/<suite>/`), the server included. A suite no longer built
+here (resolute, since this machine moved to stonking) keeps its last packages until it's
+built again elsewhere (a container) or dropped from `suites=` and `dists/`/`pool/`.
+
+The server (`takeoutfm-server`) doesn't depend on Qt and installs on any release with a recent
+enough libc, Debian 13 included, from either suite.
 
 ## Releasing
 
@@ -45,7 +51,8 @@ Adding a distribution means building there (a container) and a second `suite` in
    F-Droid; `takeout.go` for the server. A version already in the repo isn't replaced, so
    unchanged ones are skipped.
 2. `apt/publish.sh` — builds the Linux apps (`linux/build-release`) and the server, copies the
-   debs into `~/apt/public/pool/resolute/main/<package>/`, keeps the newest 3 versions of each,
+   debs into `~/apt/public/pool/<suite>/main/<package>/` (`<suite>` being this machine's
+   release), keeps the newest 3 versions of each,
    writes the index with `apt-ftparchive` and signs it (`InRelease`, `Release.gpg`).
 3. `apt/publish.sh --deploy` uploads `~/apt/public/` (rsync to `remote=` in `~/apt/config`).
 
@@ -55,14 +62,16 @@ In a clean container, against a local copy (`python3 -m http.server 8765 --bind 
 `~/apt/public`):
 
 ```
-docker run --rm -it --network host ubuntu:26.04
+docker run --rm -it --network host ubuntu:26.10
 apt-get update && apt-get install -y curl ca-certificates
 curl -fsSLo /usr/share/keyrings/takeoutfm.gpg http://127.0.0.1:8765/takeoutfm.gpg
-printf 'Types: deb\nURIs: http://127.0.0.1:8765\nSuites: resolute\nComponents: main\nSigned-By: /usr/share/keyrings/takeoutfm.gpg\n' > /etc/apt/sources.list.d/takeoutfm.sources
+printf 'Types: deb\nURIs: http://127.0.0.1:8765\nSuites: stonking\nComponents: main\nSigned-By: /usr/share/keyrings/takeoutfm.gpg\n' > /etc/apt/sources.list.d/takeoutfm.sources
 apt-get update && apt-get install -y takeoutfm tofm takeoutfm-server
 ```
 
 ## Installing (for users)
+
+`Suites:` is the user's release, `resolute` or `stonking` (`lsb_release -cs`):
 
 ```
 sudo curl -fsSLo /usr/share/keyrings/takeoutfm.gpg https://takeoutfm.com/apt/takeoutfm.gpg

@@ -100,7 +100,8 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   file.png`. `tofm`: run `linux/build/tofm` in a real terminal (the app's Terminal panel can't
   answer terminal queries); data in `~/.local/share/tofm`, log `~/.local/state/tofm/tofm.log`.
   Packages needed: libmpv-dev, libkf6{i18n,coreaddons,dbusaddons,crash,colorscheme,config}-dev
-  (Ubuntu's colorscheme-dev doesn't pull in config-dev), libftxui-dev (5.x), libchafa-dev.
+  (Ubuntu's colorscheme-dev doesn't pull in config-dev), libftxui-dev (5 or 6), libchafa-dev; dpkg-dev for `cpack` (without it the debs list no
+  library dependencies, so the build stops).
 - **Playing changes the user's real data**: music adds to their Takeout stats (Track Activity
   is on by default) and ListenBrainz; a video or episode played ≥10 s changes their watch
   progress; subscribing, favoriting and playlists change their account. Keep test playback

@@ -14,8 +14,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 repo=${APT_DIR:-$HOME/apt}
 server=${TAKEOUT_SERVER:-$HOME/projects/takeout}
 # One suite per distribution the apps are built for: their dependencies (Qt, KF6, FTXUI)
-# only hold where they were built (docs/decisions).
-suite=resolute
+# only hold where they were built (docs/decisions). This publishes the suite of the release
+# it runs on; the others in the repo stay as they are.
+suites="resolute stonking"
+suite=$(lsb_release -cs)
 arch=amd64
 # Versions of each package kept in the repo; older ones are removed.
 keep=3
@@ -36,7 +38,10 @@ DEBEMAIL=$(conf DEBEMAIL)
 export DEBFULLNAME DEBEMAIL
 [ -d "$GNUPGHOME" ] || { echo "no signing key in $GNUPGHOME (see apt/README.md)" >&2; exit 1; }
 [ -d "$server/cmd/takeout" ] || { echo "no server checkout in $server (TAKEOUT_SERVER)" >&2; exit 1; }
-[ "$(lsb_release -cs)" = "$suite" ] || { echo "the apps must be built on $suite, not $(lsb_release -cs)" >&2; exit 1; }
+case " $suites " in
+    *" $suite "*) ;;
+    *) echo "no suite for $suite (suites= in $0: $suites)" >&2; exit 1 ;;
+esac
 command -v apt-ftparchive >/dev/null || { echo "apt-ftparchive not found (apt install apt-utils)" >&2; exit 1; }
 
 # The Linux apps carry the Android apps' version (linux/CMakeLists.txt reads gradle.properties).

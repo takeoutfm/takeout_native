@@ -29,6 +29,8 @@ pkg_check_modules(SECRET REQUIRED IMPORTED_TARGET libsecret-1)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 pkg_check_modules(CHAFA REQUIRED IMPORTED_TARGET chafa)
 qt_standard_project_setup(REQUIRES 6.6)
+# The QML files are in qml/ under the module: give that folder a qmldir too (Qt 6.8's default).
+qt_policy(SET QTP0004 NEW)
 include(GNUInstallDirs)
 
 # ---- The shared Kotlin core, libtakeout.so, built by Gradle ----
@@ -72,8 +74,12 @@ qt_add_executable(takeoutfm
     src/Core.cpp src/Core.h
     src/ImageCache.cpp src/ImageCache.h
     src/VideoView.cpp src/VideoView.h)
+set_source_files_properties(qml/App.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(takeoutfm
     URI TakeoutFM
+    # Scanning imports is for linking QML plugins into a static Qt; this one loads them at run
+    # time, and the scan only warns that each plugin can't be linked.
+    NO_IMPORT_SCAN
     QML_FILES
         qml/Main.qml
         qml/Art.qml
@@ -128,7 +134,8 @@ qt_add_qml_module(takeoutfm
         qml/ArtistCard.qml
         qml/AppPage.qml
         qml/Marquee.qml
-        qml/AddToPlaylistDialog.qml)
+        qml/AddToPlaylistDialog.qml
+        qml/App.qml)
 target_compile_definitions(takeoutfm PRIVATE PROJECT_VERSION="${TAKEOUT_VERSION}")
 target_link_libraries(takeoutfm PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::DBus Qt6::OpenGL Qt6::Qml Qt6::Quick Qt6::QuickControls2

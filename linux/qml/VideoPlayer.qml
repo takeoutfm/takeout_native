@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -54,7 +55,7 @@ QQC2.Popup {
     function play(id, startOver) {
         Player.pause()
         if (!opened) {
-            previousVisibility = applicationWindow().visibility
+            previousVisibility = App.window.visibility
             open()
         }
         start(id, startOver)
@@ -70,7 +71,7 @@ QQC2.Popup {
         Core.call("videoDetails", {id: id}, (d, error) => {
             if (id !== videoId) return
             if (!d || d.videoUri === "") {
-                applicationWindow().showPassiveNotification(
+                App.window.showPassiveNotification(
                     d ? KI18n.i18n("The server has no playable file for this title.") : KI18n.i18n("Can't load this title"))
                 finish()
                 return
@@ -100,13 +101,13 @@ QQC2.Popup {
         save()
         video.stop()
         videoId = ""
-        if (applicationWindow().visibility === Window.FullScreen) applicationWindow().visibility = previousVisibility
+        if (App.window.visibility === Window.FullScreen) App.window.visibility = previousVisibility
         close()
         closedVideo()
     }
 
     function toggleFullScreen() {
-        const window = applicationWindow()
+        const window = App.window
         window.visibility = window.visibility === Window.FullScreen ? previousVisibility : Window.FullScreen
     }
 
@@ -145,7 +146,7 @@ QQC2.Popup {
             case Qt.Key_Right: video.skip(10); break
             case Qt.Key_F: player.toggleFullScreen(); break
             case Qt.Key_Escape:
-                if (applicationWindow().visibility === Window.FullScreen) player.toggleFullScreen()
+                if (App.window.visibility === Window.FullScreen) player.toggleFullScreen()
                 else player.finish()
                 break
             default: return
@@ -198,14 +199,14 @@ QQC2.Popup {
                     const d = Core.downloadsByEtag[player.details?.etag ?? ""]
                     player.finish()
                     if (d?.state === "Done" && !d.entry.cached) {
-                        applicationWindow().showPassiveNotification(
-                            KI18n.i18n("Watched %1 (%2 downloaded)", d.entry.title, applicationWindow().formatBytes(d.entry.bytes)),
+                        App.window.showPassiveNotification(
+                            KI18n.i18n("Watched %1 (%2 downloaded)", d.entry.title, App.window.formatBytes(d.entry.bytes)),
                             "long", KI18n.i18n("Remove Download"),
                             () => Core.call("removeDownloads", {etags: [d.entry.etag]}))
                     }
                 }
             }
-            onFailed: (message) => applicationWindow().showPassiveNotification(KI18n.i18n("Can't play this: %1", message))
+            onFailed: (message) => App.window.showPassiveNotification(KI18n.i18n("Can't play this: %1", message))
         }
 
         QQC2.BusyIndicator {
@@ -378,7 +379,7 @@ QQC2.Popup {
                             }
                         }
                         PlayerButton {
-                            icon.name: applicationWindow().visibility === Window.FullScreen ? "view-restore" : "view-fullscreen"
+                            icon.name: App.window.visibility === Window.FullScreen ? "view-restore" : "view-fullscreen"
                             text: KI18n.i18n("Full screen")
                             onClicked: player.toggleFullScreen()
                         }

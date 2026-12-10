@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
@@ -63,7 +64,7 @@ QQC2.Popup {
     function play(name) {
         Player.pause()
         if (!opened) {
-            previousVisibility = applicationWindow().visibility
+            previousVisibility = App.window.visibility
             open()
         }
         channel = name
@@ -149,12 +150,12 @@ QQC2.Popup {
         retune.stop()
         video.stop()
         tuned = null
-        if (applicationWindow().visibility === Window.FullScreen) applicationWindow().visibility = previousVisibility
+        if (App.window.visibility === Window.FullScreen) App.window.visibility = previousVisibility
         close()
     }
 
     function toggleFullScreen() {
-        const window = applicationWindow()
+        const window = App.window
         window.visibility = window.visibility === Window.FullScreen ? previousVisibility : Window.FullScreen
     }
 
@@ -237,7 +238,7 @@ QQC2.Popup {
             case Qt.Key_L: if (player.behind) player.tune(); break
             case Qt.Key_F: player.toggleFullScreen(); break
             case Qt.Key_Escape:
-                if (applicationWindow().visibility === Window.FullScreen) player.toggleFullScreen()
+                if (App.window.visibility === Window.FullScreen) player.toggleFullScreen()
                 else player.finish()
                 break
             default: return
@@ -534,7 +535,7 @@ QQC2.Popup {
                             }
                         }
                         PlayerButton {
-                            icon.name: applicationWindow().visibility === Window.FullScreen ? "view-restore" : "view-fullscreen"
+                            icon.name: App.window.visibility === Window.FullScreen ? "view-restore" : "view-fullscreen"
                             text: KI18n.i18n("Full screen")
                             onClicked: player.toggleFullScreen()
                         }

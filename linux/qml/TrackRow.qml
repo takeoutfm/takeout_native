@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -34,7 +35,7 @@ QQC2.ItemDelegate {
      * a speaker in place of its number or over its cover, and its title in the accent colour.
      * Streams and live radio have no ETag, so they mark nothing.
      */
-    readonly property bool nowPlaying: etag.length > 0 && (Player.current?.etag ?? "") === etag
+    readonly property bool nowPlaying: etag.length > 0 && (Player.current.etag ?? "") === etag
     /** A control at the row's end (a podcast episode's Download). */
     property Component trailing: null
     /** Offers Remove from Playlist in the menu (a playlist's own rows), which emits [remove]. */
@@ -182,12 +183,12 @@ QQC2.ItemDelegate {
         QQC2.MenuItem {
             text: KI18n.i18n("Play Next")
             icon.name: "media-playlist-play"
-            onTriggered: applicationWindow().enqueueTrack(row.trackId, row.queueItem, false)
+            onTriggered: App.window.enqueueTrack(row.trackId, row.queueItem, false)
         }
         QQC2.MenuItem {
             text: KI18n.i18n("Add to Queue")
             icon.name: "media-playlist-append"
-            onTriggered: applicationWindow().enqueueTrack(row.trackId, row.queueItem, true)
+            onTriggered: App.window.enqueueTrack(row.trackId, row.queueItem, true)
         }
         QQC2.MenuSeparator {}
         QQC2.MenuItem {
@@ -196,7 +197,7 @@ QQC2.ItemDelegate {
             height: visible ? implicitHeight : 0
             text: KI18n.i18n("Add to Playlist…")
             icon.name: "list-add"
-            onTriggered: applicationWindow().addToPlaylist(row.trackId, row.title)
+            onTriggered: App.window.addToPlaylist(row.trackId, row.title)
         }
         QQC2.MenuItem {
             visible: row.etag.length > 0

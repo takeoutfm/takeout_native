@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -24,16 +25,16 @@ Kirigami.Dialog {
         trackId = id
         trackTitle = title
         playlists = null
-        Core.call("playlists", {}, (result) => playlists = result ?? [])
+        Core.call("playlists", {}, (result) => playlists = result ?? [], dialog)
         open()
     }
 
     function addTo(playlist) {
         close()
         Core.call("addTrackToPlaylist", {playlistId: playlist.id, trackId: trackId}, (r, error) => {
-            applicationWindow().showPassiveNotification(error ? KI18n.i18n("Couldn't add that")
+            App.window.showPassiveNotification(error ? KI18n.i18n("Couldn't add that")
                                                               : KI18n.i18n("Added to %1", playlist.name))
-        })
+        }, dialog)
     }
 
     ColumnLayout {
@@ -81,8 +82,8 @@ Kirigami.Dialog {
             if (value.length === 0) return
             Core.call("createPlaylist", {name: value}, (playlist, error) => {
                 if (playlist) dialog.addTo(playlist)
-                else applicationWindow().showPassiveNotification(KI18n.i18n("Couldn't create that playlist"))
-            })
+                else App.window.showPassiveNotification(KI18n.i18n("Couldn't create that playlist"))
+            }, dialog)
         }
     }
 }

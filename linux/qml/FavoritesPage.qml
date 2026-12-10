@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -29,7 +30,7 @@ AppPage {
             loading = false
             error = failure
             if (result) favorites = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -84,13 +85,13 @@ AppPage {
                 QQC2.Button {
                     icon.name: "media-playback-start"
                     text: KI18n.i18n("Play All")
-                    onClicked: applicationWindow().playCall("favoritesQueue", {startIndex: 0})
+                    onClicked: App.window.playCall("favoritesQueue", {startIndex: 0})
                 }
                 QQC2.Button {
                     icon.name: page.allDownloaded ? "edit-delete-remove" : "download"
                     text: page.allDownloaded ? KI18n.i18n("Remove Download") : KI18n.i18n("Download")
                     onClicked: page.allDownloaded ? Core.call("removeDownloads", {etags: page.etags})
-                                                  : applicationWindow().downloadCall("favoritesQueue", {startIndex: 0})
+                                                  : App.window.downloadCall("favoritesQueue", {startIndex: 0})
                 }
             }
             Repeater {
@@ -103,7 +104,7 @@ AppPage {
                     imageUri: modelData.coverUri
                     etag: modelData.etag
                     trackId: modelData.id
-                    onClicked: applicationWindow().playCall("favoritesQueue", {startIndex: index})
+                    onClicked: App.window.playCall("favoritesQueue", {startIndex: index})
                 }
             }
         }

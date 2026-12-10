@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -22,9 +23,9 @@ AppPage {
     readonly property var episode: index >= 0 ? details.episodes[index] : null
     readonly property var series: details?.series ?? null
     // Following the core (decision 017): playback and Mark as Played change it without a reload.
-    readonly property var progress: episode ? Core.episodeProgress[episode.eid] : undefined
-    readonly property bool started: progress?.type === "Started"
-    readonly property bool played: progress?.type === "Complete"
+    readonly property var playProgress: episode ? Core.episodeProgress[episode.eid] : undefined
+    readonly property bool started: playProgress?.type === "Started"
+    readonly property bool played: playProgress?.type === "Complete"
     readonly property var download: episode ? Core.downloadsByEtag[episode.eid] : undefined
 
     title: series?.title ?? ""
@@ -36,7 +37,7 @@ AppPage {
             loading = false
             error = failure
             if (result) details = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -105,21 +106,21 @@ AppPage {
                     text: `<a href="series">${page.series?.title ?? ""}</a>`
                     textFormat: Text.StyledText
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
-                    onLinkActivated: applicationWindow().open("PodcastPage", {seriesId: page.seriesId, series: page.series})
+                    onLinkActivated: App.window.open("PodcastPage", {seriesId: page.seriesId, series: page.series})
                     HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
                 }
                 QQC2.Label {
                     opacity: 0.7
                     text: [page.episode ? page.published(page.episode.date) : "",
                            page.played ? KI18n.i18n("Played")
-                           : page.started ? KI18n.i18n("%1 min left", page.progress.minutesLeft) : ""]
+                           : page.started ? KI18n.i18n("%1 min left", page.playProgress.minutesLeft) : ""]
                         .filter(s => s.length > 0).join(" · ")
                 }
                 // Partly heard: how far.
                 QQC2.ProgressBar {
                     visible: page.started
                     Layout.preferredWidth: Kirigami.Units.gridUnit * 12
-                    value: page.progress?.fraction ?? 0
+                    value: page.playProgress?.fraction ?? 0
                 }
 
                 Flow {
@@ -131,7 +132,7 @@ AppPage {
                         icon.name: "media-playback-start"
                         text: page.started ? KI18n.i18n("Resume") : KI18n.i18n("Play")
                         highlighted: true
-                        onClicked: applicationWindow().playCall("episodesQueue", page.queueArgs)
+                        onClicked: App.window.playCall("episodesQueue", page.queueArgs)
                     }
                     QQC2.Button {
                         visible: page.started
@@ -139,7 +140,7 @@ AppPage {
                         text: KI18n.i18n("Start Over")
                         onClicked: Core.call("episodesQueue", page.queueArgs, (queue) => {
                             if (queue) Player.play(queue, false, page.index)
-                        })
+                        }, page)
                     }
                     QQC2.Button {
                         icon.name: page.played ? "edit-undo" : "checkmark"
@@ -157,7 +158,7 @@ AppPage {
                         onClicked: {
                             if (page.download?.state === "Done") Core.call("removeDownloads", {etags: [page.episode.eid]})
                             else if (page.download?.state === "Failed") Core.call("retryDownload", {etag: page.episode.eid})
-                            else applicationWindow().downloadCall("episodesQueue", page.queueArgs, page.index)
+                            else App.window.downloadCall("episodesQueue", page.queueArgs, page.index)
                         }
                     }
                 }

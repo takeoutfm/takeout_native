@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -32,7 +33,7 @@ AppPage {
             if (result && playlistId !== "")
                 Core.call("playlistCovers", {playlistId: playlistId, trackCount: result.items.length},
                           (c) => { if (c) page.covers = c })
-        })
+        }, page)
     }
     property var covers: []
     Component.onCompleted: load()
@@ -83,7 +84,7 @@ AppPage {
 
     DeletePlaylistDialog {
         id: deleting
-        onDeleted: applicationWindow().pageStack.pop()
+        onDeleted: App.window.pageStack.pop()
     }
 
     ListView {
@@ -136,8 +137,8 @@ AppPage {
             // LIB-13: by its place in the playlist; the shared count then reloads the page.
             removable: page.playlistId !== ""
             onRemove: Core.call("removeFromPlaylist", {playlistId: page.playlistId, index: index}, (r, error) => {
-                if (error) applicationWindow().showPassiveNotification(KI18n.i18n("Couldn't remove %1", modelData.title))
-            })
+                if (error) App.window.showPassiveNotification(KI18n.i18n("Couldn't remove %1", modelData.title))
+            }, page)
         }
 
         LoadState {

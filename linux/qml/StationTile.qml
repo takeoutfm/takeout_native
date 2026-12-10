@@ -1,8 +1,10 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
+import TakeoutFM
 
 /**
  * A radio station: its image (streams have one) or an icon, name and description. A live
@@ -17,10 +19,10 @@ QQC2.ItemDelegate {
     readonly property string cover: onNow ? (onNow.track.imageUri || (onNow.show?.imageUri ?? "") || station.imageUri) : station.imageUri
 
     padding: Kirigami.Units.smallSpacing
-    onClicked: applicationWindow().playCall("stationQueue", {stationId: station.id})
+    onClicked: App.window.playCall("stationQueue", {stationId: station.id})
 
     /** A live station's page: its schedule and the shows coming up. */
-    function openPage() { applicationWindow().open("StationPage", {stationId: station.id, station: station}) }
+    function openPage() { App.window.open("StationPage", {stationId: station.id, station: station}) }
 
     // Right-click opens a live station's page too.
     TapHandler {

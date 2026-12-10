@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -26,7 +27,7 @@ AppPage {
             loading = false
             error = failure
             if (result) details = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -34,12 +35,12 @@ AppPage {
         Kirigami.Action {
             text: KI18n.i18n("Play")
             icon.name: "media-playback-start"
-            onTriggered: applicationWindow().playCall("albumQueue", {albumId: page.albumId})
+            onTriggered: App.window.playCall("albumQueue", {albumId: page.albumId})
         },
         Kirigami.Action {
             text: KI18n.i18n("Shuffle")
             icon.name: "media-playlist-shuffle"
-            onTriggered: applicationWindow().playCall("albumQueue", {albumId: page.albumId}, true)
+            onTriggered: App.window.playCall("albumQueue", {albumId: page.albumId}, true)
         },
         Kirigami.Action {
             readonly property var etags: (page.details?.tracks ?? []).map(t => t.etag).filter(e => e)
@@ -48,7 +49,7 @@ AppPage {
             icon.name: all ? "edit-delete-remove" : "download"
             displayHint: Kirigami.DisplayHint.AlwaysHide
             enabled: etags.length > 0
-            onTriggered: all ? Core.call("removeDownloads", {etags: etags}) : applicationWindow().downloadCall("albumQueue", {albumId: page.albumId})
+            onTriggered: all ? Core.call("removeDownloads", {etags: etags}) : App.window.downloadCall("albumQueue", {albumId: page.albumId})
         }
     ]
 
@@ -78,7 +79,7 @@ AppPage {
                     text: page.details?.artistId ? "<a href=\"artist\">%1</a>".arg(page.shown.artist) : (page.shown?.artist ?? "")
                     textFormat: Text.StyledText
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
-                    onLinkActivated: applicationWindow().open("ArtistPage", {artistId: page.details.artistId})
+                    onLinkActivated: App.window.open("ArtistPage", {artistId: page.details.artistId})
                     HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
                 }
                 QQC2.Label {
@@ -98,6 +99,7 @@ AppPage {
         Repeater {
             model: page.details?.tracks ?? []
             ColumnLayout {
+                id: track
                 required property var modelData
                 required property int index
                 readonly property bool newDisc: page.details.discCount > 1
@@ -106,17 +108,17 @@ AppPage {
                 spacing: 0
 
                 SectionHeading {
-                    visible: parent.newDisc
+                    visible: track.newDisc
                     level: 4
-                    text: KI18n.i18n("Disc %1", modelData.discNum)
+                    text: KI18n.i18n("Disc %1", track.modelData.discNum)
                 }
                 TrackRow {
-                    onClicked: applicationWindow().playCall("albumQueue", {albumId: page.albumId, startIndex: index})
-                    etag: modelData.etag
-                    trackId: modelData.id
-                    number: String(modelData.trackNum)
-                    title: modelData.title
-                    subtitle: modelData.artist !== page.shown?.artist ? modelData.artist : ""
+                    onClicked: App.window.playCall("albumQueue", {albumId: page.albumId, startIndex: track.index})
+                    etag: track.modelData.etag
+                    trackId: track.modelData.id
+                    number: String(track.modelData.trackNum)
+                    title: track.modelData.title
+                    subtitle: track.modelData.artist !== page.shown?.artist ? track.modelData.artist : ""
                 }
             }
         }

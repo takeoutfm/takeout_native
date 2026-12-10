@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -35,7 +36,7 @@ AppPage {
             loading = false
             error = failure
             if (result) stats = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
     onIntervalChanged: load()
@@ -87,93 +88,93 @@ AppPage {
             width: ListView.view.width
             focus: ListView.isCurrentItem
             sourceComponent: page.kind === 2 ? trackRow : itemRow
-        }
 
-        Component {
-            id: itemRow
-            KD.SubtitleDelegate {
-                id: row
-                readonly property var item: parent.modelData.item
-                readonly property bool artist: page.kind === 0
-                width: parent.width
-                text: item.name
-                subtitle: artist ? "" : item.artist
-                // An artist not in the library (a compilation's) has no id and no page.
-                readonly property bool opens: !artist || !!item.id
-                hoverEnabled: opens
-                onClicked: {
-                    if (!opens) return
-                    if (artist) applicationWindow().open("ArtistPage", {artistId: item.id, artist: item})
-                    else applicationWindow().open("AlbumPage", {albumId: item.id, album: item})
-                }
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-                    // An artist: round, as in the Artists list, with the artist icon when there's
-                    // no picture (the server gives artists here none).
-                    Kirigami.ShadowedImage {
-                        id: photo
-                        visible: row.artist
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                        radius: width / 2
-                        color: Kirigami.Theme.alternateBackgroundColor
-                        source: row.artist ? (row.item.imageUri ?? "") : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: width * Screen.devicePixelRatio
-                        sourceSize.height: height * Screen.devicePixelRatio
-                        Kirigami.Icon {
-                            anchors.centerIn: parent
-                            width: parent.width / 2
-                            height: width
-                            source: "view-media-artist"
-                            visible: photo.status !== Image.Ready
-                            color: Kirigami.Theme.disabledTextColor
+            Component {
+                id: itemRow
+                KD.SubtitleDelegate {
+                    id: row
+                    readonly property var item: entry.modelData.item
+                    readonly property bool artist: page.kind === 0
+                    width: parent.width
+                    text: item.name ?? ""
+                    subtitle: artist ? "" : (item.artist ?? "")
+                    // An artist not in the library (a compilation's) has no id and no page.
+                    readonly property bool opens: !artist || !!item.id
+                    hoverEnabled: opens
+                    onClicked: {
+                        if (!opens) return
+                        if (artist) App.window.open("ArtistPage", {artistId: item.id, artist: item})
+                        else App.window.open("AlbumPage", {albumId: item.id, album: item})
+                    }
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.largeSpacing
+                        // An artist: round, as in the Artists list, with the artist icon when there's
+                        // no picture (the server gives artists here none).
+                        Kirigami.ShadowedImage {
+                            id: photo
+                            visible: row.artist
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                            radius: width / 2
+                            color: Kirigami.Theme.alternateBackgroundColor
+                            source: row.artist ? (row.item.imageUri ?? "") : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: width * Screen.devicePixelRatio
+                            sourceSize.height: height * Screen.devicePixelRatio
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: parent.width / 2
+                                height: width
+                                source: "view-media-artist"
+                                visible: photo.status !== Image.Ready
+                                color: Kirigami.Theme.disabledTextColor
+                            }
                         }
-                    }
-                    Image {
-                        visible: !row.artist && source != ""
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.large
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.large
-                        source: row.artist ? "" : (row.item.coverUri ?? "")
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        sourceSize.width: width * Screen.devicePixelRatio
-                        sourceSize.height: height * Screen.devicePixelRatio
-                    }
-                    KD.TitleSubtitle {
-                        Layout.fillWidth: true
-                        title: row.text
-                        subtitle: row.subtitle
-                    }
-                    QQC2.Label {
-                        text: page.plays(row.parent.modelData.count)
-                        opacity: 0.7
+                        Image {
+                            visible: !row.artist && (row.item.coverUri ?? "") !== ""
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                            source: row.artist ? "" : (row.item.coverUri ?? "")
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: width * Screen.devicePixelRatio
+                            sourceSize.height: height * Screen.devicePixelRatio
+                        }
+                        KD.TitleSubtitle {
+                            Layout.fillWidth: true
+                            title: row.text
+                            subtitle: row.subtitle
+                        }
+                        QQC2.Label {
+                            text: page.plays(entry.modelData.count)
+                            opacity: 0.7
+                        }
                     }
                 }
             }
-        }
 
-        Component {
-            id: trackRow
-            TrackRow {
-                id: track
-                readonly property var item: parent.modelData.item
-                readonly property int count: parent.modelData.count
-                width: parent.width
-                title: item.title
-                subtitle: [item.artist, item.album].filter(s => s).join(" · ")
-                imageUri: item.coverUri ?? ""
-                trackId: item.id
-                etag: item.etag ?? ""
-                trailing: Component {
-                    QQC2.Label { text: page.plays(track.count); opacity: 0.7 }
+            Component {
+                id: trackRow
+                TrackRow {
+                    id: track
+                    readonly property var item: entry.modelData.item
+                    readonly property int count: entry.modelData.count
+                    width: parent.width
+                    title: item.title ?? ""
+                    subtitle: [item.artist, item.album].filter(s => s).join(" · ")
+                    imageUri: item.coverUri ?? ""
+                    trackId: item.id
+                    etag: item.etag ?? ""
+                    trailing: Component {
+                        QQC2.Label { text: page.plays(track.count); opacity: 0.7 }
+                    }
+                    onClicked: App.window.playCall("tracksQueue", {
+                        title: KI18n.i18n("Activity"),
+                        tracks: page.rows.map(c => c.item),
+                        startIndex: entry.index,
+                    })
                 }
-                onClicked: applicationWindow().playCall("tracksQueue", {
-                    title: KI18n.i18n("Activity"),
-                    tracks: page.rows.map(c => c.item),
-                    startIndex: parent.index,
-                })
             }
         }
 

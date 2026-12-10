@@ -1,8 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.delegates as KD
+import TakeoutFM
 
 /** An artist in a list: photo, name and genre; opens the artist. */
 KD.SubtitleDelegate {
@@ -14,7 +15,7 @@ KD.SubtitleDelegate {
     Layout.fillWidth: true
     text: artist.name
     subtitle: artist.genre
-    onClicked: applicationWindow().open("ArtistPage", {artistId: artist.id, artist: artist})
+    onClicked: App.window.open("ArtistPage", {artistId: artist.id, artist: artist})
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing

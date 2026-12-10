@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -17,14 +18,14 @@ QQC2.ItemDelegate {
     signal deleteRequested()
 
     padding: Kirigami.Units.smallSpacing
-    onClicked: applicationWindow().open("TracksPage", {title: playlist.name, playlistId: playlist.id})
+    onClicked: App.window.open("TracksPage", {title: playlist.name, playlistId: playlist.id})
 
     // Its covers, kept in the core until its track count changes (so revisits don't refetch).
     property var covers: []
     function loadCovers() {
         if (favorites) return
         Core.call("playlistCovers", {playlistId: playlist.id, trackCount: playlist.trackCount},
-                  (result) => { if (result) tile.covers = result })
+                  (result) => { if (result) tile.covers = result }, tile)
     }
     Component.onCompleted: loadCovers()
     Connections {

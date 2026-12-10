@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -33,7 +34,7 @@ AppPage {
             loading = false
             error = failure
             if (result) person = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 

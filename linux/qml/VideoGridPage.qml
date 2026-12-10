@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import TakeoutFM
 import org.kde.ki18n
@@ -27,7 +27,7 @@ AppPage {
             error = failure
             const list = (field ? result?.[field] : result) ?? []
             cards = prefix ? list.filter(c => c.id.startsWith(prefix)) : list
-        })
+        }, page)
     }
     Component.onCompleted: load()
 

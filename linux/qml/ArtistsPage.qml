@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -26,7 +27,7 @@ AppPage {
             loading = false
             error = failure
             artists = result ?? []
-        })
+        }, page)
     }
     Component.onCompleted: load()
 

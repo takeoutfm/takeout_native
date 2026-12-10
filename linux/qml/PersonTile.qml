@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import TakeoutFM
 
 /** Someone in the cast: round photo, name and role; opens their page. */
 QQC2.ItemDelegate {
@@ -12,7 +14,7 @@ QQC2.ItemDelegate {
 
     width: Kirigami.Units.gridUnit * 7
     padding: Kirigami.Units.smallSpacing
-    onClicked: applicationWindow().open("PersonPage", {personId: credit.personId, name: credit.name})
+    onClicked: App.window.open("PersonPage", {personId: credit.personId, name: credit.name})
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

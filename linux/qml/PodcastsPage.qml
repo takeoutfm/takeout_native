@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import TakeoutFM
 import org.kde.ki18n
@@ -22,7 +22,7 @@ AppPage {
             loading = false
             error = failure
             series = result ?? []
-        })
+        }, page)
     }
     onSubscribedOnlyChanged: load()
     Component.onCompleted: load()
@@ -59,7 +59,7 @@ AppPage {
             width: grid.cellWidth
             album: ({name: modelData.title, artist: modelData.author, coverUri: modelData.imageUri})
             opensAlbum: false
-            onClicked: applicationWindow().open("PodcastPage", {seriesId: modelData.id, series: modelData})
+            onClicked: App.window.open("PodcastPage", {seriesId: modelData.id, series: modelData})
             // Only the current tile holds the grid's focus (a reset leaves it on the first).
             focus: GridView.isCurrentItem
         }

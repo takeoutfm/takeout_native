@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Effects
@@ -80,7 +81,7 @@ Kirigami.Page {
             displayHint: Kirigami.DisplayHint.AlwaysHide
             onTriggered: {
                 Player.stop()
-                applicationWindow().pageStack.pop()
+                App.window.pageStack.pop()
             }
         }
     ]
@@ -140,7 +141,7 @@ Kirigami.Page {
                 HoverHandler { id: stationLink; enabled: !!page.live; cursorShape: Qt.PointingHandCursor }
                 TapHandler {
                     enabled: !!page.live
-                    onTapped: applicationWindow().open("StationPage", {stationId: page.live.stationId})
+                    onTapped: App.window.open("StationPage", {stationId: page.live.stationId})
                 }
             }
 

@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import TakeoutFM
 
 /** An album's cover, name and artist (or year); opens the album. */
 QQC2.ItemDelegate {
@@ -14,7 +16,7 @@ QQC2.ItemDelegate {
     padding: Kirigami.Units.smallSpacing
     /** Off for tiles that aren't albums (podcasts), which handle clicked themselves. */
     property bool opensAlbum: true
-    onClicked: if (opensAlbum) applicationWindow().open("AlbumPage", {albumId: album.id, album: album})
+    onClicked: if (opensAlbum) App.window.open("AlbumPage", {albumId: album.id, album: album})
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

@@ -21,8 +21,13 @@ public:
     /** QML's Core: the one main() made (the app has one core, created before QML loads). */
     static Core *create(QQmlEngine *, QJSEngine *);
 
-    /** TakeoutCore::call for QML: [callback] gets (result, error) on the main thread. */
-    Q_INVOKABLE void call(const QString &name, const QVariantMap &args = {}, const QJSValue &callback = {});
+    /**
+     * TakeoutCore::call for QML: [callback] gets (result, error) on the main thread. With an
+     * [owner] (the page or item the callback writes to), a reply that comes after the owner is
+     * gone is dropped: a page closed while its call ran no longer has properties to set.
+     */
+    Q_INVOKABLE void call(const QString &name, const QVariantMap &args = {}, const QJSValue &callback = {},
+                          QObject *owner = nullptr);
 };
 
 // QML's Player: the one main() made (core/Player, which has no QML of its own).

@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include <QJSEngine>
+#include <QPointer>
 
 namespace {
 Core *instance = nullptr;
@@ -18,10 +19,13 @@ Core *Core::create(QQmlEngine *, QJSEngine *)
     return instance;
 }
 
-void Core::call(const QString &name, const QVariantMap &args, const QJSValue &callback)
+void Core::call(const QString &name, const QVariantMap &args, const QJSValue &callback, QObject *owner)
 {
     if (!callback.isCallable()) return TakeoutCore::call(name, args);
-    TakeoutCore::call(name, args, [this, name, callback](const QVariant &value, const QVariant &failure) {
+    const bool owned = owner != nullptr;
+    TakeoutCore::call(name, args, [this, name, callback, owned, owner = QPointer<QObject>(owner)](
+                                      const QVariant &value, const QVariant &failure) {
+        if (owned && !owner) return;
         QJSEngine *engine = qjsEngine(this);
         if (!engine) return;
         // A callback that throws would otherwise fail without a word.

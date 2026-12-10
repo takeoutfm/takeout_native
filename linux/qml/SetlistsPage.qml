@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -49,7 +50,7 @@ AppPage {
                 pages = result.pages
                 if (result.url) url = result.url
             }
-        })
+        }, page)
     }
     function searchNow() {
         load({city: cityField.text.trim(), venue: venueField.text.trim(), year: yearField.text.trim()}, 1)
@@ -61,7 +62,7 @@ AppPage {
             text: KI18n.i18n("Tour Setlist")
             tooltip: KI18n.i18n("What the current tour usually plays")
             icon.name: "view-calendar-list"
-            onTriggered: applicationWindow().open("SetlistPage", {tourArtistId: page.artistId, artistName: page.artistName})
+            onTriggered: App.window.open("SetlistPage", {tourArtistId: page.artistId, artistName: page.artistName})
         }
     ]
 
@@ -123,7 +124,7 @@ AppPage {
                 id: row
                 required property var modelData
                 Layout.fillWidth: true
-                onClicked: applicationWindow().open("SetlistPage", {setlistId: modelData.id})
+                onClicked: App.window.open("SetlistPage", {setlistId: modelData.id})
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.largeSpacing
                     QQC2.Label {

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -40,13 +41,13 @@ AppPage {
             error = failure
             setlist = result ?? null
             noTour = isTour && !failure && !result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
     function play(index) {
-        if (isTour) applicationWindow().playCall("tourQueue", {artistId: tourArtistId, startIndex: index})
-        else applicationWindow().playCall("setlistQueue", {setlistId: setlistId, startIndex: index})
+        if (isTour) App.window.playCall("tourQueue", {artistId: tourArtistId, startIndex: index})
+        else App.window.playCall("setlistQueue", {setlistId: setlistId, startIndex: index})
     }
 
     readonly property int matched: (isTour ? setlist?.matched : show?.matched) ?? 0
@@ -64,7 +65,7 @@ AppPage {
             text: KI18n.i18n("Tour Setlist")
             icon.name: "view-calendar-list"
             displayHint: Kirigami.DisplayHint.AlwaysHide
-            onTriggered: applicationWindow().open("SetlistPage", {tourArtistId: page.setlist.artistId, artistName: page.setlist.artistName})
+            onTriggered: App.window.open("SetlistPage", {tourArtistId: page.setlist.artistId, artistName: page.setlist.artistName})
         }
     ]
 

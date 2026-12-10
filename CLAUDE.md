@@ -116,6 +116,12 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   `Player` / `VideoView`. `src/Core` is the QML singleton (its constructor needs a parent, else
   QML makes a second core). Two QtCore `Settings` objects only read the file when created: share
   one.
+- Linux QML stays qmllint-clean (`cmake --build linux/build --target takeoutfm_qmllint`: no
+  output, exit 0): every file starts `pragma ComponentBehavior: Bound` (delegates declare
+  `required property var modelData` / `int index`; inner items reach them by the delegate's
+  id), the window is `App.window` (typed; never Kirigami's `applicationWindow()`), and a
+  `Core.call` whose callback writes to a page or item passes it as the owner
+  (`Core.call(name, args, result => …, page)`), so a reply after the page closed is dropped.
 - TV: keep server access in the `data/` layer; JetStream's screens talk to `MovieRepository`,
   mapped by `TakeoutMovieRepository` (see `docs/design/android-apps.md`).
 

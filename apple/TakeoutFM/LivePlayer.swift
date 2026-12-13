@@ -50,7 +50,7 @@ func programTitle(_ p: LiveProgram) -> String {
  * Live TV with VLCKit, as the other apps' live players: plays whatever is on a channel from
  * where it is now by the server's clock, then follows the schedule (the shared `tune` decides
  * what's on: a program from its offset, break music fading out when the next program cuts it
- * off, or the up-next slate). Pausing puts you behind live until the program's file ends or
+ * off, or the up-next slate). Pausing or rewinding puts you behind live until the program's file ends or
  * Jump to Live. Watch progress isn't written, so flipping past things doesn't fill Continue
  * Watching.
  */
@@ -109,6 +109,8 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
     private var proxied: String?
     /** This program's subtitles were set as picked last (once VLC listed them). */
     private var subtitlesChosen = false
+    /** How near live a place counts as live (as the TV's: a seek lands about where it was asked). */
+    private let liveSlackMs: Int64 = 2_000
     /** The program's (or song's) picture, for the lock screen and Control Center. */
     private var artwork: LoadedArtwork?
     private var artworkTask: Task<Void, Never>?
@@ -203,6 +205,58 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         } else {
             player.play()
         }
+    }
+
+    /**
+     * Rewinds or goes forward [seconds] in the program (LIVE-8, as the TV's << and >>): back from
+     * live puts the viewer behind live, so the program plays on past its slot; forward never
+     * goes past live, and reaching it while playing is being at live again (paused, still behind).
+     */
+    func jump(seconds: Int32) {
+        guard playingProgram, started, let live = livePositionMs else { return }
+        let target = max(0, mediaPositionMs + Int64(seconds) * 1000)
+        if target < live - liveSlackMs {
+            player.time = VLCTime(int: Int32(clamping: target))
+            behind = true
+        } else {
+            player.time = VLCTime(int: Int32(clamping: live))
+            // playing (a seek buffers, so not paused rather than isPlaying)
+            if behind && player.state != .paused { backAtLive() }
+        }
+        positionChanged()
+    }
+
+    /** Where the viewer is in the program (epoch ms by the guide's clock): live, or behind it. */
+    var watchingMs: Int64 {
+        guard behind, playingProgram, started, let p = program else { return now }
+        return p.startMs + mediaPositionMs
+    }
+
+    /**
+     * Where live is in the program's media now (ms from its start), while a program plays: by
+     * the clock, less how far a viewer at live trails it (the stream's start-up, a few seconds).
+     */
+    private var livePositionMs: Int64? {
+        guard playingProgram, let p = program, let tuned else { return nil }
+        return serverNowMs(skewMs: tuned.skewMs) - p.startMs - liveLagMs
+    }
+
+    /** How far the picture trails the clock while at live (measured as it plays). */
+    private var liveLagMs: Int64 = 0
+    /** A longer "lag" is a place not yet right (the file still seeking to its start). */
+    private let maxLiveLagMs: Int64 = 30_000
+
+    /** At live again after being behind: the slot's end retunes again (the one passed by is gone). */
+    private func backAtLive() {
+        behind = false
+        guard let tuned else { return }
+        wait(ms: tuned.untilMs - serverNowMs(skewMs: tuned.skewMs))
+    }
+
+    /** The place shown moved: the progress bar and Now Playing follow at once. */
+    private func positionChanged() {
+        objectWillChange.send()
+        updateNowPlaying()
     }
 
     func selectAudio(_ index: Int32) {
@@ -330,6 +384,7 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
                 url = stream.url
             }
             guard let url else { throw URLError(.badURL) }
+            liveLagMs = 0
             let media = VLCMedia(url: url)
             if offsetMs > 0 { media.addOption(":start-time=\(Double(offsetMs) / 1000)") }
             player.media = media
@@ -489,18 +544,29 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         // VLCKit 3 keeps saying "buffering" while it plays; a moving clock shows it started.
         if !started && player.isPlaying { didStart() }
         if playingProgram && Date().timeIntervalSince(lastWatchSave) > 60 { saveWatch() }
+        // at live, how far the picture trails the clock: live for rewinding and going forward
+        // (once started, and only a lag that's a lag: before the start-time seek, the place is 0)
+        if started && playingProgram && !behind && player.isPlaying, let p = program, let tuned,
+           case let lag = serverNowMs(skewMs: tuned.skewMs) - p.startMs - mediaPositionMs,
+           lag >= 0 && lag < maxLiveLagMs {
+            liveLagMs = lag
+        }
         // Tracks can appear after the first frames (e.g. subtitles in a later cluster).
         if started && !subtitlesChosen { subtitlesChosen = player.applySubtitlePreference() }
         if started && (audioTracks.isEmpty || subtitleTracks.isEmpty) { refreshTracks() }
     }
 }
 
-/** The system's controls for live TV: play / pause of a program only (pausing puts it behind live), as in the player. */
+/**
+ * The system's controls for live TV, as in the player: play / pause and skip back and ahead, of a
+ * program only (pausing or rewinding puts it behind live; ahead stops at live).
+ */
 extension LivePlayerModel: SystemControllable {
-    var systemCommands: SystemCommands { SystemCommands(playPause: playingProgram) }
+    var systemCommands: SystemCommands { SystemCommands(playPause: playingProgram, skip: playingProgram) }
     func systemPlay() { if !isPlaying { togglePause() } }
     func systemPause() { if isPlaying { togglePause() } }
     func systemTogglePlay() { togglePause() }
+    func systemSkip(seconds: Double) { jump(seconds: Int32(seconds.rounded())) }
     func publishNowPlaying() { updateNowPlaying() }
 }
 
@@ -605,7 +671,7 @@ struct LiveProgress: View {
         if let p = live.program {
             HStack(spacing: 10) {
                 Text(clockTime(p.startMs))
-                ProgressView(value: Double(min(max(live.now - p.startMs, 0), p.endMs - p.startMs)),
+                ProgressView(value: Double(min(max(live.watchingMs - p.startMs, 0), p.endMs - p.startMs)),
                              total: Double(max(p.endMs - p.startMs, 1)))
                     .tint(.white)
                 Text(clockTime(p.endMs))

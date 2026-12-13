@@ -27,9 +27,9 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 - **LIVE-7** Break music plays even when the video is hidden: a song's cover art must not hold
   up its audio.
 - **LIVE-8** Pause puts the viewer **behind live**: the program plays on from there until it
-  ends; Jump to Live tunes again. Rewinding (the remote's <<, where the player allows it) does
-  the same, so the slot's end doesn't cut the program off; going forward stops at live, and
-  reaching it while playing is being at live again. Back from sleep or the background, a viewer
+  ends; Jump to Live tunes again. Rewinding (the remote's <<, the Mac and iOS players' ±10 s,
+  where the player allows it) does the same, so the slot's end doesn't cut the program off;
+  going forward stops at live, and reaching it while playing is being at live again. Back from sleep or the background, a viewer
   at live is tuned to what's on now (what played on meanwhile is gone by); one behind live stays
   put, also when the screen is rebuilt (the TV's activity recreated: it went back to live after
   a pause through the screensaver).
@@ -50,8 +50,8 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
   the schedule, with the slate in the small window during breaks.
 - **LIVE-14** The system's controls follow the channel while it plays (PLAY-11): the program
   (or the song during break music, or what's up next on the slate), the channel, and its
-  picture, as a live stream; play/pause only, and only during a program (pausing puts it
-  behind live, LIVE-8). Closing the player hands them back to the music.
+  picture, as a live stream; play/pause, and skip back and ahead on Mac/iOS (never past live),
+  only during a program (pausing or rewinding puts it behind live, LIVE-8). Closing the player hands them back to the music.
 
 ## Status
 
@@ -63,13 +63,13 @@ Server design: the Go project's `CHANNELS.md`. Design: [../design/live-tv.md](..
 | LIVE-6 never early | ✅ waits until the end | ✅ | ✅ | ✅ |
 | LIVE-7 music under a hidden video | ✅ Media3 plays audio without a surface | ✅ | ✅ VLC the same | ✅ |
 | LIVE-8 behind live, Jump to Live | ✅ | ✅ | ✅ | ✅ |
-| LIVE-8 rewinding puts you behind, forward stops at live | ✅ seen on the emulator (media keys through the session; the on-screen controls still don't seek) | ✅ seen on the Chromecast (the remote's << and >>; rewound, the film played past its slot) | ⚠️ not checked | ⚠️ not checked |
+| LIVE-8 rewinding puts you behind, forward stops at live | ✅ seen on the emulator (media keys through the session; the on-screen controls still don't seek) | ✅ seen on the Chromecast (the remote's << and >>; rewound, the film played past its slot) | ✅ ±10 s buttons, ←/→ on the Mac and the system's skip back/ahead: back puts it behind live (Jump to Live, "Behind live"), ahead returns to live (seen on the Mac and the iPhone simulator) | ⚠️ not checked |
 | LIVE-8 retunes after sleep or the background | ⚠️ retuning not checked; behind live kept in the activity's saved state across a recreated activity, paused or playing (seen on the emulator); after the process ends in the background, the same state, not yet seen | ✅ paused through the screensaver, still behind live (Chromecast); kept across a recreated activity, paused or playing (seen, forced by a font-scale change) | ⚠️ on wake (Mac), back from the background (iOS); not yet seen on a real wake | ⚠️ not checked |
 | LIVE-10 track choices | ✅ | ✅ | ✅ | ✅ |
 | LIVE-11 keeps the place of what's watched | ⚠️ written (pause, leaving, the background), not yet seen | ✅ seen on the Chromecast | ⚠️ written (pause, leaving, each minute, before sleep or the background), not yet seen | ⚠️ written (pause, leaving, each minute, before sleep), not yet seen |
 | LIVE-12 never freezes | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ |
 | LIVE-13 picture-in-picture | ✅ | — | ⚠️ Mac: floats on top (P), seen; iOS: none until VLCKit 4 | — |
-| LIVE-14 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing and play/pause (iPhone: info and commands seen; Mac: pause and resume, a minute paused too) | ⚠️ not checked |
+| LIVE-14 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing, play/pause and skip back/ahead (iPhone: info and commands seen; Mac: pause and resume, a minute paused too; skip back showed "Behind live", ahead returned to live) | ⚠️ not checked |
 
 None on the watch or in tofm. LIVE-6 and LIVE-7 were found on Linux (2026-11-14); the others
 hold by how they wait (until the slot's end) and by their engines.

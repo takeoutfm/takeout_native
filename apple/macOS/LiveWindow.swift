@@ -5,8 +5,9 @@ import SwiftUI
 /**
  * The Live window: one channel at a time, picked from the Live page (picking another retunes
  * this window). Laid out as the video window, with live's differences: the program's progress
- * in the slider's place with LIVE at its end (Jump to Live after a pause), no seeking. Space pauses, L jumps to
- * live, F toggles full screen.
+ * in the slider's place with LIVE at its end (Jump to Live after a pause or rewinding), and ±10 s
+ * that never go past live (LIVE-8). Space pauses, ← and → rewind and go forward, L jumps to live,
+ * F toggles full screen.
  */
 struct LiveWindowView: View {
     @EnvironmentObject private var model: AppModel
@@ -38,8 +39,9 @@ struct LiveWindowView: View {
                     if floating.isFloating {
                         VStack {
                             Spacer()
-                            // live: play/pause only (behind live, L jumps back)
+                            // behind live, L jumps back
                             FloatingControls(isPlaying: live.isPlaying, togglePlay: { live.togglePause(); poke() },
+                                             jump: live.playingProgram ? { live.jump(seconds: $0); poke() } : nil,
                                              restore: floating.toggle)
                         }
                     } else {
@@ -57,6 +59,8 @@ struct LiveWindowView: View {
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.space) { live.togglePause(); poke(); return .handled }
+        .onKeyPress(.leftArrow) { live.jump(seconds: -10); poke(); return .handled }
+        .onKeyPress(.rightArrow) { live.jump(seconds: 10); poke(); return .handled }
         .onKeyPress("l") { if live.behind { live.tune() }; return .handled }
         .onKeyPress("f") { toggleFullScreen(); return .handled }
         .onKeyPress("p") { floating.toggle(); poke(); return .handled }
@@ -104,10 +108,16 @@ struct LiveWindowView: View {
                 LiveProgress(live: live, jumped: poke)
                 HStack(spacing: 18) {
                     if live.playingProgram {
+                        Button { live.jump(seconds: -10); poke() } label: { Image(systemName: "gobackward.10") }
+                            .help("Back 10 Seconds (←)")
                         Button { live.togglePause(); poke() } label: {
                             Image(systemName: live.isPlaying ? "pause.fill" : "play.fill").font(.title)
                         }
                         .help(live.isPlaying ? "Pause" : "Play")
+                        // ahead only as far as live
+                        Button { live.jump(seconds: 10); poke() } label: { Image(systemName: "goforward.10") }
+                            .help("Ahead 10 Seconds (→)")
+                            .disabled(!live.behind)
                     }
                     Spacer()
                     LiveTrackMenus(live: live)

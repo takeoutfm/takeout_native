@@ -58,11 +58,11 @@ final class SystemControls {
         center.nextTrackCommand.addTarget { [unowned self] _ in send { $0.systemNext() } }
         center.previousTrackCommand.addTarget { [unowned self] _ in send { $0.systemPrevious() } }
         center.skipForwardCommand.addTarget { [unowned self] event in
-            let seconds = (event as? MPSkipIntervalCommandEvent)?.interval ?? 10
+            let seconds = (event as? MPSkipIntervalCommandEvent).map(\.interval).flatMap { $0 > 0 ? $0 : nil } ?? 10
             return send { $0.systemSkip(seconds: seconds) }
         }
         center.skipBackwardCommand.addTarget { [unowned self] event in
-            let seconds = (event as? MPSkipIntervalCommandEvent)?.interval ?? 10
+            let seconds = (event as? MPSkipIntervalCommandEvent).map(\.interval).flatMap { $0 > 0 ? $0 : nil } ?? 10
             return send { $0.systemSkip(seconds: -seconds) }
         }
         center.changePlaybackPositionCommand.addTarget { [unowned self] event in

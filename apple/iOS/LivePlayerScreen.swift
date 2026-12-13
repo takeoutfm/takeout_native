@@ -5,8 +5,8 @@ import UIKit
 
 /**
  * Live TV full screen on iPhone and iPad, in the video player's layout (`PlayerChrome`): the
- * program's progress in the slider's place with LIVE at its end (Jump to Live after a pause),
- * no seeking. Channels change from the Live page. A tap shows or hides the controls.
+ * program's progress in the slider's place with LIVE at its end (Jump to Live after a pause or
+ * rewinding), and ±10 s that never go past live (LIVE-8). Channels change from the Live page. A tap shows or hides the controls.
  */
 struct LivePlayerScreen: View {
     let request: LiveRequest
@@ -74,11 +74,18 @@ struct LivePlayerScreen: View {
     private var controls: some View {
         PlayerChrome(close: { dismiss() }) {
             if live.playingProgram {
-                Button { live.togglePause(); hideLater() } label: {
-                    Image(systemName: live.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 44))
+                HStack(spacing: 44) {
+                    Button { live.jump(seconds: -10); hideLater() } label: { Image(systemName: "gobackward.10").font(.title) }
+                    Button { live.togglePause(); hideLater() } label: {
+                        Image(systemName: live.isPlaying ? "pause.fill" : "play.fill").font(.system(size: 44))
+                    }
+                    // the loading spinner takes its place, as in Apple's player
+                    .opacity(live.isBuffering ? 0 : 1)
+                    // ahead only as far as live
+                    Button { live.jump(seconds: 10); hideLater() } label: { Image(systemName: "goforward.10").font(.title) }
+                        .disabled(!live.behind)
+                        .opacity(live.behind ? 1 : 0.4)
                 }
-                // the loading spinner takes its place, as in Apple's player
-                .opacity(live.isBuffering ? 0 : 1)
             }
         } titles: {
             LiveBanner(live: live)

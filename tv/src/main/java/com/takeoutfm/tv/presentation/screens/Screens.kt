@@ -63,6 +63,7 @@ enum class Screens(
     Podcasts(isMusicTab = true),
     Artist(listOf(ArtistScreen.ArtistIdBundleKey)),
     Album(listOf(AlbumScreen.AlbumIdBundleKey)),
+    CompilationAlbum(listOf(AlbumScreen.AlbumIdBundleKey, AlbumScreen.DiscBundleKey)),
     Playlist(listOf(PlaylistScreen.PlaylistIdBundleKey, PlaylistScreen.PlaylistNameBundleKey)),
     Podcast(listOf(PodcastScreen.SeriesIdBundleKey)),
     Station(listOf(com.takeoutfm.tv.presentation.screens.music.radio.StationScreen.StationIdBundleKey)),

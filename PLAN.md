@@ -56,9 +56,9 @@ Albums in compilations (a compilation's discs browsed and played as the original
 server (0.34) and every app but the watch show a compilation's albums as the web does
 (LIB-18: an Albums row, Play / Shuffle / Add to queue per album, Play disc), and Android Auto
 opens a compilation to Play all and its albums. **An album's own page** (a card
-opens it: Play, Shuffle, Add to queue, Download, its tracks; the card's menu plays it) is kept
-and planned for every app: built on Mac/iOS, the phone, Linux and tofm; **to do: the TV (no
-Download: it has no downloads)** (LIB-18); the watch has no Albums row yet:
+opens it: Play, Shuffle, Add to queue, Download, its tracks; the card's menu plays it) is built
+in every app with the Albums row (the TV's without Download: it has no downloads) (LIB-18); the
+watch has no Albums row yet:
 [docs/design/compilation-albums.md](docs/design/compilation-albums.md).
 
 ## Testing

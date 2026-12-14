@@ -61,6 +61,7 @@ import com.takeoutfm.tv.presentation.screens.login.LoginScreen
 import com.takeoutfm.tv.presentation.screens.login.SessionViewModel
 import com.takeoutfm.tv.presentation.screens.movies.MovieDetailsScreen
 import com.takeoutfm.tv.presentation.screens.music.album.AlbumScreen
+import com.takeoutfm.tv.presentation.screens.music.album.CompilationAlbumScreen
 import com.takeoutfm.tv.presentation.screens.music.artist.ArtistScreen
 import com.takeoutfm.tv.presentation.screens.music.player.MiniPlayer
 import com.takeoutfm.tv.presentation.screens.music.player.MusicPlayerScreen
@@ -368,6 +369,30 @@ private fun AppContent(
                         },
                         onAlbumClick = { album ->
                             navController.navigate(Screens.Album.withArgs(album.id))
+                        },
+                        onCompilationAlbumClick = { albumId, disc ->
+                            navController.navigate(Screens.CompilationAlbum.withArgs(albumId, disc))
+                        },
+                        onPlay = { ref ->
+                            navController.navigate(Screens.MusicPlayer.withArgs(ref.encode()))
+                        },
+                        onBackPressed = {
+                            if (navController.navigateUp()) {
+                                isComingBackFromDifferentScreen = true
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = Screens.CompilationAlbum(),
+                    arguments = listOf(
+                        navArgument(AlbumScreen.AlbumIdBundleKey) { type = NavType.StringType },
+                        navArgument(AlbumScreen.DiscBundleKey) { type = NavType.IntType },
+                    )
+                ) {
+                    CompilationAlbumScreen(
+                        onArtistClick = { artistId ->
+                            navController.navigate(Screens.Artist.withArgs(artistId))
                         },
                         onPlay = { ref ->
                             navController.navigate(Screens.MusicPlayer.withArgs(ref.encode()))

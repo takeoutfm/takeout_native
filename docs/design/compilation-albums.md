@@ -3,9 +3,8 @@
 **Status: server and web built (server 0.34.0); the apps show a compilation's albums as the
 web does (LIB-18 in [../requirements/library.md](../requirements/library.md)), not yet seen
 against a server with `Albums`.** Android Auto opens a compilation to Play all and its albums (PLAT-1).
-An album's own page and downloading one album: kept, and planned for every app; built on
-Mac/iOS, the phone, Linux and tofm (below). To do: the TV (the page without Download); the
-watch has no Albums row yet.
+An album's own page and downloading one album: built in every app with the Albums row
+(below; the TV's without Download); the watch has no Albums row yet.
 
 A compilation such as Black Sabbath's *Anno Domini: 1989–1995*, the Eagles' *Legacy*, *The
 Beatles in Mono* or Dire Straits' *The Studio Albums 1978–1991* is often a set of original
@@ -304,8 +303,10 @@ queue's `location` to the group key before `downloadQueue`.
 **tofm** (built): `Tofm::compilationAlbumPage`; Enter on an Albums row opens it, `a` adds the
 album. `downloadCall` takes the group key.
 
-**Planned for the TV.** The same page without Download (the TV has no downloads), from
-`AlbumDetails` and `discsQueue`.
+**The TV** (built): `CompilationAlbumScreen` in `AlbumScreen.kt`, route
+`CompilationAlbum/{albumId}/{disc}`: the album screen's header (its cover, name, artist, year,
+track count and "From …") with Play and Artist, as its other albums, and the tracks. No
+Download (the TV has no downloads) and no card menu (its other album cards have none).
 
 ## Use cases
 
@@ -333,5 +334,5 @@ album. `downloadCall` takes the group key.
 4. ~~The web UI's release page shows the albums~~ — released in 0.34.0.
 5. ~~Server: an album's cover on its tracks in a compilation's playlists~~ — built, not yet
    released (after 0.34.0).
-6. **An album's own page and its download in every app** — built on Mac/iOS, the phone,
-   Linux and tofm (above). To do: the TV (no Download); each updates LIB-18's status row.
+6. ~~**An album's own page and its download in every app**~~ — built (above; the TV
+   without Download).

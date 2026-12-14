@@ -84,6 +84,8 @@ import kotlinx.coroutines.launch
 
 object AlbumScreen {
     const val AlbumIdBundleKey = "albumId"
+    /** A compilation album's first disc (LIB-18). */
+    const val DiscBundleKey = "disc"
 }
 
 /** An album: cover and play buttons, its track list, then similar albums. */
@@ -91,6 +93,8 @@ object AlbumScreen {
 fun AlbumScreen(
     onArtistClick: (artistId: String) -> Unit,
     onAlbumClick: (Album) -> Unit,
+    /** An album within this compilation (LIB-18): its own page, by its first disc. */
+    onCompilationAlbumClick: (albumId: String, disc: Int) -> Unit,
     onPlay: (QueueRef) -> Unit,
     onBackPressed: () -> Unit,
     viewModel: AlbumScreenViewModel = hiltViewModel(),
@@ -111,6 +115,7 @@ fun AlbumScreen(
                     onArtistClick(s.details.artistId)
                 },
                 onAlbumClick = onAlbumClick,
+                onCompilationAlbumClick = { disc -> onCompilationAlbumClick(s.details.album.id, disc) },
                 onPlay = onPlay,
             )
         }
@@ -123,6 +128,7 @@ private fun AlbumContent(
     focusMemory: FocusMemory,
     onArtistClick: () -> Unit,
     onAlbumClick: (Album) -> Unit,
+    onCompilationAlbumClick: (disc: Int) -> Unit,
     onPlay: (QueueRef) -> Unit,
 ) {
     val albumId = details.album.id
@@ -143,16 +149,13 @@ private fun AlbumContent(
                 onArtistClick = onArtistClick,
             )
         }
-        // A compilation's albums (LIB-18): each card plays its album.
+        // A compilation's albums (LIB-18): each card opens the album's own page.
         if (details.albums.isNotEmpty()) item(key = "albums") {
             AlbumRow(
                 title = stringResource(R.string.music_compilation_albums),
                 albums = details.albums.map { it.album.copy(id = "disc-${it.disc}") },
                 onAlbumClick = { tile ->
-                    details.albums.firstOrNull { "disc-${it.disc}" == tile.id }?.let {
-                        focusMemory.lastKey.value = null
-                        onPlay(QueueRef.Discs(albumId, it.disc, it.lastDisc))
-                    }
+                    details.albums.firstOrNull { "disc-${it.disc}" == tile.id }?.let { onCompilationAlbumClick(it.disc) }
                 },
                 focusMemory = focusMemory,
                 keyPrefix = "albums-",
@@ -337,9 +340,12 @@ private fun AlbumHeader(
     details: AlbumDetails,
     onPlay: () -> Unit,
     onArtistClick: () -> Unit,
+    /** What it heads: the release, or an album within it (LIB-18). */
+    album: Album = details.album,
+    /** The line under the artist; else the year, type and track count. */
+    facts: List<String>? = null,
 ) {
     val childPadding = rememberChildPadding()
-    val album = details.album
     // Focusing a button scrolls the whole header into view, not just the button.
     val bringIntoView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -403,7 +409,7 @@ private fun AlbumHeader(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                val facts = listOfNotNull(
+                val line = facts ?: listOfNotNull(
                     album.year.ifEmpty { null },
                     album.type.takeIf { it.isNotEmpty() && it != "Album" },
                     pluralStringResource(
@@ -411,7 +417,7 @@ private fun AlbumHeader(
                     ),
                 )
                 Text(
-                    text = facts.joinToString(" · "),
+                    text = line.joinToString(" · "),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                     modifier = Modifier.padding(top = 8.dp),
@@ -458,6 +464,145 @@ class AlbumScreenViewModel @Inject constructor(
     val state: StateFlow<AlbumState> = _state.asStateFlow()
 
     /** The track or card that last had focus, so Back from the player returns to it. */
+    val focusedKey = mutableStateOf<String?>(null)
+
+    init {
+        load()
+    }
+
+    fun load() {
+        _state.value = AlbumState.Loading
+        viewModelScope.launch {
+            _state.value = try {
+                AlbumState.Ready(repository.albumDetails(albumId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AlbumState.Error
+            }
+        }
+    }
+}
+
+/**
+ * One album within a compilation (LIB-18): its own cover, name and year, "From <compilation>",
+ * Play and Artist, and the compilation's tracks on its discs ("Disc 1 of 2" when it spans
+ * several). It's made from the compilation, as the matched release usually isn't in the library.
+ * No Download: the TV has no downloads.
+ */
+@Composable
+fun CompilationAlbumScreen(
+    onArtistClick: (artistId: String) -> Unit,
+    onPlay: (QueueRef) -> Unit,
+    onBackPressed: () -> Unit,
+    viewModel: CompilationAlbumViewModel = hiltViewModel(),
+) {
+    BackHandler(onBack = onBackPressed)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    when (val s = state) {
+        AlbumState.Loading -> DetailsSkeleton(Modifier.fillMaxSize())
+        AlbumState.Error -> Error(Modifier.fillMaxSize(), onRetry = viewModel::load)
+        is AlbumState.Ready -> {
+            // Gone if a later sync no longer finds the album on these discs.
+            val inAlbum = s.details.albums.firstOrNull { it.disc == viewModel.disc }
+            if (inAlbum == null) {
+                Error(Modifier.fillMaxSize(), onRetry = viewModel::load)
+                return
+            }
+            val focusMemory = rememberFocusMemory(viewModel.focusedKey)
+            RestoreRememberedFocus(focusMemory)
+            CompilationAlbumContent(
+                details = s.details,
+                inAlbum = inAlbum,
+                focusMemory = focusMemory,
+                onArtistClick = {
+                    focusMemory.lastKey.value = null
+                    onArtistClick(s.details.artistId)
+                },
+                onPlay = onPlay,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompilationAlbumContent(
+    details: AlbumDetails,
+    inAlbum: CompilationAlbum,
+    focusMemory: FocusMemory,
+    onArtistClick: () -> Unit,
+    onPlay: (QueueRef) -> Unit,
+) {
+    val albumId = details.album.id
+    val childPadding = rememberChildPadding()
+    val tracks = remember(details, inAlbum) { details.tracks.filter { it.discNum in inAlbum.discs } }
+    var menuTrack by remember { mutableStateOf<Track?>(null) }
+    menuTrack?.let { TrackMenuDialog(it, onDismissRequest = { menuTrack = null }) }
+    LazyColumn(
+        contentPadding = PaddingValues(bottom = 108.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "header") {
+            AlbumHeader(
+                details = details,
+                album = inAlbum.album.copy(artist = details.album.artist),
+                facts = listOfNotNull(
+                    inAlbum.album.year.ifEmpty { null },
+                    pluralStringResource(R.plurals.music_track_count, tracks.size, tracks.size),
+                    stringResource(R.string.music_compilation_from, details.album.name),
+                ),
+                onPlay = {
+                    focusMemory.lastKey.value = null
+                    onPlay(QueueRef.Discs(albumId, inAlbum.disc, inAlbum.lastDisc))
+                },
+                onArtistClick = onArtistClick,
+            )
+        }
+        itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
+            val firstOfDisc = index == 0 || tracks[index - 1].discNum != track.discNum
+            Column(Modifier.padding(horizontal = childPadding.start)) {
+                // "Disc 2 of 2", with the disc's own title unless it's the album's.
+                if (inAlbum.discCount > 1 && firstOfDisc) {
+                    val number = track.discNum - inAlbum.disc + 1
+                    Text(
+                        text = if (inAlbum.names(track.discNum) || track.discTitle.isEmpty()) {
+                            stringResource(R.string.music_album_disc_of, number, inAlbum.discCount)
+                        } else {
+                            stringResource(R.string.music_album_disc_of_titled, number, inAlbum.discCount, track.discTitle)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 16.dp),
+                    )
+                }
+                TrackListItem(
+                    track = track,
+                    showArtist = track.artist != details.album.artist,
+                    onClick = { onPlay(QueueRef.Discs(albumId, inAlbum.disc, inAlbum.lastDisc, index)) },
+                    onLongClick = { menuTrack = track },
+                    modifier = Modifier
+                        .rememberFocus(focusMemory, track.id)
+                        .returnFocusTarget(),
+                )
+            }
+        }
+    }
+}
+
+@HiltViewModel
+class CompilationAlbumViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repository: TakeoutMusicRepository,
+) : ViewModel() {
+    /** The compilation's id. */
+    private val albumId: String = savedStateHandle[AlbumScreen.AlbumIdBundleKey] ?: ""
+
+    /** The album's first disc in the compilation. */
+    val disc: Int = savedStateHandle[AlbumScreen.DiscBundleKey] ?: 0
+
+    private val _state = MutableStateFlow<AlbumState>(AlbumState.Loading)
+    val state: StateFlow<AlbumState> = _state.asStateFlow()
+
+    /** The track that last had focus, so Back from the player returns to it. */
     val focusedKey = mutableStateOf<String?>(null)
 
     init {

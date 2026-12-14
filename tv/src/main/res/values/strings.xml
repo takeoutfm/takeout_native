@@ -151,6 +151,11 @@ https://www.apache.org/licenses/LICENSE-2.0
     <string name="music_disc">Disc %1$d</string>
     <string name="music_disc_titled">Disc %1$d: %2$s</string>
     <string name="music_compilation_albums">Albums</string>
+    <!-- An album within a compilation (LIB-18): the compilation it's made from. -->
+    <string name="music_compilation_from">From %1$s</string>
+    <!-- An album of several discs within a compilation: its own disc numbers. -->
+    <string name="music_album_disc_of">Disc %1$d of %2$d</string>
+    <string name="music_album_disc_of_titled">Disc %1$d of %2$d: %3$s</string>
     <string name="music_play_disc">Play disc</string>
     <!-- An album within a compilation, under its disc heading when it spans several: "Long Road Out of Eden · 2007 · disc 2 of 2". -->
     <string name="music_compilation_album_disc">%1$s · disc %2$d of %3$d</string>

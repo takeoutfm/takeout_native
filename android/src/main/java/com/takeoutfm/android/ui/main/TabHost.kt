@@ -14,6 +14,7 @@ import com.takeoutfm.android.ui.music.SetlistsScreen
 import com.takeoutfm.android.ui.music.TourSetlistScreen
 import com.takeoutfm.android.ui.music.ActivityScreen
 import com.takeoutfm.android.ui.music.AlbumScreen
+import com.takeoutfm.android.ui.music.CompilationAlbumScreen
 import com.takeoutfm.android.ui.music.RecentTracksScreen
 import com.takeoutfm.android.ui.music.ArtistScreen
 import com.takeoutfm.android.ui.music.DownloadsScreen
@@ -52,6 +53,8 @@ import kotlinx.serialization.Serializable
 @Serializable object DownloadsRoute
 @Serializable data class ArtistRoute(val id: String)
 @Serializable data class AlbumRoute(val id: String)
+/** One album within a compilation (LIB-18): the compilation's id and the album's first disc. */
+@Serializable data class CompilationAlbumRoute(val id: String, val disc: Int)
 @Serializable data class WantListRoute(val artistId: String, val name: String)
 @Serializable data class SetlistsRoute(val artistId: String, val name: String)
 @Serializable data class SetlistRoute(val id: String)
@@ -82,6 +85,7 @@ fun TabHost(
         MusicNav(
             openArtist = { navController.navigate(ArtistRoute(it)) },
             openAlbum = { navController.navigate(AlbumRoute(it)) },
+            openCompilationAlbum = { id, disc -> navController.navigate(CompilationAlbumRoute(id, disc)) },
             openQueue = { kind, id, title -> navController.navigate(QueueRoute(kind, id, title)) },
             openPlaylists = { navController.navigate(PlaylistsRoute) },
             openRecentTracks = { navController.navigate(RecentTracksRoute) },
@@ -130,6 +134,7 @@ fun TabHost(
 private fun NavGraphBuilder.musicPages(main: MainViewModel, nav: MusicNav, videoNav: VideoNav) {
     composable<ArtistRoute> { ArtistScreen(main, nav) }
     composable<AlbumRoute> { AlbumScreen(main, nav) }
+    composable<CompilationAlbumRoute> { CompilationAlbumScreen(main, nav) }
     composable<WantListRoute> { WantListScreen(nav) }
     composable<SetlistsRoute> { SetlistsScreen(nav) }
     composable<SetlistRoute> { SetlistScreen(main, nav) }

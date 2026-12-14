@@ -312,18 +312,20 @@ data class CompilationAlbum(
     companion object {
         /**
          * Whether a disc titled [discTitle] names the album [albumName]: no title, or the same
-         * name ignoring case, spacing and trailing "(…)" / "[…]" ("Tyr (2024 remaster)" is Tyr).
+         * name ignoring case, spacing, trailing "(…)" / "[…]" ("Tyr (2024 remaster)" is Tyr) and a
+         * trailing disc number ("Long Road out of Eden CD1", "… - Disc 2").
          */
         fun namesAlbum(discTitle: String, albumName: String): Boolean =
             discTitle.isBlank() || bareName(discTitle) == bareName(albumName)
 
         private val trailingBrackets = Regex("""\s*[(\[][^()\[\]]*[)\]]\s*$""")
         private val spaces = Regex("""\s+""")
+        private val trailingDisc = Regex("""\s*[-–:,]?\s*\b(cd|disc|disk)\s*\d+$""", RegexOption.IGNORE_CASE)
 
         private fun bareName(name: String): String {
             var s = name.trim()
             while (true) {
-                val t = s.replace(trailingBrackets, "")
+                val t = s.replace(trailingBrackets, "").replace(trailingDisc, "")
                 if (t == s || t.isEmpty()) break
                 s = t
             }

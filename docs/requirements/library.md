@@ -77,8 +77,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
     press) plays, shuffles or queues the album without opening it;
   - under the disc heading of an album's first disc, its name and year (and "disc 1 of 2"
     when it spans several) with **Play**, **Shuffle** and **Add to queue** for that album; under
-    its later discs which disc of it they are. A disc whose title is the album's (ignoring case
-    and a trailing "(…)" or "[…]"), or that has no title, says it once, in the heading:
+    its later discs which disc of it they are. A disc whose title is the album's (ignoring case,
+    a trailing "(…)" or "[…]" and a trailing disc number, "CD1"), or that has no title, says it once, in the heading:
     "Disc 2: Desperado · 1973", "Disc 2: Tyr (2024 remaster) · 1990", "Disc 4: Long Road Out of
     Eden · disc 2 of 2"; a differently titled disc keeps the album's line under it;
   - **Play disc** on each disc, except one that is a whole one-disc album (its Play does that);
@@ -128,7 +128,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (seen on the iPhone simulator: Legacy) | ✅ | ✅ |
 | LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play and Play disc, no Shuffle or Add to queue, as on its other albums (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy) | ✅ (seen) | ✅ rows: Play, Shuffle, Play disc; `a` adds an album (seen) |
-| LIB-18 the album's page, its download | ❌ planned (a card plays the album) | ❌ planned, no Download (a card plays the album) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ❌ planned (a card plays the album) | ❌ planned |
+| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download not yet tried) | ❌ planned, no Download (a card plays the album) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ❌ planned (a card plays the album) | ❌ planned |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |

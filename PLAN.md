@@ -57,8 +57,8 @@ server (0.34) and every app but the watch show a compilation's albums as the web
 (LIB-18: an Albums row, Play / Shuffle / Add to queue per album, Play disc), and Android Auto
 opens a compilation to Play all and its albums. **An album's own page** (a card
 opens it: Play, Shuffle, Add to queue, Download, its tracks; the card's menu plays it) is kept
-and planned for every app: built on Mac/iOS; **to do: the phone, the TV (no Download: it has
-no downloads), Linux and tofm** (LIB-18); the watch has no Albums row yet:
+and planned for every app: built on Mac/iOS and the phone; **to do: the TV (no Download: it
+has no downloads), Linux and tofm** (LIB-18); the watch has no Albums row yet:
 [docs/design/compilation-albums.md](docs/design/compilation-albums.md).
 
 ## Testing

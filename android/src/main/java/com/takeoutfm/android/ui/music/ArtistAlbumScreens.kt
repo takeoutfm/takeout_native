@@ -433,15 +433,23 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                     }
                 }
             }
-            // A compilation's albums (LIB-18): each plays on its own; the list isn't opened.
+            // A compilation's albums (LIB-18): each card opens the album's own page; a long press
+            // plays, shuffles or queues it.
             if (details.albums.isNotEmpty()) {
                 item {
                     val shelf = details.albums.map { it.album.copy(id = "disc-${it.disc}") }
-                    AlbumShelf(stringResource(R.string.compilation_albums), shelf) { tile ->
-                        details.albums.firstOrNull { "disc-${it.disc}" == tile.id }?.let {
-                            main.playDiscs(id, it.disc, it.lastDisc, it.album.name)
-                        }
-                    }
+                    val of = { tile: com.takeoutfm.shared.music.Album -> details.albums.firstOrNull { "disc-${it.disc}" == tile.id } }
+                    AlbumShelf(
+                        stringResource(R.string.compilation_albums),
+                        shelf,
+                        menu = listOf(
+                            stringResource(R.string.play_all) to { tile -> of(tile)?.let { main.playDiscs(id, it.disc, it.lastDisc, it.album.name) } },
+                            stringResource(R.string.shuffle) to { tile ->
+                                of(tile)?.let { main.playDiscs(id, it.disc, it.lastDisc, it.album.name, shuffle = true) }
+                            },
+                            stringResource(R.string.add_to_queue) to { tile -> of(tile)?.let { main.enqueueDiscs(id, it.disc, it.lastDisc) } },
+                        ),
+                    ) { tile -> of(tile)?.let { nav.openCompilationAlbum(id, it.disc) } }
                 }
             }
             var disc = -1

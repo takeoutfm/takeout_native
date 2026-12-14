@@ -284,6 +284,14 @@ class MainViewModel @Inject constructor(
     }
 
     fun downloadAlbum(albumId: String) = download { music.albumQueue(albumId) }
+
+    /**
+     * Downloads discs [first] to [last] of a compilation (one album in it, LIB-18) as a group of
+     * their own, `<album id>/discs/<first>-<last>`, titled [title]: apart from the compilation's.
+     */
+    fun downloadDiscs(albumId: String, first: Int, last: Int, title: String) = download {
+        music.discsQueue(albumId, first, last, title = title).copy(location = "$albumId/discs/$first-$last")
+    }
     fun downloadPlaylist(playlistId: String) = download { music.playlistQueue(playlistId) }
     fun downloadFavorites() = download { music.favoritesQueue() }
 

@@ -1,6 +1,7 @@
 package com.takeoutfm.android.ui.music
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -65,6 +66,8 @@ import com.takeoutfm.shared.music.Track
 class MusicNav(
     val openArtist: (String) -> Unit,
     val openAlbum: (String) -> Unit,
+    /** An album within a compilation (LIB-18): (compilation id, the album's first disc). */
+    val openCompilationAlbum: (String, Int) -> Unit,
     val openQueue: (kind: String, id: String, title: String) -> Unit,
     val openPlaylists: () -> Unit,
     val openRecentTracks: () -> Unit,
@@ -128,17 +131,35 @@ fun SectionTitle(text: String) {
 }
 
 /** A horizontal row of album covers. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun AlbumShelf(title: String, albums: List<Album>, onClick: (Album) -> Unit) {
+fun AlbumShelf(
+    title: String,
+    albums: List<Album>,
+    /** A long press's menu: (label, action) for each item; none for an empty list. */
+    menu: List<Pair<String, (Album) -> Unit>> = emptyList(),
+    onClick: (Album) -> Unit,
+) {
     if (albums.isEmpty()) return
     SectionTitle(title)
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(albums, key = { it.id }) { album ->
+            var open by remember { mutableStateOf(false) }
             Column(
                 Modifier
                     .width(140.dp)
-                    .clickable { onClick(album) }
+                    .combinedClickable(
+                        onClick = { onClick(album) },
+                        onLongClick = if (menu.isEmpty()) null else ({ open = true }),
+                    )
             ) {
+                if (menu.isNotEmpty()) {
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        menu.forEach { (label, act) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { open = false; act(album) })
+                        }
+                    }
+                }
                 Art(album.coverUri, album.name, Modifier.size(140.dp))
                 Text(album.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
                 Text(

@@ -123,6 +123,11 @@
     <string name="disc">Disc %1$d</string>
     <string name="disc_titled">Disc %1$d: %2$s</string>
     <string name="compilation_albums">Albums</string>
+    <!-- An album within a compilation (LIB-18): the compilation it's made from. -->
+    <string name="compilation_from">From %1$s</string>
+    <!-- An album of several discs within a compilation: its own disc numbers. -->
+    <string name="album_disc_of">Disc %1$d of %2$d</string>
+    <string name="album_disc_of_titled">Disc %1$d of %2$d: %3$s</string>
     <!-- Android Auto: a compilation's first item, playing all of it before its albums. -->
     <string name="auto_play_all">Play all</string>
     <string name="play_disc">Play disc</string>

@@ -84,7 +84,11 @@ class CompilationAlbumsTest {
         assertTrue(names("Tyr (2024 remaster)", "TYR"))
         assertTrue(names("Long Road Out of Eden [Disc 2] (Live)", "Long  Road Out of Eden"))
         assertTrue(names("Hotel California", "Hotel California (40th anniversary)"))
+        assertTrue(names("Long Road out of Eden CD1", "Long Road Out of Eden"))
+        assertTrue(names("Long Road Out of Eden - Disc 2", "Long Road Out of Eden"))
+        assertTrue(names("Long Road Out of Eden (CD 2)", "Long Road Out of Eden"))
         assertFalse(names("Live at the Forum", "Long Road Out of Eden"))
+        assertFalse(names("Discography", "Disco"))
         assertFalse(names("Desperado Live", "Desperado"))
         assertFalse(names("(Untitled)", "Desperado"))
     }

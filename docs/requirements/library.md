@@ -120,7 +120,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (not yet built: no Mac here) | ✅ | ✅ |
-| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play and Play disc, no Shuffle or Add to queue, as on its other albums (seen on the Chromecast) | — (no disc headings) | ✅ (not yet built: no Mac here) | ✅ (seen) | ✅ rows: Play, Shuffle, Play disc; `a` adds an album (not yet seen) |
+| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play and Play disc, no Shuffle or Add to queue, as on its other albums (seen on the Chromecast) | — (no disc headings) | ✅ (not yet built: no Mac here) | ✅ (seen) | ✅ rows: Play, Shuffle, Play disc; `a` adds an album (seen) |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |

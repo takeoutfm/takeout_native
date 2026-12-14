@@ -27,7 +27,7 @@ controls are **PLAY-11** ([music-playback.md](music-playback.md)).
 | Rule | Status |
 |---|---|
 | PLAT-1 Android Auto | ✅ (instrumented test of the tree) |
-| PLAT-1 compilations open to Play all and their albums | ✅ (instrumented test; not yet seen in a car or the head unit) |
+| PLAT-1 compilations open to Play all and their albums | ✅ (instrumented test; seen in a car) |
 | PLAT-2 phone voice | ✅ |
 | PLAT-3 TV voice search | ✅ |
 | PLAT-4 tile, complication | ✅ |

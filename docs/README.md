@@ -46,6 +46,7 @@ gaps, collected in `PLAN.md`. The old feature checklists and phase log: `git sho
 | The server API, as the apps use it | [design/server-api.md](design/server-api.md) |
 | Sign-in and session | [design/sign-in.md](design/sign-in.md) |
 | Library and browsing | [design/library.md](design/library.md) |
+| Albums in compilations (server built, apps planned) | [design/compilation-albums.md](design/compilation-albums.md) |
 | Music playback | [design/music-playback.md](design/music-playback.md) |
 | Radio | [design/radio.md](design/radio.md) |
 | Podcasts | [design/podcasts.md](design/podcasts.md) |

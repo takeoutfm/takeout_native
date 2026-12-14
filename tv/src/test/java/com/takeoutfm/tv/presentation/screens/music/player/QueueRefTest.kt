@@ -10,6 +10,7 @@ class QueueRefTest {
     fun roundTrips() {
         val refs = listOf(
             QueueRef.Album("al-12", 3),
+            QueueRef.Discs("al-12", 2, 3, 4),
             QueueRef.Artist("ar-5", ArtistMix.Shuffle),
             QueueRef.Artist("ar-5", ArtistMix.Popular, 7),
             QueueRef.Station("st-3"),

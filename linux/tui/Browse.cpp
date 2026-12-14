@@ -761,18 +761,82 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
                                  [this, artistId, artist] { push(artistPage({{"id", artistId}, {"name", artist}})); }, {}});
         }
         const QVariantList tracks = details.value("tracks").toList();
+        // A compilation's albums (LIB-18): each plays on its own (the release isn't one to open).
+        struct Album { int first, last; QString name, year; };
+        QList<Album> albums;
+        for (const QVariant &a : details.value("albums").toList()) {
+            const QVariantMap m = a.toMap(), release = m.value("album").toMap();
+            const int first = m.value("disc").toInt();
+            albums.push_back({first, first + m.value("discCount").toInt() - 1,
+                              release.value("name").toString(), release.value("year").toString()});
+        }
+        const auto albumOf = [&albums](int disc) -> const Album * {
+            for (const Album &a : albums) {
+                if (disc >= a.first && disc <= a.last) return &a;
+            }
+            return nullptr;
+        };
+        const auto playDiscs = [this, id](int first, int last, int start = 0, bool shuffled = false) {
+            playCall(QStringLiteral("discsQueue"), {{"albumId", id}, {"firstDisc", first}, {"lastDisc", last}, {"startIndex", start}}, shuffled);
+        };
+        const auto enqueueDiscs = [this, id](int first, int last) {
+            m_core->call("discsQueue", {{"albumId", id}, {"firstDisc", first}, {"lastDisc", last}},
+                         [this](const QVariant &queue, const QVariant &) {
+                const QVariantList items = queue.toMap().value("items").toList();
+                if (items.isEmpty()) return flash(QStringLiteral("Couldn't add that"));
+                m_player->enqueue(items, true);
+                flash(QStringLiteral("Added to the queue"));
+            });
+        };
+        if (!albums.isEmpty()) page.rows.push_back({Row::Header, QStringLiteral("Albums")});
+        for (const Album &a : albums) {
+            Row row;
+            row.title = a.name;
+            row.right = a.year;
+            row.activate = [playDiscs, a] { playDiscs(a.first, a.last); };
+            row.enqueue = [enqueueDiscs, a](bool) { enqueueDiscs(a.first, a.last); };
+            page.rows.push_back(row);
+        }
         const bool discs = details.value("discCount").toInt() > 1;
         int disc = 0;
+        int discStart = 0;
         if (!discs) page.rows.push_back({Row::Header, QStringLiteral("Tracks")});
         for (int i = 0; i < tracks.size(); ++i) {
             const QVariantMap track = tracks[i].toMap();
+            const Album *album = albumOf(track.value("discNum").toInt());
             if (discs && track.value("discNum").toInt() != disc) {
                 disc = track.value("discNum").toInt();
-                page.rows.push_back({Row::Header, QStringLiteral("Disc %1").arg(disc)});
+                if (!album || album->first == disc) discStart = i;
+                const QString title = track.value("discTitle").toString();
+                page.rows.push_back({Row::Header, title.isEmpty() ? QStringLiteral("Disc %1").arg(disc)
+                                                                  : QStringLiteral("Disc %1: %2").arg(QString::number(disc), title)});
+                if (album) {
+                    const QString name = joined({album->name, album->year});
+                    const int count = album->last - album->first + 1;
+                    const QString of = count > 1 ? QStringLiteral("disc %1 of %2").arg(disc - album->first + 1).arg(count) : QString();
+                    if (album->first == disc) {
+                        const Album a = *album;
+                        Row play{Row::Action, QStringLiteral("▶ Play ") + name, of, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last); }, {}};
+                        play.enqueue = [enqueueDiscs, a](bool) { enqueueDiscs(a.first, a.last); };
+                        page.rows.push_back(play);
+                        page.rows.push_back({Row::Action, QStringLiteral("⤮ Shuffle ") + album->name, {}, {}, {},
+                                             [playDiscs, a] { playDiscs(a.first, a.last, 0, true); }, {}});
+                    } else {
+                        page.rows.push_back({Row::Note, joined({name, of})});
+                    }
+                }
+                // Each disc plays on its own, unless it's a whole one-disc album.
+                if (!albums.isEmpty() && (!album || album->last > album->first)) {
+                    page.rows.push_back({Row::Action, QStringLiteral("▶ Play disc %1").arg(disc), {}, {}, {},
+                                         [playDiscs, disc] { playDiscs(disc, disc); }, {}});
+                }
             }
             const QString by = track.value("artist").toString();
-            Row row = trackRow(track, by != artist ? by : QString(),
-                               [this, id, i] { playCall(QStringLiteral("albumQueue"), {{"albumId", id}, {"startIndex", i}}); });
+            // In a compilation a track plays on to the end of its album (or disc), not into the next.
+            const int first = album ? album->first : disc, last = album ? album->last : disc, start = i - discStart;
+            Row row = trackRow(track, by != artist ? by : QString(), albums.isEmpty()
+                ? std::function<void()>([this, id, i] { playCall(QStringLiteral("albumQueue"), {{"albumId", id}, {"startIndex", i}}); })
+                : std::function<void()>([playDiscs, first, last, start] { playDiscs(first, last, start); }));
             row.title = QStringLiteral("%1  %2").arg(track.value("trackNum").toInt(), 2).arg(row.title);
             page.rows.push_back(row);
         }

@@ -74,7 +74,8 @@ class BrowseTreeTest {
         assertEquals(keys.sorted(), keys)
         val items = children(all.first().mediaId)
         assertEquals(3, items.count { it.mediaId.startsWith("play:artist:") })
-        assertTrue(items.all { it.mediaMetadata.isPlayable == true })
+        // Releases play, except compilations, which open (LIB-18).
+        assertTrue(items.all { it.mediaMetadata.isPlayable == true || it.mediaId.startsWith("compilation:") })
     }
 
     @Test
@@ -86,7 +87,7 @@ class BrowseTreeTest {
 
     @Test
     fun playingAnAlbumQueuesAllOfIt() {
-        val album = children("new").first()
+        val album = children("new").first { it.mediaMetadata.isPlayable == true }
         onMain {
             browser.setMediaItem(album)
             browser.prepare()
@@ -99,6 +100,20 @@ class BrowseTreeTest {
             if (count > 1) return@repeat
         }
         assertTrue("queue of $count", count > 1)
+    }
+
+    @Test
+    fun aCompilationOpensToPlayAllAndItsAlbums() {
+        // This library's Anno Domini: 1989–1995, four discs the server matched to four albums.
+        onMain { browser.search("anno domini", null) }.get(10, TimeUnit.SECONDS)
+        val results = onMain { browser.getSearchResult("anno domini", 0, 50, null) }.get(30, TimeUnit.SECONDS).value.orEmpty()
+        val compilation = results.first { it.mediaId.startsWith("compilation:") }
+        assertTrue(compilation.mediaMetadata.isBrowsable == true && compilation.mediaMetadata.isPlayable != true)
+        val items = children(compilation.mediaId)
+        assertTrue("play all: ${items.firstOrNull()?.mediaId}", items.first().mediaId.startsWith("play:album:"))
+        val albums = items.drop(1)
+        assertEquals(listOf("Headless Cross", "Tyr", "Cross Purposes", "Forbidden"), albums.map { it.mediaMetadata.title.toString() })
+        assertTrue(albums.all { it.mediaId.startsWith("play:discs:") && it.mediaMetadata.isPlayable == true })
     }
 
     @Test

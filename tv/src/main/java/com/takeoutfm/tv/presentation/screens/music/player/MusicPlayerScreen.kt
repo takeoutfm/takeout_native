@@ -828,6 +828,7 @@ class MusicPlayerViewModel @Inject constructor(
             _loading.value = try {
                 val queue = when (ref) {
                     is QueueRef.Album -> repository.albumQueue(ref.albumId, ref.startIndex)
+                    is QueueRef.Discs -> repository.discsQueue(ref.albumId, ref.first, ref.last, ref.startIndex)
                     is QueueRef.Artist ->
                         repository.artistQueue(ref.artistId, ref.mix, ref.startIndex)
                     is QueueRef.Station ->

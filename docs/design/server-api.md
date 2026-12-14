@@ -29,7 +29,7 @@ signed-in server (`TakeoutSession.mediaAuthorization`).
 | Endpoint | Used for |
 |---|---|
 | `GET /api/artists`, `/api/artists/{id}`, `/api/artists/{id}/popular` | Artists, an artist page, popular tracks |
-| `GET /api/releases/{id}` | A release page |
+| `GET /api/releases/{id}` | A release page; a compilation's `Albums` (server 0.34: first disc, disc count, the matched release; LIB-18) |
 | `GET /api/radio` | Stations: `Live` and `Stream` |
 | `GET /api/radio/schedule`, `/api/radio/{id}/schedule` | What's on live stations (`start`, `end`; default now + 30 min), with the server's `Time` |
 | `GET /api/playlists`; `POST /api/playlists`; `DELETE /api/playlists/{id}`; `PATCH /api/playlists/{id}/playlist` | Playlists: list, create, delete, add or remove a track (JSON patch) |

@@ -20,6 +20,27 @@ AppPage {
     readonly property var shown: details?.album ?? album
     title: shown?.name ?? ""
 
+    /** A compilation's albums (LIB-18), in disc order; empty for anything else. */
+    readonly property var albums: details?.albums ?? []
+
+    /** The compilation album [disc] is part of, or null. */
+    function albumOf(disc) {
+        return albums.find(a => disc >= a.disc && disc < a.disc + a.discCount) ?? null
+    }
+
+    /** Plays discs [first] to [last]: one album within the compilation, or one disc. */
+    function playDiscs(first, last, startIndex, shuffled) {
+        App.window.playCall("discsQueue", {albumId: albumId, firstDisc: first, lastDisc: last, startIndex: startIndex ?? 0}, shuffled)
+    }
+
+    function enqueueDiscs(first, last) {
+        Core.call("discsQueue", {albumId: albumId, firstDisc: first, lastDisc: last}, queue => {
+            if (!queue?.items.length) return
+            Player.enqueue(queue.items, true)
+            App.window.showPassiveNotification(KI18n.i18n("Added to Queue"))
+        }, page)
+    }
+
     function load() {
         loading = true
         error = null
@@ -96,6 +117,32 @@ AppPage {
             onRetry: page.load()
         }
 
+        // A compilation's albums: each tile plays its album (the release isn't one to open).
+        ColumnLayout {
+            id: albumFlow
+            visible: page.albums.length > 0
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            SectionHeading { text: KI18n.i18n("Albums") }
+            Flow {
+                id: albumTiles
+                Layout.fillWidth: true
+                readonly property int columns: Math.max(1, Math.floor(albumFlow.width / (Kirigami.Units.gridUnit * 9)))
+                Repeater {
+                    model: page.albums
+                    AlbumTile {
+                        required property var modelData
+                        album: modelData.album
+                        subtitle: modelData.album.year
+                        width: albumFlow.width / albumTiles.columns
+                        opensAlbum: false
+                        onClicked: page.playDiscs(modelData.disc, modelData.disc + modelData.discCount - 1)
+                    }
+                }
+            }
+        }
+
         Repeater {
             model: page.details?.tracks ?? []
             ColumnLayout {
@@ -107,13 +154,70 @@ AppPage {
                 Layout.fillWidth: true
                 spacing: 0
 
-                SectionHeading {
+                readonly property int disc: modelData.discNum
+                readonly property var inAlbum: page.albumOf(disc)
+                readonly property bool compilation: page.albums.length > 0
+                /** Where this track's album (or disc) starts in the list. */
+                readonly property int from: page.details.tracks.findIndex(t => t.discNum === (inAlbum ? inAlbum.disc : disc))
+
+                RowLayout {
                     visible: track.newDisc
-                    level: 4
-                    text: KI18n.i18n("Disc %1", track.modelData.discNum)
+                    Layout.fillWidth: true
+                    SectionHeading {
+                        level: 4
+                        text: track.modelData.discTitle
+                            ? KI18n.i18n("Disc %1: %2", track.disc, track.modelData.discTitle)
+                            : KI18n.i18n("Disc %1", track.disc)
+                    }
+                    // A compilation's disc plays on its own, unless it's a whole one-disc album.
+                    QQC2.ToolButton {
+                        visible: track.compilation && (!track.inAlbum || track.inAlbum.discCount > 1)
+                        Layout.topMargin: Kirigami.Units.largeSpacing
+                        text: KI18n.i18n("Play Disc")
+                        icon.name: "media-playback-start"
+                        onClicked: page.playDiscs(track.disc, track.disc)
+                    }
+                }
+                // The album a compilation's disc is part of; Play, Shuffle and Add to Queue on its first disc.
+                RowLayout {
+                    visible: track.newDisc && track.inAlbum !== null
+                    Layout.fillWidth: true
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        readonly property string name: track.inAlbum
+                            ? [track.inAlbum.album.name, track.inAlbum.album.year].filter(s => s.length > 0).join(" · ") : ""
+                        text: !track.inAlbum ? "" : track.inAlbum.discCount > 1
+                            ? KI18n.i18n("%1 · disc %2 of %3", name, track.disc - track.inAlbum.disc + 1, track.inAlbum.discCount)
+                            : name
+                        opacity: 0.7
+                        elide: Text.ElideRight
+                    }
+                    Repeater {
+                        model: track.inAlbum && track.inAlbum.disc === track.disc ? [
+                            {text: KI18n.i18n("Play"), icon: "media-playback-start", act: "play"},
+                            {text: KI18n.i18n("Shuffle"), icon: "media-playlist-shuffle", act: "shuffle"},
+                            {text: KI18n.i18n("Add to Queue"), icon: "media-playlist-append", act: "queue"},
+                        ] : []
+                        QQC2.ToolButton {
+                            required property var modelData
+                            text: modelData.text
+                            icon.name: modelData.icon
+                            onClicked: {
+                                const a = track.inAlbum
+                                const last = a.disc + a.discCount - 1
+                                if (modelData.act === "queue") page.enqueueDiscs(a.disc, last)
+                                else page.playDiscs(a.disc, last, 0, modelData.act === "shuffle")
+                            }
+                        }
+                    }
                 }
                 TrackRow {
-                    onClicked: App.window.playCall("albumQueue", {albumId: page.albumId, startIndex: track.index})
+                    // In a compilation a track plays on to the end of its album (or disc), not into the next.
+                    onClicked: track.compilation
+                        ? page.playDiscs(track.inAlbum ? track.inAlbum.disc : track.disc,
+                                         track.inAlbum ? track.inAlbum.disc + track.inAlbum.discCount - 1 : track.disc,
+                                         track.index - track.from)
+                        : App.window.playCall("albumQueue", {albumId: page.albumId, startIndex: track.index})
                     etag: track.modelData.etag
                     trackId: track.modelData.id
                     number: String(track.modelData.trackNum)

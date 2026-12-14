@@ -56,6 +56,7 @@ import coil.request.ImageRequest
 import com.takeoutfm.tv.R
 import com.takeoutfm.shared.music.Album
 import com.takeoutfm.shared.music.AlbumDetails
+import com.takeoutfm.shared.music.CompilationAlbum
 import com.takeoutfm.shared.music.Track
 import com.takeoutfm.shared.music.TakeoutMusicRepository
 import com.takeoutfm.tv.presentation.common.DetailsSkeleton
@@ -142,21 +143,58 @@ private fun AlbumContent(
                 onArtistClick = onArtistClick,
             )
         }
+        // A compilation's albums (LIB-18): each card plays its album.
+        if (details.albums.isNotEmpty()) item(key = "albums") {
+            AlbumRow(
+                title = stringResource(R.string.music_compilation_albums),
+                albums = details.albums.map { it.album.copy(id = "disc-${it.disc}") },
+                onAlbumClick = { tile ->
+                    details.albums.firstOrNull { "disc-${it.disc}" == tile.id }?.let {
+                        focusMemory.lastKey.value = null
+                        onPlay(QueueRef.Discs(albumId, it.disc, it.lastDisc))
+                    }
+                },
+                focusMemory = focusMemory,
+                keyPrefix = "albums-",
+            )
+        }
         val multiDisc = details.discCount > 1
+        val compilation = details.albums.isNotEmpty()
         itemsIndexed(details.tracks, key = { _, track -> track.id }) { index, track ->
             val firstOfDisc = index == 0 || details.tracks[index - 1].discNum != track.discNum
+            val inAlbum = details.albumOf(track.discNum)
             Column(Modifier.padding(horizontal = childPadding.start)) {
                 if (multiDisc && firstOfDisc) {
                     Text(
-                        text = stringResource(R.string.music_disc, track.discNum),
+                        text = if (track.discTitle.isEmpty()) stringResource(R.string.music_disc, track.discNum)
+                            else stringResource(R.string.music_disc_titled, track.discNum, track.discTitle),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 16.dp),
                     )
+                    if (compilation) {
+                        CompilationDisc(
+                            disc = track.discNum,
+                            album = inAlbum,
+                            onPlay = { first, last ->
+                                focusMemory.lastKey.value = null
+                                onPlay(QueueRef.Discs(albumId, first, last))
+                            },
+                        )
+                    }
                 }
                 TrackListItem(
                     track = track,
                     showArtist = track.artist != details.album.artist,
-                    onClick = { onPlay(QueueRef.Album(albumId, index)) },
+                    // In a compilation a track plays on to the end of its album (or disc), not into the next.
+                    onClick = {
+                        onPlay(
+                            when {
+                                !compilation -> QueueRef.Album(albumId, index)
+                                inAlbum != null -> QueueRef.Discs(albumId, inAlbum.disc, inAlbum.lastDisc, index - details.discStart(inAlbum.disc))
+                                else -> QueueRef.Discs(albumId, track.discNum, track.discNum, index - details.discStart(track.discNum))
+                            }
+                        )
+                    },
                     onLongClick = { menuTrack = track },
                     modifier = Modifier
                         .rememberFocus(focusMemory, track.id)
@@ -172,6 +210,47 @@ private fun AlbumContent(
                 focusMemory = focusMemory,
                 keyPrefix = "similar-",
             )
+        }
+    }
+}
+
+/**
+ * Under a compilation's disc heading (LIB-18), as the web has it: the album the disc is part of
+ * (name, year, which of its discs) with Play on its first disc, and Play disc unless the disc is a
+ * whole one-disc album.
+ */
+@Composable
+private fun CompilationDisc(disc: Int, album: CompilationAlbum?, onPlay: (first: Int, last: Int) -> Unit) {
+    if (album != null) {
+        val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
+        Text(
+            text = if (album.discCount > 1) stringResource(R.string.music_compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            modifier = Modifier.padding(bottom = 8.dp, start = 16.dp),
+        )
+    }
+    val playAlbum = album != null && disc == album.disc
+    val playDisc = album == null || album.discCount > 1
+    if (playAlbum || playDisc) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+        ) {
+            if (playAlbum) {
+                MusicButton(
+                    text = stringResource(R.string.music_play),
+                    icon = Icons.Outlined.PlayArrow,
+                    onClick = { onPlay(album!!.disc, album.lastDisc) },
+                )
+            }
+            if (playDisc) {
+                MusicButton(
+                    text = stringResource(R.string.music_play_disc),
+                    icon = Icons.Outlined.PlayArrow,
+                    onClick = { onPlay(disc, disc) },
+                )
+            }
         }
     }
 }

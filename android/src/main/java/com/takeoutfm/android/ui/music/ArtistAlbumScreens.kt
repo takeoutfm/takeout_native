@@ -68,6 +68,7 @@ import com.takeoutfm.android.ui.main.ArtistRoute
 import com.takeoutfm.android.ui.main.MainViewModel
 import com.takeoutfm.shared.music.AlbumDetails
 import com.takeoutfm.shared.music.ArtistDetails
+import com.takeoutfm.shared.music.CompilationAlbum
 import com.takeoutfm.shared.music.ArtistMix
 import com.takeoutfm.shared.music.TakeoutMusicRepository
 import com.takeoutfm.shared.library.TakeoutLibrary
@@ -292,6 +293,62 @@ class AlbumViewModel @Inject constructor(
     }
 }
 
+/**
+ * A compilation's disc heading (LIB-18), as the web has it: "Disc 2: Tyr" and Play disc (unless
+ * the disc is a whole one-disc album); under an album's first disc its name and year with Play,
+ * Shuffle and Add to queue; under its later discs which disc of it they are.
+ */
+@Composable
+private fun CompilationDiscHeading(
+    heading: String,
+    disc: Int,
+    album: CompilationAlbum?,
+    onPlayDisc: () -> Unit,
+    onPlayAlbum: (shuffle: Boolean) -> Unit,
+    onEnqueueAlbum: () -> Unit,
+) {
+    Column(Modifier.padding(top = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                heading,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            if (album == null || album.discCount > 1) {
+                TextButton(onClick = onPlayDisc) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.play_disc), modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        }
+        if (album != null) {
+            val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
+            Text(
+                if (album.discCount > 1) stringResource(R.string.compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            if (disc == album.disc) {
+                Row(Modifier.padding(horizontal = 8.dp)) {
+                    TextButton(onClick = { onPlayAlbum(false) }) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.play_all), modifier = Modifier.padding(start = 4.dp))
+                    }
+                    TextButton(onClick = { onPlayAlbum(true) }) {
+                        Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.shuffle), modifier = Modifier.padding(start = 4.dp))
+                    }
+                    TextButton(onClick = onEnqueueAlbum) {
+                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(R.string.add_to_queue), modifier = Modifier.padding(start = 4.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** A release: cover, Play / Shuffle, tracks by disc, similar releases. */
 @Composable
 fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = hiltViewModel()) {
@@ -359,11 +416,38 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                     }
                 }
             }
+            // A compilation's albums (LIB-18): each plays on its own; the list isn't opened.
+            if (details.albums.isNotEmpty()) {
+                item {
+                    val shelf = details.albums.map { it.album.copy(id = "disc-${it.disc}") }
+                    AlbumShelf(stringResource(R.string.compilation_albums), shelf) { tile ->
+                        details.albums.firstOrNull { "disc-${it.disc}" == tile.id }?.let {
+                            main.playDiscs(id, it.disc, it.lastDisc, it.album.name)
+                        }
+                    }
+                }
+            }
             var disc = -1
             details.tracks.forEachIndexed { index, track ->
+                val inAlbum = details.albumOf(track.discNum)
                 if (details.discCount > 1 && track.discNum != disc) {
                     disc = track.discNum
-                    item(key = "disc-$disc") { SectionTitle(stringResource(R.string.disc, track.discNum)) }
+                    item(key = "disc-$disc") {
+                        val heading = if (track.discTitle.isEmpty()) stringResource(R.string.disc, track.discNum)
+                            else stringResource(R.string.disc_titled, track.discNum, track.discTitle)
+                        if (details.albums.isEmpty()) {
+                            SectionTitle(heading)
+                        } else {
+                            CompilationDiscHeading(
+                                heading = heading,
+                                disc = track.discNum,
+                                album = inAlbum,
+                                onPlayDisc = { main.playDiscs(id, track.discNum, track.discNum, heading) },
+                                onPlayAlbum = { shuffle -> inAlbum?.let { main.playDiscs(id, it.disc, it.lastDisc, it.album.name, shuffle = shuffle) } },
+                                onEnqueueAlbum = { inAlbum?.let { main.enqueueDiscs(id, it.disc, it.lastDisc) } },
+                            )
+                        }
+                    }
                 }
                 item(key = track.id) {
                     TrackRow(
@@ -371,7 +455,14 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                         favorite = track.etag in favorites,
                         downloaded = downloads[track.etag]?.status,
                         playing = track.etag.isNotEmpty() && track.etag == playingEtag,
-                        onClick = { main.playAlbum(id, index) },
+                        // In a compilation a track plays on to the end of its album (or disc), not into the next.
+                        onClick = {
+                            when {
+                                details.albums.isEmpty() -> main.playAlbum(id, index)
+                                inAlbum != null -> main.playDiscs(id, inAlbum.disc, inAlbum.lastDisc, inAlbum.album.name, index - details.discStart(inAlbum.disc))
+                                else -> main.playDiscs(id, track.discNum, track.discNum, index = index - details.discStart(track.discNum))
+                            }
+                        },
                         onFavorite = { main.setTrackFavorite(track.etag, it) },
                         onEnqueue = { last -> main.enqueueTrack(track.id, last) },
                         onAddToPlaylist = { main.addToPlaylist(com.takeoutfm.android.ui.main.AddTarget.TrackTarget(track.id)) },

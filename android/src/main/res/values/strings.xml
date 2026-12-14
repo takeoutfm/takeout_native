@@ -121,6 +121,13 @@
     <string name="similar_artists">Similar Artists</string>
     <string name="similar_releases">Similar Releases</string>
     <string name="disc">Disc %1$d</string>
+    <string name="disc_titled">Disc %1$d: %2$s</string>
+    <string name="compilation_albums">Albums</string>
+    <!-- Android Auto: a compilation's first item, playing all of it before its albums. -->
+    <string name="auto_play_all">Play all</string>
+    <string name="play_disc">Play disc</string>
+    <!-- An album within a compilation, under its disc heading when it spans several: "Long Road Out of Eden · 2007 · disc 2 of 2". -->
+    <string name="compilation_album_disc">%1$s · disc %2$d of %3$d</string>
     <string name="back">Back</string>
     <string name="search_label">Search</string>
     <string name="search_hint">Search, or artist:name, guitar:name…</string>

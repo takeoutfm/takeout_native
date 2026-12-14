@@ -45,6 +45,10 @@ class TakeoutBrowseTree(
         val popular: String,
         val shuffle: String,
         val radioMix: String,
+        /** A compilation folder's first item, which plays all of it. */
+        val playAll: String,
+        /** A compilation's disc that isn't an album: "Disc 3", or "Disc 3: Live" with its name. */
+        val disc: (num: Int, name: String) -> String,
     )
 
     fun root(): MediaItem = folder(Root, "TakeoutFM", grid = false)
@@ -95,6 +99,31 @@ class TakeoutBrowseTree(
             folder(ArtistsFavorite, titles.artistsFavorite, grid = true),
             folder(ArtistsAll, titles.artistsAll, grid = false),
         )
+        // A compilation (LIB-18): Play all, then each album in it (and each disc that isn't
+        // one), playing on its own.
+        parentId.startsWith(CompilationPrefix) -> {
+            val id = parentId.removePrefix(CompilationPrefix)
+            val details = music.albumDetails(id)
+            val album = details.album
+            val discs = details.tracks.map { it.discNum }.distinct()
+            listOf(playable("${PlayPrefix}album:$id", titles.playAll, album.name, album.coverUri)) +
+                discs.mapNotNull { disc ->
+                    val inAlbum = details.albumOf(disc)
+                    when {
+                        inAlbum == null -> {
+                            val name = details.tracks.first { it.discNum == disc }.discTitle
+                            playable("${PlayPrefix}discs:$id:$disc:$disc", titles.disc(disc, name), album.name, album.coverUri)
+                        }
+                        inAlbum.disc == disc -> playable(
+                            "${PlayPrefix}discs:$id:${inAlbum.disc}:${inAlbum.lastDisc}",
+                            inAlbum.album.name,
+                            listOf(inAlbum.album.year, album.artist).filter { it.isNotEmpty() }.joinToString(" · "),
+                            inAlbum.album.coverUri,
+                        )
+                        else -> null // a later disc of an album listed already
+                    }
+                }
+        }
         parentId == ArtistsRecent -> recentArtists().map(::artistFolder)
         parentId == ArtistsFavorite -> music.favorites().artists.map(::artistFolder)
         // Android Auto orders long lists by title for its A–Z scroller, which would put every
@@ -122,7 +151,7 @@ class TakeoutBrowseTree(
         val now = if (named.any { it.live }) runCatching { music.radioNow() }.getOrNull() else null
         val r = music.search(query)
         return named.map { stationItem(it, now?.stations?.get(it.id)) } +
-            r.albums.map { playable("${PlayPrefix}album:${it.id}", it.name, it.artist, it.coverUri) } +
+            r.albums.map(::albumItem) +
             r.tracks.map { playable("${PlayPrefix}track:${it.id}", it.title, it.artist, it.coverUri) } +
             r.stations.filter { s -> named.none { it.id == s.id } }.map { stationItem(it, null) }
     }
@@ -134,6 +163,12 @@ class TakeoutBrowseTree(
         return when (kind) {
             "recent" -> history.find(rest)?.let { music.replayQueue(it) }
             "album" -> music.albumQueue(rest)
+            // album:first:last, some of a compilation's discs (LIB-18)
+            "discs" -> {
+                val parts = rest.split(":")
+                val first = parts.getOrNull(1)?.toIntOrNull() ?: return null
+                music.discsQueue(parts[0], first, parts.getOrNull(2)?.toIntOrNull() ?: first)
+            }
             "station" -> music.stationQueue(rest)
             "playlist" -> music.playlistQueue(rest)
             "track" -> music.trackQueue(rest)
@@ -166,7 +201,13 @@ class TakeoutBrowseTree(
     private fun artistFolder(artist: Artist, title: String = artist.name) =
         folder("$ArtistPrefix${artist.id}", title, grid = true, subtitle = artist.genre, imageUri = artist.imageUri)
 
-    private fun albumItem(album: Album) = playable("${PlayPrefix}album:${album.id}", album.name, album.artist, album.coverUri)
+    /** An album plays; a compilation opens, to play all of it or one album in it (LIB-18). */
+    private fun albumItem(album: Album) =
+        if (album.compilation) {
+            folder("$CompilationPrefix${album.id}", album.name, grid = false, subtitle = album.artist, imageUri = album.coverUri)
+        } else {
+            playable("${PlayPrefix}album:${album.id}", album.name, album.artist, album.coverUri)
+        }
 
     /** The car's played / unplayed marks for an episode. */
     private fun completion(progress: EpisodeProgress) = Bundle().apply {
@@ -291,6 +332,7 @@ class TakeoutBrowseTree(
         const val ArtistsFavorite = "artists:favorite"
         const val ArtistsAll = "artists:all"
         const val ArtistPrefix = "artist:"
+        const val CompilationPrefix = "compilation:"
         private const val RecentArtists = 5
         const val PlayPrefix = "play:"
     }

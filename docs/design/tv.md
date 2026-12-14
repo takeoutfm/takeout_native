@@ -366,7 +366,7 @@ the rest of this section is the plan for what's next.
   plays Popular from it), Albums (studio), Singles & EPs, Live/Compilations & More, Similar
   Artists. Release types come from MusicBrainz (`Type`, `SecondaryType`).
 - **Album page**: cover, title, artist, year · type · track count; Play and Artist buttons; the
-  track list (disc headings on multi-disc releases; the track's artist when it differs);
+  track list (disc headings on multi-disc releases, with the disc's name where it has one; the track's artist when it differs);
   Similar Albums. Selecting a track plays the album from it.
 - **Background playback**: `playback/MusicService` (the TV's subclass of `:android-media`'s
   `TakeoutMusicService`, a Media3 `MediaSessionService`, foreground

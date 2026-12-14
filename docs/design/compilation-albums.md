@@ -180,108 +180,62 @@ type CompilationAlbum struct {
   through a new playlist ref, `/music/releases/{id}/discs/{disc}/tracks` or
   `.../discs/{first}-{last}/tracks`.
 
-### Proposed: an album's cover on its tracks (not built; for review)
+### An album's cover on its tracks (built, after 0.34.0; not yet released)
 
-**The problem.** Playing an album from a compilation shows the compilation's cover in the
-player, not the album's. Every playlist the server makes gives a track the cover of its own
-release (`trackEntry` → `ctx.TrackImage(t)` → `music.TrackCover(t)`, cached by the track's
-REID), and a compilation's tracks belong to the compilation. That holds for the compilation's
-playlist (`/api/releases/{id}/playlist`), its ref (`/music/releases/{id}/tracks`) and the new
-disc refs (`/music/releases/{id}/discs/…/tracks`), so the web player shows the compilation's
-cover for an album too. The apps work around it: `discsQueue` puts the album's cover on its
-tracks itself. The server already knows the right cover (`Albums` on the release view; the
-web's `albumcover` template function uses it for the tiles); it just doesn't use it for tracks.
+**The problem.** Every playlist the server makes gives a track the cover of its own release
+(`trackEntry` → `ctx.TrackImage(t)` → `music.TrackCover(t)`, cached by the track's REID), and
+a compilation's tracks belong to the compilation. So playing an album from a compilation
+showed the compilation's cover in the player, on the web and in the apps' Play all; the apps'
+`discsQueue` worked around it for an album played on its own.
 
-**The change.** When the server lists a compilation's tracks, a track on an album's discs gets
-that album's own cover (its release's front or other artwork, not the group's), else the
-compilation's as now. Everything else about the entry is unchanged.
+**As built** (`internal/server/resolve.go`): a track on an album's discs gets that album's
+cover, else the compilation's as before. Nothing else about the entry changes: `Album` stays
+the compilation's track title (e.g. "Tyr (2024 remaster) (Anno Domini: 1989–1995)"), and the
+playlist's own image stays the compilation's.
 
-```go
-// internal/server/resolve.go
-
-// albumImages gives a compilation's tracks their album's cover: the matched release's own
-// artwork, by disc. Nil (every track its own release's cover) for anything that isn't a
-// compilation with albums.
-func albumImages(albums []view.CompilationAlbum) map[int]string {
-	var images map[int]string
-	for _, a := range albums {
-		r := a.Release
-		if !r.Artwork || (!r.FrontArtwork && r.OtherArtwork == "") {
-			continue // no cover of its own: the compilation's
-		}
-		if images == nil {
-			images = make(map[int]string)
-		}
-		cover := music.CoverSmall(r) // never music.TrackCover: it caches by the track's REID
-		for d := a.Disc; d < a.Disc+a.DiscCount; d++ {
-			images[d] = cover
-		}
-	}
-	return images
-}
-
-// addReleaseTrackEntries is addTrackEntries for a release's own tracks, with a
-// compilation's album covers.
-func addReleaseTrackEntries(ctx Context, albums []view.CompilationAlbum, tracks []model.Track,
-	entries []spiff.Entry) []spiff.Entry {
-	images := albumImages(albums)
-	for _, t := range tracks {
-		e := trackEntry(ctx, t)
-		if image, ok := images[t.DiscNum]; ok {
-			e.Image = image
-		}
-		entries = append(entries, e)
-	}
-	return entries
-}
-```
-
-Used in the three places that list a release's tracks:
-
-- `ResolveReleasePlaylist` (`GET /api/releases/{id}/playlist`): `addReleaseTrackEntries(ctx,
-  v.Albums, v.Tracks, …)`. The view has `Albums` already; no extra query. The playlist's own
-  image stays the compilation's.
-- `resolveReleaseRef` (`/music/releases/{id}/tracks`): the same, with `rv.Albums` (it builds
-  the view already).
-- `resolveReleaseDiscsRef`: `compilationAlbums(ctx.Music(), release)` (view.go), one query
-  that only a multi-disc compilation makes, as for the page.
-
-The template's `albumcover` could use the same rule (`albumImages`, or a shared
-`albumCover(a, compilation)`), so a tile and its tracks can't disagree.
-
-**What it costs.** Nothing for other releases (`compilationAlbums` returns before querying).
-For a compilation, the rows sync already stored: no request-time matching, in line with doing
-the work during sync. `music.CoverSmall` is a string format.
+- `albumCover(a)`: `music.CoverSmall` of the album's release when it has front or other
+  artwork, else "" (the compilation's cover stands in). Like any release cover, that's the
+  release group's image when the release has group artwork. Never `music.TrackCover`: it
+  caches by the track's REID, which is the compilation's.
+- `albumImages(albums)`: disc → cover for each album with a cover of its own, every disc of a
+  multi-disc album included.
+- `addCompilationTrackEntries(ctx, albums, tracks, entries)`: `addTrackEntries` with the
+  album's cover swapped in by `t.DiscNum`.
+- **The caller decides**: each of the three places that list a release's tracks calls
+  `addCompilationTrackEntries` when the release has albums and plain `addTrackEntries`
+  otherwise, so other releases take exactly the path they always did:
+  - `ResolveReleasePlaylist` (`GET /api/releases/{id}/playlist`): the view's `Albums`, no
+    extra query.
+  - `resolveReleaseRef` (`/music/releases/{id}/tracks`): the view it builds already.
+  - `resolveReleaseDiscsRef` (`/music/releases/{id}/discs/…/tracks`):
+    `compilationAlbums(ctx.Music(), release)`, one query that only a multi-disc compilation
+    makes.
+- The web's `albumcover` template function uses `albumCover` too, so a tile and its tracks
+  can't disagree.
 
 **What it changes.**
 
 - Web: playing an album, a disc, or the whole compilation shows each album's cover as it
   plays; the queue too.
 - Apps: their queues come from `/api/releases/{id}/playlist`, so they get the covers from the
-  server with no app change, whole compilation included (today only an album played on its own
-  shows its cover). Their own swap in `discsQueue` then sets the same URL; it stays for 0.34
-  servers and can go once the apps require the release after this one.
-- Recently Played, the lock screen, Android Auto and the watch all show what the queue says,
-  so they follow.
+  server with no app change, whole compilation included. Their own swap in `discsQueue` sets
+  the same URL; it stays for 0.34 servers and can go once the apps require the release after
+  this one.
+- Recently Played, the lock screen, Android Auto and the watch show what the queue says, so
+  they follow.
 - Not changed: a track listed elsewhere (search, Popular, Activity, Recent Tracks) still shows
-  its own release's cover. Changing those means a disc lookup per track; leave it unless it
-  matters.
+  its own release's cover; that would need a disc lookup per track.
+- No new route: the commented `GET /api/releases/{id}/discs/…/playlist` would only save the
+  apps' second request.
 
-**Tests** (`internal/server/resolve_test.go`, pure, like `TestCompilationTemplateFuncs`):
-`albumImages` over albums with a front cover, other artwork, none, and a two-disc album
-(both discs mapped; a disc outside every album not in the map; nil for no albums). The existing
-`TestResolveReleaseRef` and `TestResolveReleaseDiscsRef` still pass (the test release isn't a
-compilation).
+Checked on a dev server: *Anno Domini*'s playlist gives discs 1–4 the covers of *Headless
+Cross*, *Tyr*, *Cross Purposes* and *Forbidden*, the same as their tiles; *Switched On
+Volumes 1-3* changes cover at discs 1, 2 and 3 (*Aluminum Tunes*, discs 3–4).
 
-**Open questions.**
-
-1. The whole compilation's playlist too, or only the disc refs? Proposed: all three, so the
-   apps' Play all and the web's Play show the album that's playing.
-2. The entry's `Album` field: today `t.ReleaseTitle`, e.g. "Tyr (2024 remaster) (Anno Domini:
-   1989–1995)". Leave it (it says where the track is from), or use the album's name? Proposed:
-   leave it.
-3. A route for the apps (the commented `GET /api/releases/{id}/discs/…/playlist`) isn't
-   needed for covers; it would only save the apps' second request. Not proposed now.
+**Tests** (`internal/server/resolve_test.go`): `TestAlbumImages` over albums with a front
+cover, other artwork, none, and a two-disc album, and no albums (nil);
+`TestCompilationTemplateFuncs` for the tiles; `TestResolveReleaseRef` and
+`TestResolveReleaseDiscsRef` unchanged.
 
 ### Tests
 
@@ -299,8 +253,8 @@ matched release as an `Album`, its cover the compilation's when it has none) and
 `TakeoutMusicRepository.discsQueue(albumId, firstDisc, lastDisc, startIndex, title)`: the
 album's playlist filtered to the tracks on those discs (by ETag, from the release view),
 titled by the matching compilation album, each track showing that album's own cover (the
-server's `/img/mb/re/<release>/front`, as on its tile; the compilation's when it has none: the
-playlist gives every track the compilation's), with no `location` so Recently Played replays the
+server's `/img/mb/re/<release>/front`, as on its tile; the compilation's when it has none: a
+0.34 server's playlist gives every track the compilation's; later servers send the album's), with no `location` so Recently Played replays the
 slice, not the whole compilation. The apps play an album, a disc, or a track to the end of its
 album with it; the TV's queue ref is `discs:<album>:<first>:<last>:<start>`. The plan as it
 was:
@@ -333,8 +287,7 @@ was:
 
 ## Next steps
 
-1. ~~Server: the table, the sync step and its test, the `Albums` field~~ — built, not yet
-   released.
+1. ~~Server: the table, the sync step and its test, the `Albums` field~~ — released in 0.34.0.
 2. ~~Shared: the field and the disc-range queue (`discsQueue`), tests in `commonTest`~~ —
    built. Download of a slice: not yet.
 3. ~~The apps' compilation page, as the web's: the Albums row, Play / Shuffle / Add to queue
@@ -343,4 +296,6 @@ was:
    — built: a compilation (`Album.compilation`: secondary type Compilation, more than one disc)
    is a folder, `compilation:<album id>`, of Play all, then each album and each disc that isn't
    one, as `play:discs:<album id>:<first>:<last>`. Not yet: an album's own page, the watch.
-4. ~~The web UI's release page shows the albums~~ — built, not yet released.
+4. ~~The web UI's release page shows the albums~~ — released in 0.34.0.
+5. ~~Server: an album's cover on its tracks in a compilation's playlists~~ — built, not yet
+   released (after 0.34.0).

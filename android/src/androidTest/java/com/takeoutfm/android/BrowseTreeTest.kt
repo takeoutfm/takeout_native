@@ -117,6 +117,15 @@ class BrowseTreeTest {
     }
 
     @Test
+    fun anArtistsCompilationsAreInTheirFolder() {
+        // This library's Eagles: Legacy is a compilation, listed with their other releases.
+        val all = children("artists:all")
+        val eagles = all.first { it.mediaMetadata.title.toString() == "Eagles" }
+        val items = children(eagles.mediaId)
+        assertTrue(items.map { it.mediaId to it.mediaMetadata.title }.toString(), items.any { it.mediaId.startsWith("compilation:") && it.mediaMetadata.title.toString() == "Legacy" })
+    }
+
+    @Test
     fun searchFindsAStationByName() {
         onMain { browser.search("deep fm", null) }.get(10, TimeUnit.SECONDS)
         val results = onMain { browser.getSearchResult("deep fm", 0, 50, null) }.get(30, TimeUnit.SECONDS).value.orEmpty()

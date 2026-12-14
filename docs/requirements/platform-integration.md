@@ -5,7 +5,8 @@ How each app fits its platform beyond its own windows. Design:
 controls are **PLAY-11** ([music-playback.md](music-playback.md)).
 
 - **PLAT-1** Phone: **Android Auto** browses Recently Played, music, radio and podcasts and
-  plays them. A release plays when selected; a multi-disc compilation opens instead, to
+  plays them. An artist's folder has their mixes and all their releases (albums, singles,
+  then live albums, compilations and the rest). A release plays when selected; a multi-disc compilation opens instead, to
   **Play all**, then each album the server found in it (LIB-18: its name, year and cover) and
   each disc that isn't one ("Disc 3: name"), each playing on its own.
 - **PLAT-2** Phone: **voice**: "play X on TakeoutFM" (Assistant's `MEDIA_PLAY_FROM_SEARCH`)

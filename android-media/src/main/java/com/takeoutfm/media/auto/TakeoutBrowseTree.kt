@@ -135,7 +135,8 @@ class TakeoutBrowseTree(
             val image = details.artist.imageUri
             listOf(ArtistMix.Popular to titles.popular, ArtistMix.Shuffle to titles.shuffle, ArtistMix.Radio to titles.radioMix)
                 .map { (mix, title) -> playable("${PlayPrefix}artist:${mix.name}:$id", title, details.artist.name, image) } +
-                (details.albums + details.singles).map(::albumItem)
+                // Every release: compilations and live albums too (a compilation opens, LIB-18).
+                (details.albums + details.singles + details.otherReleases).map(::albumItem)
         }
         else -> emptyList()
     }

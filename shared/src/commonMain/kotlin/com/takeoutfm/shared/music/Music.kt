@@ -296,9 +296,40 @@ data class CompilationAlbum(
     val discCount: Int,
     /** The matched release: its id isn't one to open. The cover is the compilation's when it has none. */
     val album: Album,
+    /**
+     * Its discs whose heading already names it: untitled, or titled with its name ("Desperado";
+     * "Tyr (2024 remaster)" for Tyr). Their heading carries the album, "Disc 2: Desperado ·
+     * 1973", with no line of its own under it; other discs keep the album's line (LIB-18).
+     */
+    val namedDiscs: List<Int> = emptyList(),
 ) {
     val discs: IntRange get() = disc until disc + discCount
     val lastDisc: Int get() = disc + discCount - 1
+
+    /** Whether [disc]'s heading names this album: see [namedDiscs]. */
+    fun names(disc: Int): Boolean = disc in namedDiscs
+
+    companion object {
+        /**
+         * Whether a disc titled [discTitle] names the album [albumName]: no title, or the same
+         * name ignoring case, spacing and trailing "(…)" / "[…]" ("Tyr (2024 remaster)" is Tyr).
+         */
+        fun namesAlbum(discTitle: String, albumName: String): Boolean =
+            discTitle.isBlank() || bareName(discTitle) == bareName(albumName)
+
+        private val trailingBrackets = Regex("""\s*[(\[][^()\[\]]*[)\]]\s*$""")
+        private val spaces = Regex("""\s+""")
+
+        private fun bareName(name: String): String {
+            var s = name.trim()
+            while (true) {
+                val t = s.replace(trailingBrackets, "")
+                if (t == s || t.isEmpty()) break
+                s = t
+            }
+            return s.replace(spaces, " ").lowercase()
+        }
+    }
 }
 
 /** Music matches for a search (the server's query syntax, e.g. "artist:Beck" or "guitar:…"). */

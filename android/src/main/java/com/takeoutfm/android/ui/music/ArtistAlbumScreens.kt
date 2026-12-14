@@ -302,15 +302,30 @@ class AlbumViewModel @Inject constructor(
 private fun CompilationDiscHeading(
     heading: String,
     disc: Int,
+    discTitle: String,
     album: CompilationAlbum?,
     onPlayDisc: () -> Unit,
     onPlayAlbum: (shuffle: Boolean) -> Unit,
     onEnqueueAlbum: () -> Unit,
 ) {
+    // A disc whose title is its album's (or that has none) is headed with the album, "Disc 2:
+    // Desperado · 1973", and no album line follows (LIB-18).
+    val named = album != null && album.names(disc)
+    val title = when {
+        album == null || !named -> heading
+        else -> {
+            val base = stringResource(R.string.disc_titled, disc, discTitle.ifEmpty { album.album.name })
+            when {
+                album.discCount > 1 -> stringResource(R.string.compilation_album_disc, base, disc - album.disc + 1, album.discCount)
+                album.album.year.isNotEmpty() -> "$base · ${album.album.year}"
+                else -> base
+            }
+        }
+    }
     Column(Modifier.padding(top = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                heading,
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -322,13 +337,15 @@ private fun CompilationDiscHeading(
             }
         }
         if (album != null) {
-            val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
-            Text(
-                if (album.discCount > 1) stringResource(R.string.compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+            if (!named) {
+                val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
+                Text(
+                    if (album.discCount > 1) stringResource(R.string.compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             if (disc == album.disc) {
                 Row(Modifier.padding(horizontal = 8.dp)) {
                     TextButton(onClick = { onPlayAlbum(false) }) {
@@ -441,6 +458,7 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                             CompilationDiscHeading(
                                 heading = heading,
                                 disc = track.discNum,
+                                discTitle = track.discTitle,
                                 album = inAlbum,
                                 onPlayDisc = { main.playDiscs(id, track.discNum, track.discNum, heading) },
                                 onPlayAlbum = { shuffle -> inAlbum?.let { main.playDiscs(id, it.disc, it.lastDisc, it.album.name, shuffle = shuffle) } },

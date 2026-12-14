@@ -70,7 +70,10 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
     in the library, so it isn't opened);
   - under the disc heading of an album's first disc, its name and year (and "disc 1 of 2"
     when it spans several) with **Play**, **Shuffle** and **Add to queue** for that album; under
-    its later discs which disc of it they are;
+    its later discs which disc of it they are. A disc whose title is the album's (ignoring case
+    and a trailing "(…)" or "[…]"), or that has no title, says it once, in the heading:
+    "Disc 2: Desperado · 1973", "Disc 2: Tyr (2024 remaster) · 1990", "Disc 4: Long Road Out of
+    Eden · disc 2 of 2"; a differently titled disc keeps the album's line under it;
   - **Play disc** on each disc, except one that is a whole one-disc album (its Play does that);
   - a track plays on to the end of its album, or of its disc when that isn't one, not into
     the next;

@@ -762,13 +762,16 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
         }
         const QVariantList tracks = details.value("tracks").toList();
         // A compilation's albums (LIB-18): each plays on its own (the release isn't one to open).
-        struct Album { int first, last; QString name, year; };
+        // named: discs whose title is the album's (or that have none), headed with the album (LIB-18)
+        struct Album { int first, last; QString name, year; QList<int> named; };
         QList<Album> albums;
         for (const QVariant &a : details.value("albums").toList()) {
             const QVariantMap m = a.toMap(), release = m.value("album").toMap();
             const int first = m.value("disc").toInt();
+            QList<int> named;
+            for (const QVariant &d : m.value("namedDiscs").toList()) named.push_back(d.toInt());
             albums.push_back({first, first + m.value("discCount").toInt() - 1,
-                              release.value("name").toString(), release.value("year").toString()});
+                              release.value("name").toString(), release.value("year").toString(), named});
         }
         const auto albumOf = [&albums](int disc) -> const Album * {
             for (const Album &a : albums) {
@@ -808,20 +811,28 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
                 disc = track.value("discNum").toInt();
                 if (!album || album->first == disc) discStart = i;
                 const QString title = track.value("discTitle").toString();
-                page.rows.push_back({Row::Header, title.isEmpty() ? QStringLiteral("Disc %1").arg(disc)
-                                                                  : QStringLiteral("Disc %1: %2").arg(QString::number(disc), title)});
+                const bool named = album && album->named.contains(disc);
+                const int count = album ? album->last - album->first + 1 : 0;
+                const QString of = count > 1 ? QStringLiteral("disc %1 of %2").arg(disc - album->first + 1).arg(count) : QString();
+                QString heading = title.isEmpty() ? QStringLiteral("Disc %1").arg(disc)
+                                                  : QStringLiteral("Disc %1: %2").arg(QString::number(disc), title);
+                // The heading carries the album: "Disc 2: Desperado · 1973", no line of its own.
+                if (named) {
+                    heading = joined({QStringLiteral("Disc %1: %2").arg(QString::number(disc), title.isEmpty() ? album->name : title),
+                                      count > 1 ? of : album->year});
+                }
+                page.rows.push_back({Row::Header, heading});
                 if (album) {
                     const QString name = joined({album->name, album->year});
-                    const int count = album->last - album->first + 1;
-                    const QString of = count > 1 ? QStringLiteral("disc %1 of %2").arg(disc - album->first + 1).arg(count) : QString();
                     if (album->first == disc) {
                         const Album a = *album;
-                        Row play{Row::Action, QStringLiteral("▶ Play ") + name, of, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last); }, {}};
+                        Row play{Row::Action, named ? QStringLiteral("▶ Play album") : QStringLiteral("▶ Play ") + name,
+                                 named ? QString() : of, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last); }, {}};
                         play.enqueue = [enqueueDiscs, a](bool) { enqueueDiscs(a.first, a.last); };
                         page.rows.push_back(play);
-                        page.rows.push_back({Row::Action, QStringLiteral("⤮ Shuffle ") + album->name, {}, {}, {},
-                                             [playDiscs, a] { playDiscs(a.first, a.last, 0, true); }, {}});
-                    } else {
+                        page.rows.push_back({Row::Action, named ? QStringLiteral("⤮ Shuffle album") : QStringLiteral("⤮ Shuffle ") + album->name,
+                                             {}, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last, 0, true); }, {}});
+                    } else if (!named) {
                         page.rows.push_back({Row::Note, joined({name, of})});
                     }
                 }

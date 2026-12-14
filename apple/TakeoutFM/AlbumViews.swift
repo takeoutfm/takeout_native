@@ -100,7 +100,7 @@ struct AlbumView: View {
                     let album = details.albumOf(disc: track.discNum)
                     if details.discCount > 1 && (index == 0 || details.tracks[index - 1].discNum != track.discNum) {
                         HStack {
-                            Text(track.discTitle.isEmpty ? "Disc \(track.discNum)" : "Disc \(track.discNum): \(track.discTitle)")
+                            Text(discHeading(track.discNum, track.discTitle, album))
                                 .font(.headline)
                             Spacer()
                             // Each disc plays on its own, unless it's a whole one-disc album.
@@ -146,6 +146,19 @@ struct AlbumView: View {
         }
     }
 
+    /**
+     * A disc's heading: "Disc 2: Live". A compilation's disc whose title is its album's (or that
+     * has none) carries the album, "Disc 2: Desperado · 1973", with no album line under it (LIB-18).
+     */
+    private func discHeading(_ disc: Int32, _ title: String, _ album: CompilationAlbum?) -> String {
+        guard let album, album.names(disc: disc) else {
+            return title.isEmpty ? "Disc \(disc)" : "Disc \(disc): \(title)"
+        }
+        let base = "Disc \(disc): \(title.isEmpty ? album.album.name : title)"
+        if album.discCount > 1 { return "\(base) · disc \(disc - album.disc + 1) of \(album.discCount)" }
+        return album.album.year.isEmpty ? base : "\(base) · \(album.album.year)"
+    }
+
     private func play(_ index: Int, shuffled: Bool = false) {
         model.play(shuffled: shuffled) { try await model.calls.albumQueue(albumId: albumId, startIndex: Int32(index)) }
     }
@@ -181,8 +194,10 @@ private struct CompilationAlbumLine: View {
     var body: some View {
         let name = [album.album.name, album.album.year].filter { !$0.isEmpty }.joined(separator: " · ")
         VStack(alignment: .leading, spacing: 4) {
-            Text(album.discCount > 1 ? "\(name) · disc \(disc - album.disc + 1) of \(album.discCount)" : name)
-                .foregroundStyle(.secondary)
+            if !album.names(disc: disc) {
+                Text(album.discCount > 1 ? "\(name) · disc \(disc - album.disc + 1) of \(album.discCount)" : name)
+                    .foregroundStyle(.secondary)
+            }
             if disc == album.disc {
                 HStack {
                     Button { act(.play) } label: { Label("Play", systemImage: "play.fill") }

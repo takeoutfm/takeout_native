@@ -219,6 +219,7 @@ class TakeoutMusicRepository(
     suspend fun albumDetails(albumId: String): AlbumDetails {
         val view = api.release(numericId(albumId, AlbumPrefix))
         val album = view.release.toAlbum()
+        val discTitles = view.tracks.orEmpty().groupBy { it.discNum }.mapValues { (_, t) -> t.first().mediaTitle.orEmpty() }
         return AlbumDetails(
             album = album.copy(coverUri = urls.absolute(view.image).ifEmpty { album.coverUri }),
             artistId = "$ArtistPrefix${view.artist.id}",
@@ -238,6 +239,9 @@ class TakeoutMusicRepository(
                         // As the web does: the release's own front cover, else the compilation's.
                         coverUri = it.ownCover().ifEmpty { urls.absolute(view.image).ifEmpty { album.coverUri } },
                     ),
+                    namedDiscs = (it.disc until it.disc + it.discCount).filter { d ->
+                        d in discTitles && CompilationAlbum.namesAlbum(discTitles.getValue(d), r.name)
+                    },
                 )
             },
         )

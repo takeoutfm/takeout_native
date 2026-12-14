@@ -165,9 +165,25 @@ private fun AlbumContent(
             val inAlbum = details.albumOf(track.discNum)
             Column(Modifier.padding(horizontal = childPadding.start)) {
                 if (multiDisc && firstOfDisc) {
+                    // A disc whose title is its album's (or that has none) is headed with the
+                    // album, "Disc 2: Desperado · 1973", with no album line under it (LIB-18).
+                    val named = inAlbum != null && inAlbum.names(track.discNum)
+                    val heading = when {
+                        named && inAlbum != null -> {
+                            val base = stringResource(R.string.music_disc_titled, track.discNum, track.discTitle.ifEmpty { inAlbum.album.name })
+                            when {
+                                inAlbum.discCount > 1 -> stringResource(
+                                    R.string.music_compilation_album_disc, base, track.discNum - inAlbum.disc + 1, inAlbum.discCount,
+                                )
+                                inAlbum.album.year.isNotEmpty() -> "$base · ${inAlbum.album.year}"
+                                else -> base
+                            }
+                        }
+                        track.discTitle.isEmpty() -> stringResource(R.string.music_disc, track.discNum)
+                        else -> stringResource(R.string.music_disc_titled, track.discNum, track.discTitle)
+                    }
                     Text(
-                        text = if (track.discTitle.isEmpty()) stringResource(R.string.music_disc, track.discNum)
-                            else stringResource(R.string.music_disc_titled, track.discNum, track.discTitle),
+                        text = heading,
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 16.dp),
                     )
@@ -221,7 +237,7 @@ private fun AlbumContent(
  */
 @Composable
 private fun CompilationDisc(disc: Int, album: CompilationAlbum?, onPlay: (first: Int, last: Int) -> Unit) {
-    if (album != null) {
+    if (album != null && !album.names(disc)) {
         val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
         Text(
             text = if (album.discCount > 1) stringResource(R.string.music_compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,

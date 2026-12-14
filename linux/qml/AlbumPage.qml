@@ -156,6 +156,8 @@ AppPage {
 
                 readonly property int disc: modelData.discNum
                 readonly property var inAlbum: page.albumOf(disc)
+                /** The disc's title is its album's (or it has none): the heading carries the album, with no line under it. */
+                readonly property bool named: inAlbum !== null && (inAlbum.namedDiscs ?? []).includes(disc)
                 readonly property bool compilation: page.albums.length > 0
                 /** Where this track's album (or disc) starts in the list. */
                 readonly property int from: page.details.tracks.findIndex(t => t.discNum === (inAlbum ? inAlbum.disc : disc))
@@ -165,9 +167,18 @@ AppPage {
                     Layout.fillWidth: true
                     SectionHeading {
                         level: 4
-                        text: track.modelData.discTitle
-                            ? KI18n.i18n("Disc %1: %2", track.disc, track.modelData.discTitle)
-                            : KI18n.i18n("Disc %1", track.disc)
+                        text: {
+                            if (track.named) {
+                                const a = track.inAlbum
+                                const base = KI18n.i18n("Disc %1: %2", track.disc, track.modelData.discTitle || a.album.name)
+                                if (a.discCount > 1)
+                                    return KI18n.i18n("%1 · disc %2 of %3", base, track.disc - a.disc + 1, a.discCount)
+                                return a.album.year ? base + " · " + a.album.year : base
+                            }
+                            return track.modelData.discTitle
+                                ? KI18n.i18n("Disc %1: %2", track.disc, track.modelData.discTitle)
+                                : KI18n.i18n("Disc %1", track.disc)
+                        }
                     }
                     // A compilation's disc plays on its own, unless it's a whole one-disc album.
                     QQC2.ToolButton {
@@ -180,9 +191,10 @@ AppPage {
                 }
                 // The album a compilation's disc is part of; Play, Shuffle and Add to Queue on its first disc.
                 RowLayout {
-                    visible: track.newDisc && track.inAlbum !== null
+                    visible: track.newDisc && track.inAlbum !== null && (!track.named || track.inAlbum.disc === track.disc)
                     Layout.fillWidth: true
                     QQC2.Label {
+                        visible: !track.named
                         Layout.fillWidth: true
                         readonly property string name: track.inAlbum
                             ? [track.inAlbum.album.name, track.inAlbum.album.year].filter(s => s.length > 0).join(" · ") : ""

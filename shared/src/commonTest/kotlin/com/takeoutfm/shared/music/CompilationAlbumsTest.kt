@@ -13,6 +13,7 @@ import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
@@ -20,8 +21,12 @@ import kotlinx.coroutines.test.runTest
 class CompilationAlbumsTest {
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
 
+    // Disc 1 is titled with its album's name and a suffix, disc 2 with another name, disc 3 not.
+    private val discTitles = mapOf(1 to "Tyr (2024 remaster)", 2 to "Live at the Forum")
+
     private fun track(disc: Int, num: Int) =
-        """{"ID":${disc * 10 + num},"UUID":"u$disc$num","DiscNum":$disc,"TrackNum":$num,"Title":"T$disc.$num","ETag":"e$disc$num"}"""
+        """{"ID":${disc * 10 + num},"UUID":"u$disc$num","DiscNum":$disc,"TrackNum":$num,"Title":"T$disc.$num","ETag":"e$disc$num",""" +
+            """"MediaTitle":"${discTitles[disc].orEmpty()}"}"""
 
     private fun entry(disc: Int, num: Int) =
         """{"title":"T$disc.$num","location":["/api/tracks/u$disc$num/location"],"identifier":["e$disc$num"]}"""
@@ -66,6 +71,22 @@ class CompilationAlbumsTest {
         assertEquals("Black Sabbath", details.albums[1].album.artist)
         assertEquals("Long Road", details.albumOf(3)?.album?.name)
         assertEquals(4, details.discStart(3))
+        // Disc 1's title names TYR, disc 3 has none; disc 2's names something else.
+        assertEquals(listOf(1), details.albums[0].namedDiscs)
+        assertEquals(listOf(3), details.albums[1].namedDiscs)
+    }
+
+    @Test
+    fun aDiscTitleNamesItsAlbum() {
+        val names = CompilationAlbum.Companion::namesAlbum
+        assertTrue(names("Desperado", "Desperado"))
+        assertTrue(names("", "Desperado"))
+        assertTrue(names("Tyr (2024 remaster)", "TYR"))
+        assertTrue(names("Long Road Out of Eden [Disc 2] (Live)", "Long  Road Out of Eden"))
+        assertTrue(names("Hotel California", "Hotel California (40th anniversary)"))
+        assertFalse(names("Live at the Forum", "Long Road Out of Eden"))
+        assertFalse(names("Desperado Live", "Desperado"))
+        assertFalse(names("(Untitled)", "Desperado"))
     }
 
     @Test

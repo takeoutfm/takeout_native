@@ -197,12 +197,12 @@ QQC2.Popup {
         id: retune
         // Behind live, the program plays on until its file ends.
         onTriggered: {
-            // A Timer can fire a second or so early (it's coarse): tuning then reloads what's
-            // ending, only to replace it a moment later.
+            // The slot hasn't ended: the Timer fired early (it's coarse), or the five-minute cap
+            // on a longer program. Tuning now would reload what's playing and start its watch
+            // over, so 10 minutes were never reached (LIVE-6, LIVE-11). Wait out the rest.
             const left = (player.tuned?.untilMs ?? 0) - player.serverNow()
-            if (left > 0 && left < 5000) {
-                interval = left + 20
-                restart()
+            if (left > 0) {
+                player.wait(left + 20)
             } else if (!(player.behind && player.playingProgram)) {
                 player.tune()
             }

@@ -356,10 +356,12 @@ final class LivePlayerModel: NSObject, ObservableObject, VLCMediaPlayerDelegate 
         retune = Task {
             try? await Task.sleep(for: .milliseconds(delay))
             guard !Task.isCancelled else { return }
-            // Woken a little early (the sleep and the server's clock drift apart): tuning now
-            // would reload what's ending, only to replace it a moment later. As on Linux.
+            // The slot hasn't ended: woken early (the sleep and the server's clock drift apart),
+            // or by the five-minute cap on a longer program. Tuning now would reload what's
+            // playing and start its watch over, so 10 minutes were never reached (LIVE-6,
+            // LIVE-11). Wait out the rest instead. As on Linux.
             if let until = tuned?.untilMs, case let left = until - serverNowMs(skewMs: tuned?.skewMs ?? 0),
-               left > 0 && left < 5000 {
+               left > 0 {
                 wait(ms: left + 20)
                 return
             }

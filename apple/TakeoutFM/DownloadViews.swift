@@ -84,6 +84,12 @@ struct DownloadsView: View {
     /// Downloaded movies and episodes watched to their end (the latest purge's count).
     private var watched: [MediaCache.Entry] { cache.usage.watched.compactMap { cache.entries[$0] } }
 
+    private var usage: String {
+        cachedBytes > 0
+            ? "\(formatBytes(cache.usedBytes - cachedBytes)) downloaded · \(formatBytes(cachedBytes)) cached"
+            : "Uses \(formatBytes(cache.usedBytes))"
+    }
+
     var body: some View {
         Group {
             if cache.entries.isEmpty {
@@ -91,6 +97,10 @@ struct DownloadsView: View {
                                        description: Text("Download albums, playlists, episodes and videos to play them offline."))
             } else {
                 List {
+                    #if os(iOS)
+                    // The iPhone's toolbar has no room for it (it was cut off).
+                    Text(usage).foregroundStyle(.secondary)
+                    #endif
                     if cache.usage.lowSpace {
                         Label("Your downloads leave little free space; the largest are listed first.", systemImage: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
@@ -122,9 +132,9 @@ struct DownloadsView: View {
         }
         .navigationTitle("Downloads")
         .toolbar {
-            Text(cachedBytes > 0
-                 ? "\(formatBytes(cache.usedBytes - cachedBytes)) downloaded · \(formatBytes(cachedBytes)) cached"
-                 : "Uses \(formatBytes(cache.usedBytes))").foregroundStyle(.secondary)
+            #if os(macOS)
+            Text(usage).foregroundStyle(.secondary)
+            #endif
             Button("Remove All") { confirmRemoveAll = true }
                 .disabled(cache.entries.isEmpty)
         }

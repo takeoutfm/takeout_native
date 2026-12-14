@@ -131,7 +131,8 @@ private struct PodcastPage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(details.series.title).font(.largeTitle.bold())
                     Text(details.series.author).font(.title3).foregroundStyle(.secondary)
-                    Text(details.series.description_).lineLimit(5).foregroundStyle(.secondary)
+                    // Feeds often give HTML here, as in episodes' notes.
+                    Text(ShowNotes.plain(details.series.description_)).lineLimit(5).foregroundStyle(.secondary)
                     FlowRow {
                         Button { play(0) } label: { Label("Play Latest", systemImage: "play.fill") }
                             .buttonStyle(.borderedProminent)
@@ -199,15 +200,33 @@ private struct EpisodeRow: View {
     let episode: PodcastEpisode
     let progress: EpisodeProgress
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var narrow: Bool { sizeClass == .compact }
+    #else
+    private let narrow = false
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(episode.title).font(.headline).lineLimit(1)
-                Spacer()
-                status
-                DownloadBadge(etag: episode.eid)
+            if narrow {
+                // The iPhone: the title gets the width, the progress goes by the date.
+                Text(episode.title).font(.headline).lineLimit(2)
+                HStack {
+                    Text(date).font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    status.font(.subheadline)
+                    DownloadBadge(etag: episode.eid)
+                }
+            } else {
+                HStack {
+                    Text(episode.title).font(.headline).lineLimit(1)
+                    Spacer()
+                    status
+                    DownloadBadge(etag: episode.eid)
+                }
+                Text(date).font(.subheadline).foregroundStyle(.secondary)
             }
-            Text(date).font(.subheadline).foregroundStyle(.secondary)
             Text(ShowNotes.plain(episode.description_)).foregroundStyle(.secondary).lineLimit(2)
         }
         .padding(.vertical, 4)
@@ -384,8 +403,13 @@ enum ShowNotes {
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: "\n", with: "<br>")
-        // Sized like body text, in the system font and colour.
-        let styled = "<div style=\"font-family: -apple-system; font-size: 13px\">\(html)</div>"
+        // Sized like body text (13 pt on the Mac, 17 on iOS), in the system font and colour.
+        #if os(macOS)
+        let size = 13
+        #else
+        let size = 17
+        #endif
+        let styled = "<div style=\"font-family: -apple-system; font-size: \(size)px\">\(html)</div>"
         var result = AttributedString(notes)
         if let data = styled.data(using: .utf8),
            let parsed = try? NSAttributedString(

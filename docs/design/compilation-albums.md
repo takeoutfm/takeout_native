@@ -180,6 +180,109 @@ type CompilationAlbum struct {
   through a new playlist ref, `/music/releases/{id}/discs/{disc}/tracks` or
   `.../discs/{first}-{last}/tracks`.
 
+### Proposed: an album's cover on its tracks (not built; for review)
+
+**The problem.** Playing an album from a compilation shows the compilation's cover in the
+player, not the album's. Every playlist the server makes gives a track the cover of its own
+release (`trackEntry` → `ctx.TrackImage(t)` → `music.TrackCover(t)`, cached by the track's
+REID), and a compilation's tracks belong to the compilation. That holds for the compilation's
+playlist (`/api/releases/{id}/playlist`), its ref (`/music/releases/{id}/tracks`) and the new
+disc refs (`/music/releases/{id}/discs/…/tracks`), so the web player shows the compilation's
+cover for an album too. The apps work around it: `discsQueue` puts the album's cover on its
+tracks itself. The server already knows the right cover (`Albums` on the release view; the
+web's `albumcover` template function uses it for the tiles); it just doesn't use it for tracks.
+
+**The change.** When the server lists a compilation's tracks, a track on an album's discs gets
+that album's own cover (its release's front or other artwork, not the group's), else the
+compilation's as now. Everything else about the entry is unchanged.
+
+```go
+// internal/server/resolve.go
+
+// albumImages gives a compilation's tracks their album's cover: the matched release's own
+// artwork, by disc. Nil (every track its own release's cover) for anything that isn't a
+// compilation with albums.
+func albumImages(albums []view.CompilationAlbum) map[int]string {
+	var images map[int]string
+	for _, a := range albums {
+		r := a.Release
+		if !r.Artwork || (!r.FrontArtwork && r.OtherArtwork == "") {
+			continue // no cover of its own: the compilation's
+		}
+		if images == nil {
+			images = make(map[int]string)
+		}
+		cover := music.CoverSmall(r) // never music.TrackCover: it caches by the track's REID
+		for d := a.Disc; d < a.Disc+a.DiscCount; d++ {
+			images[d] = cover
+		}
+	}
+	return images
+}
+
+// addReleaseTrackEntries is addTrackEntries for a release's own tracks, with a
+// compilation's album covers.
+func addReleaseTrackEntries(ctx Context, albums []view.CompilationAlbum, tracks []model.Track,
+	entries []spiff.Entry) []spiff.Entry {
+	images := albumImages(albums)
+	for _, t := range tracks {
+		e := trackEntry(ctx, t)
+		if image, ok := images[t.DiscNum]; ok {
+			e.Image = image
+		}
+		entries = append(entries, e)
+	}
+	return entries
+}
+```
+
+Used in the three places that list a release's tracks:
+
+- `ResolveReleasePlaylist` (`GET /api/releases/{id}/playlist`): `addReleaseTrackEntries(ctx,
+  v.Albums, v.Tracks, …)`. The view has `Albums` already; no extra query. The playlist's own
+  image stays the compilation's.
+- `resolveReleaseRef` (`/music/releases/{id}/tracks`): the same, with `rv.Albums` (it builds
+  the view already).
+- `resolveReleaseDiscsRef`: `compilationAlbums(ctx.Music(), release)` (view.go), one query
+  that only a multi-disc compilation makes, as for the page.
+
+The template's `albumcover` could use the same rule (`albumImages`, or a shared
+`albumCover(a, compilation)`), so a tile and its tracks can't disagree.
+
+**What it costs.** Nothing for other releases (`compilationAlbums` returns before querying).
+For a compilation, the rows sync already stored: no request-time matching, in line with doing
+the work during sync. `music.CoverSmall` is a string format.
+
+**What it changes.**
+
+- Web: playing an album, a disc, or the whole compilation shows each album's cover as it
+  plays; the queue too.
+- Apps: their queues come from `/api/releases/{id}/playlist`, so they get the covers from the
+  server with no app change, whole compilation included (today only an album played on its own
+  shows its cover). Their own swap in `discsQueue` then sets the same URL; it stays for 0.34
+  servers and can go once the apps require the release after this one.
+- Recently Played, the lock screen, Android Auto and the watch all show what the queue says,
+  so they follow.
+- Not changed: a track listed elsewhere (search, Popular, Activity, Recent Tracks) still shows
+  its own release's cover. Changing those means a disc lookup per track; leave it unless it
+  matters.
+
+**Tests** (`internal/server/resolve_test.go`, pure, like `TestCompilationTemplateFuncs`):
+`albumImages` over albums with a front cover, other artwork, none, and a two-disc album
+(both discs mapped; a disc outside every album not in the map; nil for no albums). The existing
+`TestResolveReleaseRef` and `TestResolveReleaseDiscsRef` still pass (the test release isn't a
+compilation).
+
+**Open questions.**
+
+1. The whole compilation's playlist too, or only the disc refs? Proposed: all three, so the
+   apps' Play all and the web's Play show the album that's playing.
+2. The entry's `Album` field: today `t.ReleaseTitle`, e.g. "Tyr (2024 remaster) (Anno Domini:
+   1989–1995)". Leave it (it says where the track is from), or use the album's name? Proposed:
+   leave it.
+3. A route for the apps (the commented `GET /api/releases/{id}/discs/…/playlist`) isn't
+   needed for covers; it would only save the apps' second request. Not proposed now.
+
 ### Tests
 
 `internal/music/compilation_test.go`: names, one-letter matches, and a table test over stored

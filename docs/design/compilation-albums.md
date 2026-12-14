@@ -3,7 +3,9 @@
 **Status: server and web built (server 0.34.0); the apps show a compilation's albums as the
 web does (LIB-18 in [../requirements/library.md](../requirements/library.md)), not yet seen
 against a server with `Albums`.** Android Auto opens a compilation to Play all and its albums (PLAT-1).
-Not done: an album's own page, downloading one album, and the watch (below).
+An album's own page and downloading one album: kept, and planned for every app; built on
+Mac/iOS (below). To do: the phone, the TV (the page without Download), Linux and tofm; the
+watch has no Albums row yet.
 
 A compilation such as Black Sabbath's *Anno Domini: 1989–1995*, the Eagles' *Legacy*, *The
 Beatles in Mono* or Dire Straits' *The Studio Albums 1978–1991* is often a set of original
@@ -273,6 +275,30 @@ was:
   playable: tapping plays it all; opening it lists Play all, then each album (playable).
 - **Watch**: the compilation opens to its albums.
 
+### An album's page and its download (Mac/iOS)
+
+Built in `apple/TakeoutFM/AlbumViews.swift` (`CompilationAlbumView`, `Route.compilationAlbum`),
+with nothing new in `:shared`:
+
+- A card in the compilation's Albums row opens the page (its menu still plays, shuffles or
+  queues the album). The page loads the compilation's `AlbumDetails` and keeps the tracks on
+  the album's discs; an album a later sync no longer finds there shows "Couldn't load this".
+- Play, Shuffle, Add to Queue and a track play `discsQueue`, as the compilation page's album
+  line does.
+- **Download** downloads `discsQueue`'s items (each with the album's cover) as the group
+  `<album id>/discs/<first>-<last>`, titled with the album's name: a group of its own on the
+  Downloads page, apart from the compilation's (`/api/releases/<id>/playlist`) and from any
+  other queue titled the same (`title:<name>`). The Download button shows the state of the
+  album's tracks, whichever group they were downloaded in.
+- "From *Legacy*" is text, not a link: the page opens only from the compilation, so Back goes
+  there, and a List row's link to a page already in the stack shows as selected.
+
+**Planned for every app** (the phone, the TV, Linux, tofm). The same needs no server or shared
+change: the page from `AlbumDetails` and
+`discsQueue`, the download grouped by a key of its own (the phone's `DownloadInfo.group` is any
+string). The TV has no downloads, so its page has no Download. tofm's page is a screen like its
+other album screens, the card's menu its keys (`a` adds the album).
+
 ## Use cases
 
 1. Play one album from a compilation ("I want to hear Tyr") — **chosen: the smallest step**.
@@ -295,7 +321,9 @@ was:
    — built (the TV has Play and Play disc only, as its albums have no Shuffle). Android Auto
    — built: a compilation (`Album.compilation`: secondary type Compilation, more than one disc)
    is a folder, `compilation:<album id>`, of Play all, then each album and each disc that isn't
-   one, as `play:discs:<album id>:<first>:<last>`. Not yet: an album's own page, the watch.
+   one, as `play:discs:<album id>:<first>:<last>`. Not yet: the watch.
 4. ~~The web UI's release page shows the albums~~ — released in 0.34.0.
 5. ~~Server: an album's cover on its tracks in a compilation's playlists~~ — built, not yet
    released (after 0.34.0).
+6. **An album's own page and its download in every app** — built on Mac/iOS (above). To do:
+   the phone, the TV (no Download), Linux, tofm; each updates LIB-18's status row.

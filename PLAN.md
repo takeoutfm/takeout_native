@@ -55,8 +55,10 @@ Not done anywhere: the artist page's Tracks Like This.
 Albums in compilations (a compilation's discs browsed and played as the original albums): the
 server (0.34) and every app but the watch show a compilation's albums as the web does
 (LIB-18: an Albums row, Play / Shuffle / Add to queue per album, Play disc), and Android Auto
-opens a compilation to Play all and its albums. Not yet: an album's own page, downloading one
-album, the watch:
+opens a compilation to Play all and its albums. **An album's own page** (a card
+opens it: Play, Shuffle, Add to queue, Download, its tracks; the card's menu plays it) is kept
+and planned for every app: built on Mac/iOS; **to do: the phone, the TV (no Download: it has
+no downloads), Linux and tofm** (LIB-18); the watch has no Albums row yet:
 [docs/design/compilation-albums.md](docs/design/compilation-albums.md).
 
 ## Testing

@@ -73,14 +73,15 @@ struct AlbumView: View {
                     }
                 }
                 .padding(.vertical, 12)
-                // A compilation's albums (LIB-18): each card plays its album (the release isn't one to open).
+                // A compilation's albums (LIB-18): each card opens the album's own page, made of the
+                // compilation's discs (the matched release usually isn't in the library).
                 if !details.albums.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         SectionTitle("Albums")
                         ScrollView(.horizontal) {
                             LazyHStack(alignment: .top, spacing: 16) {
                                 ForEach(details.albums, id: \.disc) { album in
-                                    Button { playDiscs(album.disc, album.lastDisc, title: album.album.name) } label: {
+                                    NavigationLink(value: Route.compilationAlbum(albumId: albumId, disc: album.disc)) {
                                         VStack(alignment: .leading, spacing: 6) {
                                             Artwork(url: album.album.coverUri, symbol: "music.note").aspectRatio(1, contentMode: .fit)
                                             Text(album.album.name).font(.headline).lineLimit(1)
@@ -89,6 +90,11 @@ struct AlbumView: View {
                                         .frame(width: 150)
                                     }
                                     .buttonStyle(.plain)
+                                    .contextMenu {
+                                        Button { playDiscs(album.disc, album.lastDisc, title: album.album.name) } label: { Label("Play", systemImage: "play.fill") }
+                                        Button { playDiscs(album.disc, album.lastDisc, title: album.album.name, shuffled: true) } label: { Label("Shuffle", systemImage: "shuffle") }
+                                        Button { enqueueDiscs(album.disc, album.lastDisc) } label: { Label("Add to Queue", systemImage: "text.badge.plus") }
+                                    }
                                 }
                             }
                             .padding(.bottom, 8)
@@ -207,6 +213,103 @@ private struct CompilationAlbumLine: View {
                 .buttonStyle(.borderless)
                 .labelStyle(.titleAndIcon)
             }
+        }
+    }
+}
+
+/**
+ * One album within a compilation (LIB-18): its own cover, name and year, the compilation's
+ * tracks on its discs, and Play, Shuffle, Add to Queue and Download for just those. It's made
+ * from the compilation, as the matched release usually isn't in the library.
+ */
+struct CompilationAlbumView: View {
+    let albumId: String
+    /** The album's first disc in the compilation. */
+    let disc: Int32
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var cache: MediaCache
+
+    private struct NotFound: Error {}
+
+    var body: some View {
+        Loaded(load: {
+            let details = try await model.calls.albumDetails(albumId: albumId)
+            // Gone if a later sync no longer finds the album on these discs.
+            guard let album = details.albums.first(where: { $0.disc == disc }) else { throw NotFound() }
+            return (details, album)
+        }) { loaded in
+            let (details, album) = loaded
+            let tracks = details.tracks.filter { $0.discNum >= album.disc && $0.discNum <= album.lastDisc }
+            List {
+                HeaderStack(alignment: .bottom) {
+                    Artwork(url: album.album.coverUri, symbol: "music.note").frame(width: 200, height: 200)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(album.album.name).font(.largeTitle.bold())
+                        NavigationLink(value: Route.artist(details.artistId)) {
+                            Text(details.album.artist).font(.title2).foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        Text(album.album.year).foregroundStyle(.secondary)
+                        // Not a link: the page opens only from the compilation, so Back goes there (and a
+                        // List row's link to a page already in the stack shows as selected).
+                        Text("From \(details.album.name)").foregroundStyle(.secondary)
+                        FlowRow {
+                            Button { play(album) } label: { Label("Play", systemImage: "play.fill") }
+                                .buttonStyle(.borderedProminent)
+                            Button { play(album, shuffled: true) } label: { Label("Shuffle", systemImage: "shuffle") }
+                            Button { enqueue(album) } label: { Label("Add to Queue", systemImage: "text.badge.plus") }
+                            DownloadButton(etags: tracks.map(\.etag)) { download(album) }
+                        }
+                        .buttonStyle(.bordered)
+                        .labelStyle(.titleAndIcon)
+                    }
+                }
+                .padding(.vertical, 12)
+                ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
+                    // An album of several discs heads each: "Disc 2 of 2", with the disc's own title.
+                    if album.discCount > 1 && (index == 0 || tracks[index - 1].discNum != track.discNum) {
+                        let number = "Disc \(track.discNum - album.disc + 1) of \(album.discCount)"
+                        Text(album.names(disc: track.discNum) || track.discTitle.isEmpty ? number : "\(number): \(track.discTitle)")
+                            .font(.headline)
+                            .padding(.top, 12)
+                    }
+                    TrackRow(
+                        number: "\(track.trackNum)",
+                        title: track.title,
+                        detail: track.artist != details.album.artist ? track.artist : "",
+                        etag: track.etag,
+                        enqueue: { model.enqueueTrack(track.id, last: $0) },
+                        trackId: track.id
+                    ) {
+                        play(album, from: index)
+                    }
+                }
+            }
+            .navigationTitle(album.album.name)
+        }
+    }
+
+    private func queue(_ album: CompilationAlbum, from index: Int = 0) async throws -> MusicQueue {
+        try await model.calls.discsQueue(albumId: albumId, firstDisc: album.disc, lastDisc: album.lastDisc,
+                                         startIndex: Int32(index), title: album.album.name)
+    }
+
+    private func play(_ album: CompilationAlbum, from index: Int = 0, shuffled: Bool = false) {
+        model.play(shuffled: shuffled) { try await queue(album, from: index) }
+    }
+
+    private func enqueue(_ album: CompilationAlbum) {
+        Task {
+            guard let queue = try? await queue(album) else { return model.show("Couldn't add that") }
+            model.enqueue(queue.items, last: true)
+        }
+    }
+
+    /** Its tracks, as a group of their own on the Downloads page, named and covered as the album. */
+    private func download(_ album: CompilationAlbum) {
+        Task {
+            guard let queue = try? await queue(album) else { return model.show("Couldn't download that") }
+            cache.download(queue.items, group: "\(albumId)/discs/\(album.disc)-\(album.lastDisc)", groupTitle: album.album.name)
         }
     }
 }

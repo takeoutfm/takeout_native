@@ -93,6 +93,7 @@ struct RouteView: View {
     var body: some View {
         switch route {
         case .album(let id): AlbumView(albumId: id)
+        case .compilationAlbum(let id, let disc): CompilationAlbumView(albumId: id, disc: disc)
         case .artist(let id): ArtistView(artistId: id)
         case .playlist(let id, let name): PlaylistView(playlistId: id, name: name)
         case .video(let id): VideoView(videoId: id)
@@ -182,6 +183,8 @@ private struct PlayerBarInset<Bar: View>: ViewModifier {
 /** Where a page can link to; the main window's NavigationStack opens each. */
 enum Route: Hashable {
     case album(String)
+    /** One album within a compilation (LIB-18): the compilation's id and the album's first disc. */
+    case compilationAlbum(albumId: String, disc: Int32)
     case artist(String)
     case playlist(id: String, name: String)
     /** A movie, series or episode ("m-", "s-", "e-"). */

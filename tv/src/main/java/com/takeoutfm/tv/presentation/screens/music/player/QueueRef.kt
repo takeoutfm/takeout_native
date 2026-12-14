@@ -15,6 +15,9 @@ sealed class QueueRef {
 
     data class Album(val albumId: String, override val startIndex: Int = 0) : QueueRef()
 
+    /** Discs [first] to [last] of an album: one album within a compilation, or one disc (LIB-18). */
+    data class Discs(val albumId: String, val first: Int, val last: Int, override val startIndex: Int = 0) : QueueRef()
+
     data class Artist(
         val artistId: String,
         val mix: ArtistMix,
@@ -37,6 +40,7 @@ sealed class QueueRef {
 
     fun encode(): String = when (this) {
         is Album -> "album:$albumId:$startIndex"
+        is Discs -> "discs:$albumId:$first:$last:$startIndex"
         is Artist -> "artist:$artistId:${mix.resource}:$startIndex"
         is Station -> "station:$stationId:$startIndex"
         is Playlist -> "playlist:$playlistId:$startIndex"
@@ -51,6 +55,12 @@ sealed class QueueRef {
             return when (parts.firstOrNull()) {
                 "album" -> if (parts.size == 3) {
                     parts[2].toIntOrNull()?.let { Album(parts[1], it) }
+                } else {
+                    null
+                }
+                "discs" -> if (parts.size == 5) {
+                    val (first, last, start) = parts.drop(2).map { it.toIntOrNull() }
+                    if (first != null && last != null && start != null) Discs(parts[1], first, last, start) else null
                 } else {
                     null
                 }

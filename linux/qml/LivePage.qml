@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -79,13 +80,13 @@ AppPage {
             } else if (!guide) {
                 error = failure ?? {kind: "network"}
             }
-        })
+        }, page)
     }
 
     /** Fetches the guide from [from] to [until] (epoch ms) if it isn't fetched yet. */
     function ensure(from, until) {
         if (!guide) return
-        Core.call("guideEnsure", {fromMs: Math.floor(from), untilMs: Math.ceil(until)}, (g) => { if (g) guide = g })
+        Core.call("guideEnsure", {fromMs: Math.floor(from), untilMs: Math.ceil(until)}, (g) => { if (g) guide = g }, page)
     }
 
     Component.onCompleted: {
@@ -137,9 +138,9 @@ AppPage {
 
     // and when the app is brought back
     Connections {
-        target: Qt.application
+        target: Application
         function onStateChanged() {
-            if (Qt.application.state === Qt.ApplicationActive) page.catchUp()
+            if (Application.state === Qt.ApplicationActive) page.catchUp()
         }
     }
 
@@ -191,11 +192,11 @@ AppPage {
     }
 
     function tune(name) {
-        applicationWindow().playLive(name)
+        App.window.playLive(name)
     }
 
     function details(p) {
-        if (p.videoId) applicationWindow().open("VideoPage", {videoId: p.videoId})
+        if (p.videoId) App.window.open("VideoPage", {videoId: p.videoId})
     }
 
     ColumnLayout {

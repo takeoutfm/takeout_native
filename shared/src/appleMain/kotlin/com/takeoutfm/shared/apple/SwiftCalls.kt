@@ -94,6 +94,11 @@ class SwiftCalls(private val core: TakeoutCore) {
     suspend fun albumQueue(albumId: String, startIndex: Int): MusicQueue =
         core.music.albumQueue(albumId, startIndex)
 
+    /** Discs [firstDisc] to [lastDisc] of an album: one album within a compilation, or one disc. */
+    @Throws(Throwable::class)
+    suspend fun discsQueue(albumId: String, firstDisc: Int, lastDisc: Int, startIndex: Int, title: String): MusicQueue =
+        core.music.discsQueue(albumId, firstDisc, lastDisc, startIndex, title)
+
     /** Every artist, A–Z. */
     @Throws(Throwable::class)
     suspend fun artists(): List<Artist> = core.music.artists().first()

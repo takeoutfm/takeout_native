@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -35,7 +36,7 @@ AppPage {
             loading = false
             error = failure
             if (result) details = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -43,27 +44,27 @@ AppPage {
         Kirigami.Action {
             text: KI18n.i18n("Shuffle")
             icon.name: "media-playlist-shuffle"
-            onTriggered: applicationWindow().playCall("artistQueue", {artistId: page.artistId, mix: "Shuffle"})
+            onTriggered: App.window.playCall("artistQueue", {artistId: page.artistId, mix: "Shuffle"})
         },
         Kirigami.Action {
             text: KI18n.i18n("Radio")
             icon.name: "radio"
-            onTriggered: applicationWindow().playCall("artistQueue", {artistId: page.artistId, mix: "Radio"})
+            onTriggered: App.window.playCall("artistQueue", {artistId: page.artistId, mix: "Radio"})
         },
         // Concerts from setlist.fm (LIB-17), when the server has them and the artist an ARID.
         Kirigami.Action {
-            visible: page.arid.length > 0 && (Core.library?.hasSetlists ?? false)
+            visible: page.arid.length > 0 && (Core.library.hasSetlists ?? false)
             text: KI18n.i18n("Setlists")
             tooltip: KI18n.i18n("Concerts and what was played, from setlist.fm")
             icon.name: "view-calendar-list"
-            onTriggered: applicationWindow().open("SetlistsPage", {artistId: page.artistId, artistName: page.name})
+            onTriggered: App.window.open("SetlistsPage", {artistId: page.artistId, artistName: page.name})
         },
         // The releases the library doesn't have (LIB-16).
         Kirigami.Action {
             text: KI18n.i18n("Want List")
             tooltip: KI18n.i18n("Releases not in your library")
             icon.name: "media-optical-audio"
-            onTriggered: applicationWindow().open("WantListPage", {artistId: page.artistId, artistName: page.name})
+            onTriggered: App.window.open("WantListPage", {artistId: page.artistId, artistName: page.name})
         }
     ]
 
@@ -151,7 +152,7 @@ AppPage {
             TrackRow {
                 required property var modelData
                 required property int index
-                onClicked: applicationWindow().playCall("tracksQueue", {
+                onClicked: App.window.playCall("tracksQueue", {
                     title: page.details.artist.name, tracks: page.details.popular.slice(0, 5), startIndex: index})
                 title: modelData.title
                 subtitle: modelData.album

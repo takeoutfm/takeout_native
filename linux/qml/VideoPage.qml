@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -41,18 +42,18 @@ AppPage {
                 season = target ? Number(target[1]) : result.seasons[0].number
             }
             loadOffset()
-        })
+        }, page)
     }
 
     function loadOffset() {
         const etag = details?.etag ?? ""
         if (!etag) { offset = null; return }
-        Core.call("resumeOffset", {etag: etag}, (result) => offset = result)
+        Core.call("resumeOffset", {etag: etag}, (result) => offset = result, page)
     }
     Component.onCompleted: load()
 
     Connections {
-        target: applicationWindow()
+        target: App.window
         // Back from the player: the resume point, and a series' next episode, may have moved.
         function onVideoClosed() { page.isSeries ? page.load() : page.loadOffset() }
     }
@@ -67,7 +68,7 @@ AppPage {
             d.episode ? `S${d.episode.season}E${d.episode.episode}` : "",
             aired || (d.year !== "0001" ? d.year : ""),
             d.rating,
-            d.size > 0 ? applicationWindow().formatBytes(d.size) : "",
+            d.size > 0 ? App.window.formatBytes(d.size) : "",
             runtime,
             d.voteAverage !== null && d.voteAverage !== undefined ? KI18n.i18n("★ %1/10", d.voteAverage.toFixed(1)) : "",
         ].filter(s => s && s.length > 0).join(" · ")
@@ -76,8 +77,8 @@ AppPage {
     function openGenre(name) {
         Core.call("genres", {}, (genres) => {
             const genre = (genres ?? []).find(g => g.name === name)
-            if (genre) applicationWindow().open("VideoGridPage", {title: name, call: "genre", args: {genreId: genre.id}, field: "movies"})
-        })
+            if (genre) App.window.open("VideoGridPage", {title: name, call: "genre", args: {genreId: genre.id}, field: "movies"})
+        }, page)
     }
 
     actions: [
@@ -86,7 +87,7 @@ AppPage {
             text: page.details?.isFavorite ? KI18n.i18n("Unfavorite") : KI18n.i18n("Favorite")
             icon.name: page.details?.isFavorite ? "starred-symbolic" : "non-starred-symbolic"
             onTriggered: Core.call("setVideoFavorite", {path: page.details.favoritePath, favorite: !page.details.isFavorite},
-                                   (r, error) => { if (!error) page.load() })
+                                   (r, error) => { if (!error) page.load() }, page)
         },
         Kirigami.Action {
             visible: (page.details?.trailers.length ?? 0) > 0
@@ -120,7 +121,7 @@ AppPage {
             visible: !!page.details?.episode
             text: `<a href="series">${page.details?.episode?.seriesTitle ?? ""}</a>`
             textFormat: Text.StyledText
-            onLinkActivated: applicationWindow().open("VideoPage", {videoId: page.details.episode.seriesId})
+            onLinkActivated: App.window.open("VideoPage", {videoId: page.details.episode.seriesId})
             HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
         }
         Kirigami.Heading {
@@ -162,19 +163,19 @@ AppPage {
                 icon.name: "media-playback-start"
                 text: KI18n.i18n("Resume") + parent.target + (page.offset
                     ? " · " + KI18n.i18n("%1 min left", Math.max(1, Math.floor((page.offset.Duration - page.offset.Offset) / 60))) : "")
-                onClicked: applicationWindow().playVideo(page.videoId, false)
+                onClicked: App.window.playVideo(page.videoId, false)
             }
             QQC2.Button {
                 visible: page.details?.videoUri !== "" && !!page.offset
                 icon.name: "media-seek-backward"
                 text: KI18n.i18n("Start over")
-                onClicked: applicationWindow().playVideo(page.videoId, true)
+                onClicked: App.window.playVideo(page.videoId, true)
             }
             QQC2.Button {
                 visible: page.details?.videoUri !== "" && !page.offset
                 icon.name: "media-playback-start"
                 text: KI18n.i18n("Play") + parent.target
-                onClicked: applicationWindow().playVideo(page.videoId, false)
+                onClicked: App.window.playVideo(page.videoId, false)
             }
             // A movie or episode can be downloaded to watch offline.
             QQC2.Button {
@@ -186,7 +187,7 @@ AppPage {
                     : download?.state === "Downloading" ? KI18n.i18n("Downloading %1%", Math.round(download.fraction * 100))
                     : download?.state === "Queued" ? KI18n.i18n("Waiting to download")
                     : download?.state === "Failed" ? KI18n.i18n("Download again")
-                    : KI18n.i18n("Download") + (page.details?.size > 0 ? ` (${applicationWindow().formatBytes(page.details.size)})` : "")
+                    : KI18n.i18n("Download") + (page.details?.size > 0 ? ` (${App.window.formatBytes(page.details.size)})` : "")
                 onClicked: {
                     if (download?.state === "Done") Core.call("removeDownloads", {etags: [page.details.etag]})
                     else if (download?.state === "Failed") Core.call("retryDownload", {etag: page.details.etag})
@@ -289,7 +290,7 @@ AppPage {
                 space.need = result
                 space.open()
             }
-        })
+        }, page)
     }
 
     // "Needs 5.2 GB; clearing the cache frees only 3.1 GB": asked before going on.
@@ -298,12 +299,12 @@ AppPage {
         property var need: ({})
         title: KI18n.i18n("Not enough space")
         subtitle: !need.fits
-            ? KI18n.i18n("This needs %1, more than this computer has free. Remove some downloads first.", applicationWindow().formatBytes(need.needBytes ?? 0))
+            ? KI18n.i18n("This needs %1, more than this computer has free. Remove some downloads first.", App.window.formatBytes(need.needBytes ?? 0))
             : (need.freeableBytes ?? 0) > 0
                 ? KI18n.i18n("This needs %1, and would leave too little free: clearing the cache frees only %2. Remove some downloads first, or download it anyway.",
-                             applicationWindow().formatBytes(need.needBytes ?? 0), applicationWindow().formatBytes(need.freeableBytes))
+                             App.window.formatBytes(need.needBytes ?? 0), App.window.formatBytes(need.freeableBytes))
                 : KI18n.i18n("This needs %1, and would leave too little free on this computer. Remove some downloads first, or download it anyway.",
-                             applicationWindow().formatBytes(need.needBytes ?? 0))
+                             App.window.formatBytes(need.needBytes ?? 0))
         standardButtons: need.fits ? Kirigami.Dialog.Cancel : Kirigami.Dialog.Ok
         customFooterActions: need.fits ? [space.anyway] : []
         readonly property Kirigami.Action anyway: Kirigami.Action {

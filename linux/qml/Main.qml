@@ -1,7 +1,6 @@
+pragma ComponentBehavior: Bound
 import QtCore
 import QtQuick
-import QtQuick.Controls as QQC2
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import TakeoutFM
 import org.kde.ki18n
@@ -171,7 +170,10 @@ Kirigami.ApplicationWindow {
             show("SignInPage")
         }
     }
-    Component.onCompleted: route()
+    Component.onCompleted: {
+        App.window = root
+        route()
+    }
 
     // A track that can't play says why (PLAY-12); mpv goes on with the next.
     Connections {

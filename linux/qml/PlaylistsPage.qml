@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
@@ -27,7 +28,7 @@ AppPage {
         Core.call("playlists", {}, (result, failure) => {
             loading = false
             error = failure
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -86,8 +87,8 @@ AppPage {
             const value = newName.text.trim()
             if (value.length === 0) return
             Core.call("createPlaylist", {name: value}, (playlist, error) => {
-                if (!playlist) applicationWindow().showPassiveNotification(KI18n.i18n("Couldn't create that playlist"))
-            })
+                if (!playlist) App.window.showPassiveNotification(KI18n.i18n("Couldn't create that playlist"))
+            }, page)
         }
     }
 

@@ -183,6 +183,10 @@ object AppModule {
             popular = context.getString(R.string.popular),
             shuffle = context.getString(R.string.shuffle),
             radioMix = context.getString(R.string.radio),
+            playAll = context.getString(R.string.auto_play_all),
+            disc = { num, name ->
+                if (name.isEmpty()) context.getString(R.string.disc, num) else context.getString(R.string.disc_titled, num, name)
+            },
         ),
     )
 

@@ -38,7 +38,11 @@ std::vector<std::string> lines(const Element &element, int width, int height)
     std::vector<std::string> out;
     for (int y = 0; y < height; ++y) {
         std::string line;
-        for (int x = 0; x < width; ++x) line += screen.PixelAt(x, y).character;
+        for (int x = 0; x < width; ++x) {
+            // FTXUI 6 leaves cells nothing drew empty; a terminal shows them as spaces.
+            const std::string &c = screen.PixelAt(x, y).character;
+            line += c.empty() ? " " : c;
+        }
         while (!line.empty() && line.back() == ' ') line.pop_back();
         out.push_back(line);
     }

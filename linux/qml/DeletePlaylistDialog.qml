@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.kirigami as Kirigami
 import TakeoutFM
@@ -22,9 +23,9 @@ Kirigami.PromptDialog {
                 const p = dialog.playlist
                 dialog.close()
                 Core.call("deletePlaylist", {playlistId: p.id}, (r, error) => {
-                    if (error) applicationWindow().showPassiveNotification(KI18n.i18n("Couldn't delete %1", p.name))
+                    if (error) App.window.showPassiveNotification(KI18n.i18n("Couldn't delete %1", p.name))
                     else dialog.deleted()
-                })
+                }, dialog)
             }
         }
     ]

@@ -73,7 +73,54 @@ struct AlbumView: View {
                     }
                 }
                 .padding(.vertical, 12)
+                // A compilation's albums (LIB-18): each card plays its album (the release isn't one to open).
+                if !details.albums.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionTitle("Albums")
+                        ScrollView(.horizontal) {
+                            LazyHStack(alignment: .top, spacing: 16) {
+                                ForEach(details.albums, id: \.disc) { album in
+                                    Button { playDiscs(album.disc, album.lastDisc, title: album.album.name) } label: {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Artwork(url: album.album.coverUri, symbol: "music.note").aspectRatio(1, contentMode: .fit)
+                                            Text(album.album.name).font(.headline).lineLimit(1)
+                                            Text(album.album.year).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                        }
+                                        .frame(width: 150)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.bottom, 8)
+                        }
+                    }
+                }
                 ForEach(Array(details.tracks.enumerated()), id: \.offset) { index, track in
+                    let compilation = !details.albums.isEmpty
+                    let album = details.albumOf(disc: track.discNum)
+                    if details.discCount > 1 && (index == 0 || details.tracks[index - 1].discNum != track.discNum) {
+                        HStack {
+                            Text(discHeading(track.discNum, track.discTitle, album))
+                                .font(.headline)
+                            Spacer()
+                            // Each disc plays on its own, unless it's a whole one-disc album.
+                            if compilation && (album == nil || album!.discCount > 1) {
+                                Button { playDiscs(track.discNum, track.discNum) } label: { Label("Play Disc", systemImage: "play.fill") }
+                                    .buttonStyle(.borderless)
+                                    .labelStyle(.titleAndIcon)
+                            }
+                        }
+                        .padding(.top, 12)
+                        if let album {
+                            CompilationAlbumLine(album: album, disc: track.discNum) { action in
+                                switch action {
+                                case .play: playDiscs(album.disc, album.lastDisc, title: album.album.name)
+                                case .shuffle: playDiscs(album.disc, album.lastDisc, title: album.album.name, shuffled: true)
+                                case .enqueue: enqueueDiscs(album.disc, album.lastDisc)
+                                }
+                            }
+                        }
+                    }
                     TrackRow(
                         number: "\(track.trackNum)",
                         title: track.title,
@@ -81,7 +128,16 @@ struct AlbumView: View {
                         etag: track.etag,
                         enqueue: { model.enqueueTrack(track.id, last: $0) },
                         trackId: track.id
-                    ) { play(index) }
+                    ) {
+                        // In a compilation a track plays on to the end of its album (or disc), not into the next.
+                        if !compilation {
+                            play(index)
+                        } else if let album {
+                            playDiscs(album.disc, album.lastDisc, from: index - Int(details.discStart(disc: album.disc)), title: album.album.name)
+                        } else {
+                            playDiscs(track.discNum, track.discNum, from: index - Int(details.discStart(disc: track.discNum)))
+                        }
+                    }
                 }
                 AlbumRow(title: "Similar Albums", albums: details.similar)
                     .padding(.top, 16)
@@ -90,7 +146,67 @@ struct AlbumView: View {
         }
     }
 
+    /**
+     * A disc's heading: "Disc 2: Live". A compilation's disc whose title is its album's (or that
+     * has none) carries the album, "Disc 2: Desperado · 1973", with no album line under it (LIB-18).
+     */
+    private func discHeading(_ disc: Int32, _ title: String, _ album: CompilationAlbum?) -> String {
+        guard let album, album.names(disc: disc) else {
+            return title.isEmpty ? "Disc \(disc)" : "Disc \(disc): \(title)"
+        }
+        let base = "Disc \(disc): \(title.isEmpty ? album.album.name : title)"
+        if album.discCount > 1 { return "\(base) · disc \(disc - album.disc + 1) of \(album.discCount)" }
+        return album.album.year.isEmpty ? base : "\(base) · \(album.album.year)"
+    }
+
     private func play(_ index: Int, shuffled: Bool = false) {
         model.play(shuffled: shuffled) { try await model.calls.albumQueue(albumId: albumId, startIndex: Int32(index)) }
+    }
+
+    /** Discs [first] to [last]: one album within a compilation, or one disc. */
+    private func playDiscs(_ first: Int32, _ last: Int32, from index: Int = 0, title: String = "", shuffled: Bool = false) {
+        model.play(shuffled: shuffled) {
+            try await model.calls.discsQueue(albumId: albumId, firstDisc: first, lastDisc: last, startIndex: Int32(index), title: title)
+        }
+    }
+
+    private func enqueueDiscs(_ first: Int32, _ last: Int32) {
+        Task {
+            guard let queue = try? await model.calls.discsQueue(albumId: albumId, firstDisc: first, lastDisc: last, startIndex: 0, title: "") else {
+                return model.show("Couldn't add that")
+            }
+            model.enqueue(queue.items, last: true)
+        }
+    }
+}
+
+/**
+ * Under a compilation's disc heading (LIB-18), as the web has it: the album the disc is part of
+ * (name, year, which of its discs), with Play, Shuffle and Add to Queue on its first disc.
+ */
+private struct CompilationAlbumLine: View {
+    enum Action { case play, shuffle, enqueue }
+
+    let album: CompilationAlbum
+    let disc: Int32
+    let act: (Action) -> Void
+
+    var body: some View {
+        let name = [album.album.name, album.album.year].filter { !$0.isEmpty }.joined(separator: " · ")
+        VStack(alignment: .leading, spacing: 4) {
+            if !album.names(disc: disc) {
+                Text(album.discCount > 1 ? "\(name) · disc \(disc - album.disc + 1) of \(album.discCount)" : name)
+                    .foregroundStyle(.secondary)
+            }
+            if disc == album.disc {
+                HStack {
+                    Button { act(.play) } label: { Label("Play", systemImage: "play.fill") }
+                    Button { act(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
+                    Button { act(.enqueue) } label: { Label("Add to Queue", systemImage: "text.badge.plus") }
+                }
+                .buttonStyle(.borderless)
+                .labelStyle(.titleAndIcon)
+            }
+        }
     }
 }

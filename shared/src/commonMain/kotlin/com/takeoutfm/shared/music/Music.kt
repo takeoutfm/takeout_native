@@ -39,6 +39,11 @@ data class Album(
     val coverUri: String,
     /** MusicBrainz type, e.g. "Album", "Single", "EP". */
     val type: String = "",
+    /**
+     * A multi-disc compilation, which the server may have unpacked into albums (LIB-18): Android
+     * Auto opens it as a folder (PLAT-1). Its details' [AlbumDetails.albums] say which.
+     */
+    val compilation: Boolean = false,
 )
 
 /**
@@ -183,6 +188,8 @@ data class Track(
     val trackNum: Int,
     val discNum: Int,
     val coverUri: String,
+    /** The disc's own name, as the web UI shows it ("Disc 2: Tyr"); "" when none. */
+    val discTitle: String = "",
     /** Favorites are keyed by it. */
     val etag: String = "",
     /** The full stream URL, so lists of tracks can be played as they are; "" when unknown. */
@@ -267,7 +274,63 @@ data class AlbumDetails(
     val tracks: List<Track>,
     val discCount: Int,
     val similar: List<Album>,
-)
+    /** A compilation's albums (LIB-18), in disc order; empty for anything else. */
+    val albums: List<CompilationAlbum> = emptyList(),
+) {
+    /** The album [disc] is part of, or null. */
+    fun albumOf(disc: Int): CompilationAlbum? = albums.firstOrNull { disc in it.discs }
+
+    /** Where [disc]'s tracks start in [tracks]. */
+    fun discStart(disc: Int): Int = tracks.indexOfFirst { it.discNum == disc }.coerceAtLeast(0)
+}
+
+/**
+ * An album within a compilation: its discs (Anno Domini's disc 2 is TYR), and the release they
+ * matched, which gives its name, year and cover. That release usually isn't in the library, so
+ * it plays from the compilation's tracks and isn't opened.
+ */
+@Serializable
+data class CompilationAlbum(
+    /** Its first disc in the compilation. */
+    val disc: Int,
+    val discCount: Int,
+    /** The matched release: its id isn't one to open. The cover is the compilation's when it has none. */
+    val album: Album,
+    /**
+     * Its discs whose heading already names it: untitled, or titled with its name ("Desperado";
+     * "Tyr (2024 remaster)" for Tyr). Their heading carries the album, "Disc 2: Desperado ·
+     * 1973", with no line of its own under it; other discs keep the album's line (LIB-18).
+     */
+    val namedDiscs: List<Int> = emptyList(),
+) {
+    val discs: IntRange get() = disc until disc + discCount
+    val lastDisc: Int get() = disc + discCount - 1
+
+    /** Whether [disc]'s heading names this album: see [namedDiscs]. */
+    fun names(disc: Int): Boolean = disc in namedDiscs
+
+    companion object {
+        /**
+         * Whether a disc titled [discTitle] names the album [albumName]: no title, or the same
+         * name ignoring case, spacing and trailing "(…)" / "[…]" ("Tyr (2024 remaster)" is Tyr).
+         */
+        fun namesAlbum(discTitle: String, albumName: String): Boolean =
+            discTitle.isBlank() || bareName(discTitle) == bareName(albumName)
+
+        private val trailingBrackets = Regex("""\s*[(\[][^()\[\]]*[)\]]\s*$""")
+        private val spaces = Regex("""\s+""")
+
+        private fun bareName(name: String): String {
+            var s = name.trim()
+            while (true) {
+                val t = s.replace(trailingBrackets, "")
+                if (t == s || t.isEmpty()) break
+                s = t
+            }
+            return s.replace(spaces, " ").lowercase()
+        }
+    }
+}
 
 /** Music matches for a search (the server's query syntax, e.g. "artist:Beck" or "guitar:…"). */
 @Serializable

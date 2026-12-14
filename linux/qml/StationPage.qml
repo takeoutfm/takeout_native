@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -18,7 +19,7 @@ AppPage {
     required property string stationId
     /** The station as its tile knew it, shown while the page loads. */
     property var station: null
-    property var data: null
+    property var details: null
     property var tracks: []
     property var shows: []
     property var rows: []
@@ -32,16 +33,16 @@ AppPage {
     /** The device clock for the progress bar, moved every few seconds while the page is seen. */
     property real clock: Date.now()
 
-    readonly property var shown: data?.station ?? station
-    readonly property real skew: data?.schedule?.skewMs ?? 0
+    readonly property var shown: details?.station ?? station
+    readonly property real skew: details?.schedule?.skewMs ?? 0
     /** The track on now, or null (off the air, or a gap), and the show on: set with the rows. */
     property var trackOn: null
     property var showOn: null
     /** This station is the one the player has. */
-    readonly property bool tunedIn: Player.current?.live?.stationId === stationId
+    readonly property bool tunedIn: Player.current.live?.stationId === stationId
     // Tuned in, the hero is the player: no Now Playing bar under it saying it again (RADIO-14).
     hidesPlayerBar: tunedIn
-    readonly property var comingUp: (data?.comingUp ?? []).filter(s => s.startMs > now)
+    readonly property var comingUp: (details?.comingUp ?? []).filter(s => s.startMs > now)
     title: shown?.name ?? ""
 
     function load() {
@@ -51,13 +52,13 @@ AppPage {
             loading = false
             error = failure
             if (!result) return
-            data = result
+            details = result
             fetchedAt = Date.now()
             tracks = result.schedule.tracks
             shows = result.schedule.shows
             noMore = false
             redraw()
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -79,14 +80,14 @@ AppPage {
     /** What's on now and the rows after it: tracks that have ended drop off. */
     function redraw() {
         now = Date.now() + skew
-        Core.call("laterRows", {tracks: tracks, shows: shows, comingUp: data?.comingUp ?? [], nowMs: now}, result => {
+        Core.call("laterRows", {tracks: tracks, shows: shows, comingUp: details?.comingUp ?? [], nowMs: now}, result => {
             trackOn = result?.on ?? null
             showOn = result?.show ?? null
             // Each track has its time, so no hour headings (tofm keeps them); a show's still
             // marks its start.
             rows = (result?.rows ?? []).filter(r => r.kind !== "Hour")
             following.arm()
-        })
+        }, page)
     }
 
     /** The next hours, when the end of the list comes into view. */
@@ -103,7 +104,7 @@ AppPage {
             tracks = tracks.concat(result.tracks)
             shows = shows.concat(result.shows.filter(s => !shows.some(o => o.name === s.name)))
             redraw()
-        })
+        }, page)
     }
 
     Connections {
@@ -123,7 +124,7 @@ AppPage {
         repeat: true
         running: page.onScreen
         interval: 60000
-        onRunningChanged: if (running && page.data) page.catchUp()
+        onRunningChanged: if (running && page.details) page.catchUp()
         onTriggered: if (!page.trackOn || page.trackOn.endMs - page.skew <= Date.now()) page.catchUp()
         function arm() {
             interval = page.trackOn ? Math.max(1000, Math.min(page.trackOn.endMs - page.skew - Date.now() + 500, 60000)) : 60000
@@ -141,9 +142,9 @@ AppPage {
         function onWoke() { page.catchUp() }
     }
     Connections {
-        target: Qt.application
+        target: Application
         function onStateChanged() {
-            if (Qt.application.state === Qt.ApplicationActive && page.data) page.catchUp()
+            if (Application.state === Qt.ApplicationActive && page.details) page.catchUp()
         }
     }
 
@@ -293,7 +294,7 @@ AppPage {
                             if (mode === "behind") Player.jumpToLive()
                             else if (mode === "listening") Player.pause()
                             else if (mode === "paused") Player.resume()
-                            else applicationWindow().playCall("stationQueue", {stationId: page.stationId})
+                            else App.window.playCall("stationQueue", {stationId: page.stationId})
                         }
                     }
                 }
@@ -302,8 +303,8 @@ AppPage {
 
         LoadState {
             Layout.alignment: Qt.AlignHCenter
-            loading: page.loading && !page.data
-            error: page.data ? null : page.error
+            loading: page.loading && !page.details
+            error: page.details ? null : page.error
             onRetry: page.load()
         }
 
@@ -367,30 +368,31 @@ AppPage {
 
     /** A show: its image, name, when it airs and what it is. */
     component ShowRow: RowLayout {
+        id: showLine
         property var show
         property string when
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.smallSpacing
         spacing: Kirigami.Units.largeSpacing
         Art {
-            visible: (show?.imageUri ?? "").length > 0
+            visible: (showLine.show?.imageUri ?? "").length > 0
             Layout.preferredWidth: Kirigami.Units.iconSizes.huge
             Layout.preferredHeight: Kirigami.Units.iconSizes.huge
-            url: show?.imageUri ?? ""
+            url: showLine.show?.imageUri ?? ""
         }
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
             QQC2.Label {
                 Layout.fillWidth: true
-                text: show?.name ?? ""
+                text: showLine.show?.name ?? ""
                 font.weight: Font.DemiBold
                 color: Kirigami.Theme.highlightColor
                 elide: Text.ElideRight
             }
             QQC2.Label {
                 Layout.fillWidth: true
-                text: [when, show?.description ?? ""].filter(s => s).join(" · ")
+                text: [showLine.when, showLine.show?.description ?? ""].filter(s => s).join(" · ")
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

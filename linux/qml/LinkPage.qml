@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
@@ -48,7 +48,7 @@ AppPage {
                 linked = false
                 message = KI18n.i18n("That code, user name or password wasn't accepted.")
             }
-        })
+        }, page)
     }
 
     ColumnLayout {

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -66,8 +67,8 @@ AppPage {
         function onWoke() { page.now = Date.now() }
     }
     Connections {
-        target: Qt.application
-        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) page.now = Date.now() }
+        target: Application
+        function onStateChanged() { if (Application.state === Qt.ApplicationActive) page.now = Date.now() }
     }
 
     /** When, relative to [now]: "5 minutes ago", "yesterday", "3 days ago", else the date. */
@@ -126,7 +127,7 @@ AppPage {
             subtitle: queue ? page.detail(entry) : [song.artist, song.station].filter(s => s).join(" · ")
             // A live station tunes in again, to what's on now.
             onClicked: if (queue) {
-                if (entry.items[0]?.live) applicationWindow().playCall("replayQueue", {id: entry.id})
+                if (entry.items[0]?.live) App.window.playCall("replayQueue", {id: entry.id})
                 else Player.play(page.toQueue(entry))
             }
 

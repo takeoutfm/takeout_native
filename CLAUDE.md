@@ -100,7 +100,8 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   file.png`. `tofm`: run `linux/build/tofm` in a real terminal (the app's Terminal panel can't
   answer terminal queries); data in `~/.local/share/tofm`, log `~/.local/state/tofm/tofm.log`.
   Packages needed: libmpv-dev, libkf6{i18n,coreaddons,dbusaddons,crash,colorscheme,config}-dev
-  (Ubuntu's colorscheme-dev doesn't pull in config-dev), libftxui-dev (5.x), libchafa-dev.
+  (Ubuntu's colorscheme-dev doesn't pull in config-dev), libftxui-dev (5 or 6), libchafa-dev; dpkg-dev for `cpack` (without it the debs list no
+  library dependencies, so the build stops).
 - **Playing changes the user's real data**: music adds to their Takeout stats (Track Activity
   is on by default) and ListenBrainz; a video or episode played ≥10 s changes their watch
   progress; subscribing, favoriting and playlists change their account. Keep test playback
@@ -115,6 +116,12 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   `Player` / `VideoView`. `src/Core` is the QML singleton (its constructor needs a parent, else
   QML makes a second core). Two QtCore `Settings` objects only read the file when created: share
   one.
+- Linux QML stays qmllint-clean (`cmake --build linux/build --target takeoutfm_qmllint`: no
+  output, exit 0): every file starts `pragma ComponentBehavior: Bound` (delegates declare
+  `required property var modelData` / `int index`; inner items reach them by the delegate's
+  id), the window is `App.window` (typed; never Kirigami's `applicationWindow()`), and a
+  `Core.call` whose callback writes to a page or item passes it as the owner
+  (`Core.call(name, args, result => …, page)`), so a reply after the page closed is dropped.
 - TV: keep server access in the `data/` layer; JetStream's screens talk to `MovieRepository`,
   mapped by `TakeoutMovieRepository` (see `docs/design/android-apps.md`).
 

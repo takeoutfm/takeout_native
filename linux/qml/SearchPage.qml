@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import TakeoutFM
@@ -31,10 +31,10 @@ AppPage {
             loading = false
             error = failure
             results = result
-        })
+        }, page)
         video = null
         if (Core.library.hasMovies || Core.library.hasShows)
-            Core.call("videoSearch", {query: query}, (result) => video = result)
+            Core.call("videoSearch", {query: query}, (result) => video = result, page)
     }
     onQueryChanged: load() // also for the query the page is opened with
 
@@ -72,7 +72,7 @@ AppPage {
             delegate: AlbumTile {
                 required property var modelData
                 album: modelData
-                width: Kirigami.Units.gridUnit * 9
+                implicitWidth: Kirigami.Units.gridUnit * 9
             }
         }
         CardRow {
@@ -81,7 +81,7 @@ AppPage {
             delegate: StationTile {
                 required property var modelData
                 station: modelData
-                width: Kirigami.Units.gridUnit * 8
+                implicitWidth: Kirigami.Units.gridUnit * 8
             }
         }
         CardRow { title: KI18n.i18n("Movies"); model: page.video?.movies ?? []; delegate: Poster {} }
@@ -93,7 +93,7 @@ AppPage {
                 required property var modelData
                 card: modelData
                 wide: true
-                width: Kirigami.Units.gridUnit * 14
+                implicitWidth: Kirigami.Units.gridUnit * 14
             }
         }
 
@@ -107,7 +107,7 @@ AppPage {
                     required property var modelData
                     required property int index
                     // The results, from this one on.
-                    onClicked: applicationWindow().playCall("tracksQueue", {title: page.query, tracks: page.results.tracks, startIndex: index})
+                    onClicked: App.window.playCall("tracksQueue", {title: page.query, tracks: page.results.tracks, startIndex: index})
                     title: modelData.title
                     subtitle: [modelData.artist, modelData.album].join(" · ")
                     imageUri: modelData.coverUri

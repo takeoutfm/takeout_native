@@ -1,7 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import TakeoutFM
 
 /** An artist in a row: round photo and name; opens the artist. */
 QQC2.ItemDelegate {
@@ -11,7 +13,7 @@ QQC2.ItemDelegate {
 
     width: Kirigami.Units.gridUnit * 7
     padding: Kirigami.Units.smallSpacing
-    onClicked: applicationWindow().open("ArtistPage", {artistId: artist.id, artist: artist})
+    onClicked: App.window.open("ArtistPage", {artistId: artist.id, artist: artist})
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

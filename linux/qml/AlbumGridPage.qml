@@ -1,6 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import TakeoutFM
 import org.kde.ki18n
@@ -21,7 +20,7 @@ AppPage {
             loading = false
             error = failure
             albums = result ?? []
-        })
+        }, page)
     }
     Component.onCompleted: load()
 

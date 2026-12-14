@@ -176,6 +176,29 @@ class MainViewModel @Inject constructor(
         if (shuffle) queue.copy(items = queue.items.shuffled(), startIndex = 0) else queue
     }
 
+    /**
+     * Discs [first] to [last] of an album, from their [index]th track: an album within a
+     * compilation, or one disc (LIB-18).
+     */
+    fun playDiscs(albumId: String, first: Int, last: Int, title: String = "", index: Int = 0, shuffle: Boolean = false) = play {
+        val queue = music.discsQueue(albumId, first, last, index, title)
+        if (shuffle) queue.copy(items = queue.items.shuffled(), startIndex = 0) else queue
+    }
+
+    /** Adds discs [first] to [last] of an album to the end of the queue. */
+    fun enqueueDiscs(albumId: String, first: Int, last: Int) {
+        viewModelScope.launch {
+            try {
+                player.enqueue(music.discsQueue(albumId, first, last).items, last = true)
+                _messages.tryEmit(R.string.added_to_queue)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _messages.tryEmit(R.string.cant_play)
+            }
+        }
+    }
+
     fun playArtist(artistId: String, mix: ArtistMix, index: Int = 0) =
         play { music.artistQueue(artistId, mix, index) }
 

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -29,7 +30,7 @@ AppPage {
             loading = false
             error = failure
             if (result) details = result
-        })
+        }, page)
     }
     Component.onCompleted: load()
 
@@ -106,6 +107,7 @@ AppPage {
         Repeater {
             model: page.details?.episodes ?? []
             TrackRow {
+                id: episodeRow
                 required property var modelData
                 required property int index
                 title: modelData.title
@@ -113,19 +115,19 @@ AppPage {
                 readonly property var queueArgs: ({
                     title: page.shown?.title ?? "", imageUri: page.shown?.imageUri ?? "",
                     episodes: page.details.episodes, startIndex: index})
-                onClicked: applicationWindow().open("PodcastEpisodePage", {
+                onClicked: App.window.open("PodcastEpisodePage", {
                     seriesId: page.seriesId, episodeId: modelData.id, details: page.details})
                 // Episodes' progress and downloads are keyed by their GUID.
                 etag: modelData.eid
                 trailing: RowLayout {
                     QQC2.ToolButton {
-                        visible: !download
+                        visible: !episodeRow.download
                         icon.name: "download"
                         text: KI18n.i18n("Download")
                         display: QQC2.AbstractButton.IconOnly
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.visible: hovered
-                        onClicked: applicationWindow().downloadCall("episodesQueue", queueArgs, index)
+                        onClicked: App.window.downloadCall("episodesQueue", episodeRow.queueArgs, episodeRow.index)
                     }
                     QQC2.ToolButton {
                         icon.name: "media-playback-start"
@@ -133,7 +135,7 @@ AppPage {
                         display: QQC2.AbstractButton.IconOnly
                         QQC2.ToolTip.text: text
                         QQC2.ToolTip.visible: hovered
-                        onClicked: applicationWindow().playCall("episodesQueue", queueArgs)
+                        onClicked: App.window.playCall("episodesQueue", episodeRow.queueArgs)
                     }
                 }
             }

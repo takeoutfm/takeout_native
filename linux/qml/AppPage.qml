@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
@@ -9,6 +10,8 @@ import TakeoutFM
  * by the sidebar's width.
  */
 Kirigami.ScrollablePage {
+    id: appPage
+
     /** A page that is the player itself (a station's, while it's the one playing) hides the bar. */
     property bool hidesPlayerBar: false
 
@@ -21,7 +24,7 @@ Kirigami.ScrollablePage {
         && (Window.window?.visibility ?? Window.Windowed) !== Window.Minimized
 
     footer: MiniPlayer {
-        visible: Player.hasQueue && !hidesPlayerBar
-        onOpen: applicationWindow().showNowPlaying()
+        visible: Player.hasQueue && !appPage.hidesPlayerBar
+        onOpen: App.window.showNowPlaying()
     }
 }

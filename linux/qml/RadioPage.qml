@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Window
 import org.kde.kirigami as Kirigami
@@ -28,7 +28,7 @@ AppPage {
             loading = false
             error = failure
             groups = result ?? []
-        })
+        }, page)
         loadNow()
     }
     Component.onCompleted: load()
@@ -40,7 +40,7 @@ AppPage {
             fetchingNow = false
             onNow = result ?? null
             refresh.restart()
-        })
+        }, page)
     }
 
     // What's on changes when a track ends: fetched again then (a minute on after a failure),

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -39,7 +40,7 @@ AppPage {
     /** Music and episodes play as their group's downloaded items; videos in the player. */
     function play(download, group) {
         if (download.entry.video) {
-            applicationWindow().playVideo(download.entry.group, false)
+            App.window.playVideo(download.entry.group, false)
             return
         }
         const playable = group.downloads.filter(d => !d.entry.video && d.state === "Done")
@@ -58,8 +59,8 @@ AppPage {
             visible: page.usedBytes > 0
             displayComponent: QQC2.Label {
                 text: page.cachedBytes > 0
-                    ? KI18n.i18n("%1 downloaded · %2 cached", applicationWindow().formatBytes(page.usedBytes - page.cachedBytes), applicationWindow().formatBytes(page.cachedBytes))
-                    : KI18n.i18n("Uses %1", applicationWindow().formatBytes(page.usedBytes))
+                    ? KI18n.i18n("%1 downloaded · %2 cached", App.window.formatBytes(page.usedBytes - page.cachedBytes), App.window.formatBytes(page.cachedBytes))
+                    : KI18n.i18n("Uses %1", App.window.formatBytes(page.usedBytes))
                 opacity: 0.7
             }
         },
@@ -95,7 +96,7 @@ AppPage {
             visible: page.watched.length > 0
             type: Kirigami.MessageType.Information
             text: KI18n.i18np("Watched: 1 video · %2", "Watched: %1 videos · %2", page.watched.length,
-                              applicationWindow().formatBytes(page.watched.reduce((s, d) => s + d.entry.bytes, 0)))
+                              App.window.formatBytes(page.watched.reduce((s, d) => s + d.entry.bytes, 0)))
             actions: Kirigami.Action {
                 text: KI18n.i18n("Remove")
                 icon.name: "edit-delete-remove"
@@ -117,7 +118,7 @@ AppPage {
                     QQC2.Label {
                         readonly property real bytes: group.modelData.downloads.reduce((s, d) => s + d.entry.bytes, 0)
                         opacity: 0.7
-                        text: bytes > 0 ? KI18n.i18n("%1 · %2", group.modelData.downloads.length, applicationWindow().formatBytes(bytes))
+                        text: bytes > 0 ? KI18n.i18n("%1 · %2", group.modelData.downloads.length, App.window.formatBytes(bytes))
                                         : String(group.modelData.downloads.length)
                     }
                     Item { Layout.fillWidth: true }
@@ -142,7 +143,7 @@ AppPage {
                         trailing: RowLayout {
                             QQC2.Label {
                                 visible: row.modelData.state === "Done"
-                                text: applicationWindow().formatBytes(row.modelData.entry.bytes)
+                                text: App.window.formatBytes(row.modelData.entry.bytes)
                                 opacity: 0.7
                             }
                             QQC2.ProgressBar {
@@ -174,7 +175,7 @@ AppPage {
     Kirigami.PromptDialog {
         id: removeAll
         title: KI18n.i18n("Remove all downloads?")
-        subtitle: KI18n.i18n("This frees %1.", applicationWindow().formatBytes(page.usedBytes))
+        subtitle: KI18n.i18n("This frees %1.", App.window.formatBytes(page.usedBytes))
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
         onAccepted: Core.call("removeAllDownloads")
     }

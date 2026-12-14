@@ -1,8 +1,10 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
+import TakeoutFM
 
 /** An episode in a season: its still, number and name, and description; opens it. */
 QQC2.ItemDelegate {
@@ -12,7 +14,7 @@ QQC2.ItemDelegate {
     required property var episode
 
     Layout.fillWidth: true
-    onClicked: if (!highlighted) applicationWindow().open("VideoPage", {videoId: episode.id})
+    onClicked: if (!highlighted) App.window.open("VideoPage", {videoId: episode.id})
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing

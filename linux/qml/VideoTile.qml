@@ -1,8 +1,10 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.ki18n
+import TakeoutFM
 
 /**
  * A movie or show's poster (an episode's still when [wide]) and title; opens it. On Continue
@@ -37,7 +39,7 @@ QQC2.ItemDelegate {
     }
 
     padding: Kirigami.Units.smallSpacing
-    onClicked: applicationWindow().open("VideoPage", {videoId: card.id, card: card})
+    onClicked: App.window.open("VideoPage", {videoId: card.id, card: card})
 
     contentItem: ColumnLayout {
         spacing: Kirigami.Units.smallSpacing

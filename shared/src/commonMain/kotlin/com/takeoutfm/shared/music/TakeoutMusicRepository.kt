@@ -4,6 +4,7 @@ import com.takeoutfm.shared.api.TakeoutApi
 import com.takeoutfm.shared.api.TakeoutUrls
 import com.takeoutfm.shared.library.TakeoutLibrary
 import com.takeoutfm.shared.model.ApiArtist
+import com.takeoutfm.shared.model.ApiCompilationAlbum
 import com.takeoutfm.shared.model.ApiPlaylist
 import com.takeoutfm.shared.model.ApiRelease
 import com.takeoutfm.shared.model.ApiRadioStation
@@ -218,6 +219,7 @@ class TakeoutMusicRepository(
     suspend fun albumDetails(albumId: String): AlbumDetails {
         val view = api.release(numericId(albumId, AlbumPrefix))
         val album = view.release.toAlbum()
+        val discTitles = view.tracks.orEmpty().groupBy { it.discNum }.mapValues { (_, t) -> t.first().mediaTitle.orEmpty() }
         return AlbumDetails(
             album = album.copy(coverUri = urls.absolute(view.image).ifEmpty { album.coverUri }),
             artistId = "$ArtistPrefix${view.artist.id}",
@@ -227,6 +229,21 @@ class TakeoutMusicRepository(
                 .map { it.toTrack() },
             discCount = view.release.discCount,
             similar = view.similar.orEmpty().map { it.toAlbum() },
+            albums = view.albums.orEmpty().filter { it.discCount > 0 }.map {
+                val r = it.release
+                CompilationAlbum(
+                    disc = it.disc,
+                    discCount = it.discCount,
+                    album = r.toAlbum().copy(
+                        artist = album.artist,
+                        // As the web does: the release's own front cover, else the compilation's.
+                        coverUri = it.ownCover().ifEmpty { urls.absolute(view.image).ifEmpty { album.coverUri } },
+                    ),
+                    namedDiscs = (it.disc until it.disc + it.discCount).filter { d ->
+                        d in discTitles && CompilationAlbum.namesAlbum(discTitles.getValue(d), r.name)
+                    },
+                )
+            },
         )
     }
 
@@ -544,6 +561,40 @@ class TakeoutMusicRepository(
             .startingAt(startIndex)
 
     /**
+     * Some of an album's discs, [firstDisc] to [lastDisc], starting at their [startIndex]th track:
+     * one album within a compilation, or one disc (LIB-18). Titled [title] when given, else by
+     * the compilation album those discs are, else as the whole album. The album's playlist gives
+     * the queue items (with their images); its release view says which are on those discs.
+     */
+    suspend fun discsQueue(albumId: String, firstDisc: Int, lastDisc: Int = firstDisc, startIndex: Int = 0, title: String = ""): MusicQueue =
+        coroutineScope {
+            val view = async { api.release(numericId(albumId, AlbumPrefix)) }
+            val queue = albumQueue(albumId)
+            val release = view.await()
+            val etags = release.tracks.orEmpty()
+                .filter { it.discNum in firstDisc..lastDisc }
+                .mapTo(HashSet()) { it.etag }
+            // The compilation album these discs are (or are part of: one of its discs): its
+            // own cover, not the compilation's, on each track as on the album's tile.
+            val album = release.albums.orEmpty()
+                .firstOrNull { firstDisc >= it.disc && lastDisc <= it.disc + it.discCount - 1 }
+            val cover = album?.ownCover().orEmpty()
+            val items = queue.items.filter { it.etag in etags }
+                .map { if (cover.isEmpty()) it else it.copy(imageUri = cover) }
+            queue.copy(
+                title = title.ifEmpty {
+                    album?.takeIf { it.disc == firstDisc && it.disc + it.discCount - 1 == lastDisc }
+                        ?.release?.name ?: queue.title
+                },
+                imageUri = cover.ifEmpty { queue.imageUri },
+                items = items,
+                startIndex = startIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
+                startPositionMs = 0,
+                location = "",
+            )
+        }
+
+    /**
      * A station: a live one tuned in ([liveQueue], the next [window] of it), else its stream.
      * A live station with nothing on plays its playlist, the schedule as plain tracks.
      */
@@ -613,6 +664,15 @@ class TakeoutMusicRepository(
         sortName = sortName,
     )
 
+    /** A compilation album's own cover (its release's, not its group's), or "" when it has none. */
+    private fun ApiCompilationAlbum.ownCover(): String = with(release) {
+        if (artwork && (frontArtwork || otherArtwork.isNotEmpty())) {
+            urls.releaseCover(reid, rgid, artwork, frontArtwork, otherArtwork, false)
+        } else {
+            ""
+        }
+    }
+
     private fun ApiRelease.toAlbum() = Album(
         id = "$AlbumPrefix$id",
         name = name,
@@ -620,6 +680,7 @@ class TakeoutMusicRepository(
         year = year(date.ifEmpty { releaseDate }),
         coverUri = urls.releaseCover(reid, rgid, artwork, frontArtwork, otherArtwork, groupArtwork),
         type = type,
+        compilation = secondaryType == "Compilation" && discCount > 1,
     )
 
     private fun ApiRelease.toWanted(artistName: String) = WantedRelease(
@@ -676,6 +737,7 @@ class TakeoutMusicRepository(
         trackNum = trackNum,
         discNum = discNum,
         coverUri = urls.releaseCover(reid, rgid, artwork, frontArtwork, otherArtwork, groupArtwork),
+        discTitle = mediaTitle,
         etag = etag,
         location = if (uuid.isEmpty()) "" else urls.absolute("/api/tracks/$uuid/location"),
     )

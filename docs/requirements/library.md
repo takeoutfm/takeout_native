@@ -58,7 +58,26 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
     the page is the show, and the title, its lines and the songs start at the top;
   - setlist.fm credited with a link to the source (the show, else the artist's setlists, else
     the site); a 502 says setlist.fm is unavailable, a 400 to check the search.
-- **LIB-7** A release: tracks by disc, play and shuffle, download, similar releases.
+- **LIB-7** A release: tracks by disc, play and shuffle, download, similar releases. A
+  release of more than one disc heads each disc "Disc N", with the disc's own name where it
+  has one ("Disc 2: Tyr"), as the web UI does: a compilation's discs are often the
+  original albums. The name is the track's `MediaTitle`.
+- **LIB-18** A compilation's **albums**, as the web UI shows them (server 0.34: the release
+  view's `Albums`, the discs sync matched to the artist's albums; design:
+  [compilation-albums.md](../design/compilation-albums.md)):
+  - an **Albums** row after the header: each album's cover (its own, else the
+    compilation's), name and year; selecting one plays it (the matched release usually isn't
+    in the library, so it isn't opened);
+  - under the disc heading of an album's first disc, its name and year (and "disc 1 of 2"
+    when it spans several) with **Play**, **Shuffle** and **Add to queue** for that album; under
+    its later discs which disc of it they are. A disc whose title is the album's (ignoring case
+    and a trailing "(…)" or "[…]"), or that has no title, says it once, in the heading:
+    "Disc 2: Desperado · 1973", "Disc 2: Tyr (2024 remaster) · 1990", "Disc 4: Long Road Out of
+    Eden · disc 2 of 2"; a differently titled disc keeps the album's line under it;
+  - **Play disc** on each disc, except one that is a whole one-disc album (its Play does that);
+  - a track plays on to the end of its album, or of its disc when that isn't one, not into
+    the next;
+  - a release without `Albums` (any other release, or an older server) is as LIB-7 says.
 - **LIB-8** Favorites: tracks (♥ on any track), artists, and favorite artists' tracks as a
   queue.
 
@@ -100,6 +119,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-1/2 index | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
+| LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (not yet built: no Mac here) | ✅ | ✅ |
+| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play and Play disc, no Shuffle or Add to queue, as on its other albums (seen on the Chromecast) | — (no disc headings) | ✅ (not yet built: no Mac here) | ✅ (seen) | ✅ rows: Play, Shuffle, Play disc; `a` adds an album (seen) |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |

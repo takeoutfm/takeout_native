@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import TakeoutFM
@@ -27,18 +27,18 @@ AppPage {
         error = null
         pending = 5
         const done = (failure) => { pending--; if (failure) error = failure }
-        Core.call("continueWatching", {}, (r, f) => { continueWatching = r ?? []; done(f) })
-        Core.call("videoRecentlyAdded", {}, (r, f) => { recentlyAdded = r ?? []; done(f) })
-        Core.call("videoNewReleases", {}, (r, f) => { newReleases = r ?? []; done(f) })
-        Core.call("recentShows", {}, (r, f) => { recentShows = r ?? []; done(f) })
-        Core.call("recommendations", {}, (r, f) => { recommendations = r ?? []; done(f) })
+        Core.call("continueWatching", {}, (r, f) => { continueWatching = r ?? []; done(f) }, page)
+        Core.call("videoRecentlyAdded", {}, (r, f) => { recentlyAdded = r ?? []; done(f) }, page)
+        Core.call("videoNewReleases", {}, (r, f) => { newReleases = r ?? []; done(f) }, page)
+        Core.call("recentShows", {}, (r, f) => { recentShows = r ?? []; done(f) }, page)
+        Core.call("recommendations", {}, (r, f) => { recommendations = r ?? []; done(f) }, page)
     }
     Component.onCompleted: load()
 
     Connections {
-        target: applicationWindow()
+        target: App.window
         // Back from the player: Continue Watching has moved.
-        function onVideoClosed() { Core.call("continueWatching", {}, (r) => page.continueWatching = r ?? []) }
+        function onVideoClosed() { Core.call("continueWatching", {}, (r) => page.continueWatching = r ?? [], page) }
     }
 
     readonly property bool empty: continueWatching.length + recentlyAdded.length + newReleases.length + recentShows.length === 0
@@ -66,7 +66,7 @@ AppPage {
                 required property var modelData
                 card: modelData
                 wide: true
-                width: Kirigami.Units.gridUnit * 14
+                implicitWidth: Kirigami.Units.gridUnit * 14
                 // VIDEO-12: its place forgotten, so it starts over.
                 onRemoveRequested: {
                     const etag = card.etag

@@ -223,6 +223,10 @@ class LinuxCalls(private val core: LinuxCore) {
         action("setArtistFavorite") { a -> core.music.setArtistFavorite(a.get("arid"), a.get("favorite")) }
         call("albumDetails") { a -> core.music.albumDetails(a.get("albumId")) }
         call("albumQueue") { a -> core.music.albumQueue(a.get("albumId"), a.get("startIndex", 0)) }
+        call("discsQueue") { a ->
+            val first = a.get<Int>("firstDisc")
+            core.music.discsQueue(a.get("albumId"), first, a.get("lastDisc", first), a.get("startIndex", 0), a.get("title", ""))
+        }
         call("search") { a -> core.music.search(a.get("query")) }
         call("trackQueue") { a -> core.music.trackQueue(a.get("trackId")) }
         call("tracksQueue") { a ->

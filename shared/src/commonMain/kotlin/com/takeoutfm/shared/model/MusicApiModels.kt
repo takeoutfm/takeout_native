@@ -71,6 +71,8 @@ data class ApiTrack(
     @SerialName("DiscCount") val discCount: Int = 0,
     @SerialName("REID") val reid: String = "",
     @SerialName("RGID") val rgid: String = "",
+    /** The disc's own name (a compilation's discs are often the original albums); "" when none. */
+    @SerialName("MediaTitle") val mediaTitle: String = "",
     @SerialName("ReleaseTitle") val releaseTitle: String = "",
     /** The artist with any featured artists. */
     @SerialName("TrackArtist") val trackArtist: String = "",
@@ -109,6 +111,17 @@ data class ApiReleaseView(
     @SerialName("Background") val background: String = "",
     @SerialName("Tracks") val tracks: List<ApiTrack>? = null,
     @SerialName("Similar") val similar: List<ApiRelease>? = null,
+    /** A compilation's albums, as the server's sync matched its discs (server 0.34). */
+    @SerialName("Albums") val albums: List<ApiCompilationAlbum>? = null,
+)
+
+/** An album within a compilation: the discs it spans and the release they matched. */
+@Serializable
+data class ApiCompilationAlbum(
+    /** Its first disc in the compilation. */
+    @SerialName("Disc") val disc: Int = 0,
+    @SerialName("DiscCount") val discCount: Int = 0,
+    @SerialName("Release") val release: ApiRelease = ApiRelease(),
 )
 
 @Serializable

@@ -1,5 +1,5 @@
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
@@ -27,7 +27,7 @@ AppPage {
             connecting = false
             if (user) token.text = ""
             else refused = true
-        })
+        }, page)
     }
 
     // what's cached now (a track played since, say)
@@ -54,7 +54,7 @@ AppPage {
             FormCard.FormButtonDelegate {
                 text: KI18n.i18n("Link a Device…")
                 icon.name: "network-connect"
-                onClicked: applicationWindow().open("LinkPage")
+                onClicked: App.window.open("LinkPage")
             }
             FormCard.FormDelegateSeparator {}
             FormCard.FormButtonDelegate {
@@ -91,11 +91,11 @@ AppPage {
                 id: cacheSize
                 text: KI18n.i18n("Cache size")
                 description: (storage.usage.cachedBytes ?? 0) > 0
-                    ? KI18n.i18n("%1 used. The least recently played goes first; your downloads are never removed.", applicationWindow().formatBytes(storage.usage.cachedBytes))
+                    ? KI18n.i18n("%1 used. The least recently played goes first; your downloads are never removed.", App.window.formatBytes(storage.usage.cachedBytes))
                     : KI18n.i18n("The least recently played goes first; your downloads are never removed.")
                 model: storage.choices.map(c => c.limitBytes === 0
-                    ? KI18n.i18n("Auto (%1)", applicationWindow().formatBytes(c.bytes))
-                    : applicationWindow().formatBytes(c.bytes))
+                    ? KI18n.i18n("Auto (%1)", App.window.formatBytes(c.bytes))
+                    : App.window.formatBytes(c.bytes))
                 currentIndex: Math.max(0, storage.choices.findIndex(c => c.limitBytes === (storage.usage.limitBytes ?? 0)))
                 onActivated: index => Core.call("setSettings", {cacheLimit: storage.choices[index].limitBytes})
             }
@@ -103,7 +103,7 @@ AppPage {
             FormCard.FormButtonDelegate {
                 id: clearCached
                 visible: (storage.usage.cachedBytes ?? 0) > 0
-                text: KI18n.i18n("Clear Cached (%1)", applicationWindow().formatBytes(storage.usage.cachedBytes ?? 0))
+                text: KI18n.i18n("Clear Cached (%1)", App.window.formatBytes(storage.usage.cachedBytes ?? 0))
                 icon.name: "edit-clear-all"
                 onClicked: Core.call("clearCached")
             }
@@ -194,7 +194,7 @@ AppPage {
             FormCard.FormButtonDelegate {
                 text: KI18n.i18n("About TakeoutFM")
                 icon.name: "help-about"
-                onClicked: applicationWindow().pageStack.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
+                onClicked: App.window.pageStack.push(Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage"))
             }
         }
     }

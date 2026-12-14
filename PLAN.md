@@ -52,6 +52,13 @@ covers (LIB-13; it lists and plays them) and Activity (LIB-14).
 
 Not done anywhere: the artist page's Tracks Like This.
 
+Albums in compilations (a compilation's discs browsed and played as the original albums): the
+server (0.34) and every app but the watch show a compilation's albums as the web does
+(LIB-18: an Albums row, Play / Shuffle / Add to queue per album, Play disc), and Android Auto
+opens a compilation to Play all and its albums. Not yet: an album's own page, downloading one
+album, the watch:
+[docs/design/compilation-albums.md](docs/design/compilation-albums.md).
+
 ## Testing
 
 - `:shared`: `commonTest` on the JVM (`testDebugUnitTest`) and natively (`linuxX64Test`;

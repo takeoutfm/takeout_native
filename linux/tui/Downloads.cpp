@@ -21,10 +21,11 @@ QString Tofm::downloadMark(const QString &etag) const
     return {};
 }
 
-void Tofm::downloadCall(const QString &call, const QVariantMap &args, int only)
+void Tofm::downloadCall(const QString &call, const QVariantMap &args, int only, const QString &group)
 {
-    m_core->call(call, args, [this, only](const QVariant &result, const QVariant &error) {
-        const QVariantMap queue = result.toMap();
+    m_core->call(call, args, [this, only, group](const QVariant &result, const QVariant &error) {
+        QVariantMap queue = result.toMap();
+        if (!group.isEmpty()) queue.insert("location", group);
         const QVariantList items = queue.value("items").toList();
         if (error.isValid() || items.isEmpty() || only >= items.size()) return flash(QStringLiteral("Can't download that"));
         QVariantMap args{{"queue", queue}};

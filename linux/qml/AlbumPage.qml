@@ -117,7 +117,8 @@ AppPage {
             onRetry: page.load()
         }
 
-        // A compilation's albums: each tile plays its album (the release isn't one to open).
+        // A compilation's albums: each tile opens the album's own page, made from the
+        // compilation's discs; its menu (right-click) plays, shuffles or queues it.
         ColumnLayout {
             id: albumFlow
             visible: page.albums.length > 0
@@ -132,12 +133,39 @@ AppPage {
                 Repeater {
                     model: page.albums
                     AlbumTile {
+                        id: albumTile
                         required property var modelData
+                        readonly property int last: modelData.disc + modelData.discCount - 1
                         album: modelData.album
                         subtitle: modelData.album.year
                         width: albumFlow.width / albumTiles.columns
                         opensAlbum: false
-                        onClicked: page.playDiscs(modelData.disc, modelData.disc + modelData.discCount - 1)
+                        onClicked: App.window.open("CompilationAlbumPage",
+                                                   {albumId: page.albumId, disc: modelData.disc, compilationAlbum: modelData})
+
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: albumMenu.popup()
+                        }
+                        Keys.onMenuPressed: albumMenu.popup()
+                        QQC2.Menu {
+                            id: albumMenu
+                            QQC2.MenuItem {
+                                text: KI18n.i18n("Play")
+                                icon.name: "media-playback-start"
+                                onTriggered: page.playDiscs(albumTile.modelData.disc, albumTile.last)
+                            }
+                            QQC2.MenuItem {
+                                text: KI18n.i18n("Shuffle")
+                                icon.name: "media-playlist-shuffle"
+                                onTriggered: page.playDiscs(albumTile.modelData.disc, albumTile.last, 0, true)
+                            }
+                            QQC2.MenuItem {
+                                text: KI18n.i18n("Add to Queue")
+                                icon.name: "media-playlist-append"
+                                onTriggered: page.enqueueDiscs(albumTile.modelData.disc, albumTile.last)
+                            }
+                        }
                     }
                 }
             }

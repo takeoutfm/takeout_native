@@ -89,6 +89,7 @@ qt_add_qml_module(takeoutfm
         qml/ArtistsPage.qml
         qml/ArtistPage.qml
         qml/AlbumPage.qml
+        qml/CompilationAlbumPage.qml
         qml/PlaylistsPage.qml
         qml/PlaylistMosaic.qml
         qml/FavoriteTracksArt.qml

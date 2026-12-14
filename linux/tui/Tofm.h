@@ -183,6 +183,8 @@ private:
     /** [url] in the desktop's browser (xdg-open), saying so. */
     void openUrl(const QString &url);
     PagePtr albumPage(const QVariantMap &album);
+    /** One album within compilation [id] (LIB-18), by its first [disc]; [compilation] is its name. */
+    PagePtr compilationAlbumPage(const QString &id, int disc, const QString &compilation);
     /** The server's play stats (LIB-14): [kind] 0 artists, 1 releases, 2 tracks; [interval] 0–3. */
     PagePtr activityPage(int kind, int interval);
     /** The server's recommendation sets (LIB-3), each under its name. */
@@ -227,7 +229,8 @@ private:
     /** Downloads movie or episode [id]: room is made first (cached tracks go), else it asks. */
     void downloadVideo(const QString &id);
     /** Downloads the queue [call] returns: all of it, or its item [only]. */
-    void downloadCall(const QString &call, const QVariantMap &args, int only = -1);
+    /** Downloads [call]'s queue (or its item [only]), grouped as [group] when given, else as the queue. */
+    void downloadCall(const QString &call, const QVariantMap &args, int only = -1, const QString &group = {});
     /** "↓ Download" or "✕ Remove download" for [etags] (an album's tracks, a playlist's items). */
     Row downloadRow(const QStringList &etags, std::function<void()> download);
     /** ✓, a percentage, or "" for [etag]'s download. */

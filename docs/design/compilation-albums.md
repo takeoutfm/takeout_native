@@ -4,8 +4,8 @@
 web does (LIB-18 in [../requirements/library.md](../requirements/library.md)), not yet seen
 against a server with `Albums`.** Android Auto opens a compilation to Play all and its albums (PLAT-1).
 An album's own page and downloading one album: kept, and planned for every app; built on
-Mac/iOS and the phone (below). To do: the TV (the page without Download), Linux and tofm;
-the watch has no Albums row yet.
+Mac/iOS, the phone, Linux and tofm (below). To do: the TV (the page without Download); the
+watch has no Albums row yet.
 
 A compilation such as Black Sabbath's *Anno Domini: 1989–1995*, the Eagles' *Legacy*, *The
 Beatles in Mono* or Dire Straits' *The Studio Albums 1978–1991* is often a set of original
@@ -297,11 +297,15 @@ with nothing new in `:shared`:
 same page and long-press menu (`AlbumShelf`'s `menu`); `MainViewModel.downloadDiscs` downloads
 the group `<album id>/discs/<first>-<last>` titled with the album's name.
 
-**Planned for the rest** (the TV, Linux, tofm). The same needs no server or shared
-change: the page from `AlbumDetails` and
-`discsQueue`, the download grouped by a key of its own (the phone's `DownloadInfo.group` is any
-string). The TV has no downloads, so its page has no Download. tofm's page is a screen like its
-other album screens, the card's menu its keys (`a` adds the album).
+**Linux** (built): `CompilationAlbumPage.qml`, opened by a tile in the compilation's Albums
+row; the tile's right-click (or Menu key) menu plays, shuffles or queues it. Download sets the
+queue's `location` to the group key before `downloadQueue`.
+
+**tofm** (built): `Tofm::compilationAlbumPage`; Enter on an Albums row opens it, `a` adds the
+album. `downloadCall` takes the group key.
+
+**Planned for the TV.** The same page without Download (the TV has no downloads), from
+`AlbumDetails` and `discsQueue`.
 
 ## Use cases
 
@@ -329,5 +333,5 @@ other album screens, the card's menu its keys (`a` adds the album).
 4. ~~The web UI's release page shows the albums~~ — released in 0.34.0.
 5. ~~Server: an album's cover on its tracks in a compilation's playlists~~ — built, not yet
    released (after 0.34.0).
-6. **An album's own page and its download in every app** — built on Mac/iOS and the phone
-   (above). To do: the TV (no Download), Linux, tofm; each updates LIB-18's status row.
+6. **An album's own page and its download in every app** — built on Mac/iOS, the phone,
+   Linux and tofm (above). To do: the TV (no Download); each updates LIB-18's status row.

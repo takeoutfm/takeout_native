@@ -791,12 +791,15 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
                 flash(QStringLiteral("Added to the queue"));
             });
         };
+        // Enter opens the album's own page; a adds it to the queue.
         if (!albums.isEmpty()) page.rows.push_back({Row::Header, QStringLiteral("Albums")});
         for (const Album &a : albums) {
             Row row;
             row.title = a.name;
             row.right = a.year;
-            row.activate = [playDiscs, a] { playDiscs(a.first, a.last); };
+            const int first = a.first;
+            const QString title = page.title;
+            row.activate = [this, id, first, title] { push(compilationAlbumPage(id, first, title)); };
             row.enqueue = [enqueueDiscs, a](bool) { enqueueDiscs(a.first, a.last); };
             page.rows.push_back(row);
         }
@@ -854,6 +857,91 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
         const QVariantList similar = details.value("similar").toList();
         if (!similar.isEmpty()) page.rows.push_back({Row::Header, QStringLiteral("Similar albums")});
         for (const QVariant &other : similar) page.rows.push_back(albumRow(other.toMap(), true));
+    });
+    return page;
+}
+
+Tofm::PagePtr Tofm::compilationAlbumPage(const QString &id, int disc, const QString &compilation)
+{
+    // One album within a compilation (LIB-18), made from the compilation's discs: the matched
+    // release usually isn't in the library. Its download is a group of its own.
+    auto page = std::make_shared<Page>();
+    page->subtitle = QStringLiteral("From ") + compilation;
+    load(page, QStringLiteral("albumDetails"), {{"albumId", id}}, [this, id, disc](Page &page, const QVariant &result) {
+        const QVariantMap details = result.toMap();
+        const QVariantMap compilation = details.value("album").toMap();
+        QVariantMap found;
+        for (const QVariant &a : details.value("albums").toList()) {
+            if (a.toMap().value("disc").toInt() == disc) found = a.toMap();
+        }
+        if (found.isEmpty()) {
+            page.rows.push_back({Row::Note, QStringLiteral("This album isn't in the compilation any more.")});
+            return;
+        }
+        const QVariantMap album = found.value("album").toMap();
+        const int count = found.value("discCount").toInt();
+        const int last = disc + count - 1;
+        QList<int> named;
+        for (const QVariant &d : found.value("namedDiscs").toList()) named.push_back(d.toInt());
+        const QString name = album.value("name").toString();
+        const QString artist = compilation.value("artist").toString();
+        page.title = name;
+        page.subtitle = joined({artist, album.value("year").toString(), QStringLiteral("from ") + compilation.value("name").toString()});
+        page.coverUri = album.value("coverUri").toString();
+        const QVariantMap args{{"albumId", id}, {"firstDisc", disc}, {"lastDisc", last}, {"title", name}};
+        page.rows.push_back({Row::Action, QStringLiteral("▶ Play"), {}, {}, {},
+                             [this, args] { playCall(QStringLiteral("discsQueue"), args); }, {}});
+        page.rows.push_back({Row::Action, QStringLiteral("⤮ Shuffle"), {}, {}, {},
+                             [this, args] { playCall(QStringLiteral("discsQueue"), args, true); }, {}});
+        Row add{Row::Action, QStringLiteral("+ Add to the queue")};
+        add.activate = [this, args] {
+            m_core->call("discsQueue", args, [this](const QVariant &queue, const QVariant &) {
+                const QVariantList items = queue.toMap().value("items").toList();
+                if (items.isEmpty()) return flash(QStringLiteral("Couldn't add that"));
+                m_player->enqueue(items, true);
+                flash(QStringLiteral("Added to the queue"));
+            });
+        };
+        page.rows.push_back(add);
+        QVariantList tracks;
+        QStringList etags;
+        for (const QVariant &t : details.value("tracks").toList()) {
+            const int d = t.toMap().value("discNum").toInt();
+            if (d < disc || d > last) continue;
+            tracks.push_back(t);
+            etags << t.toMap().value("etag").toString();
+        }
+        etags.removeAll(QString());
+        // A group of its own, apart from the compilation's: <album id>/discs/<first>-<last>.
+        const QString group = QStringLiteral("%1/discs/%2-%3").arg(id).arg(disc).arg(last);
+        page.rows.push_back(downloadRow(etags, [this, args, group] { downloadCall(QStringLiteral("discsQueue"), args, -1, group); }));
+        const QString artistId = details.value("artistId").toString();
+        if (!artistId.isEmpty()) {
+            page.rows.push_back({Row::Action, QStringLiteral("→ ") + artist, QStringLiteral("the artist"), {}, {},
+                                 [this, artistId, artist] { push(artistPage({{"id", artistId}, {"name", artist}})); }, {}});
+        }
+        if (count < 2) page.rows.push_back({Row::Header, QStringLiteral("Tracks")});
+        int current = 0;
+        for (int i = 0; i < tracks.size(); ++i) {
+            const QVariantMap track = tracks[i].toMap();
+            const int d = track.value("discNum").toInt();
+            // An album of several discs heads each: "Disc 2 of 2", with the disc's own title
+            // unless it's the album's.
+            if (count > 1 && d != current) {
+                current = d;
+                QString heading = QStringLiteral("Disc %1 of %2").arg(d - disc + 1).arg(count);
+                const QString title = track.value("discTitle").toString();
+                if (!named.contains(d) && !title.isEmpty()) heading += QStringLiteral(": ") + title;
+                page.rows.push_back({Row::Header, heading});
+            }
+            const QString by = track.value("artist").toString();
+            QVariantMap from = args;
+            from.insert("startIndex", i);
+            Row row = trackRow(track, by != artist ? by : QString(),
+                               std::function<void()>([this, from] { playCall(QStringLiteral("discsQueue"), from); }));
+            row.title = QStringLiteral("%1  %2").arg(track.value("trackNum").toInt(), 2).arg(row.title);
+            page.rows.push_back(row);
+        }
     });
     return page;
 }

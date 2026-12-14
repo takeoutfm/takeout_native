@@ -76,12 +76,13 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
     on the Downloads page, named and covered as the album. The card's menu (right-click, long
     press) plays, shuffles or queues the album without opening it;
   - under the disc heading of an album's first disc, its name and year (and "disc 1 of 2"
-    when it spans several) with **Play**, **Shuffle** and **Add to queue** for that album; under
-    its later discs which disc of it they are. A disc whose title is the album's (ignoring case,
+    when it spans several); under its later discs which disc of it they are. No buttons there:
+    the album's card opens it and its menu plays, shuffles or queues it. A disc whose title is the album's (ignoring case,
     a trailing "(…)" or "[…]" and a trailing disc number, "CD1"), or that has no title, says it once, in the heading:
     "Disc 2: Desperado · 1973", "Disc 2: Tyr (2024 remaster) · 1990", "Disc 4: Long Road Out of
     Eden · disc 2 of 2"; a differently titled disc keeps the album's line under it;
-  - **Play disc** on each disc, except one that is a whole one-disc album (its Play does that);
+  - **Play disc** only on a disc that isn't part of an album (it has no card); an album's
+    discs play from its card and page;
   - a track plays on to the end of its album, or of its disc when that isn't one, not into
     the next;
   - a release without `Albums` (any other release, or an older server) is as LIB-7 says.
@@ -127,8 +128,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
 | LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (seen on the iPhone simulator: Legacy) | ✅ | ✅ |
-| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play and Play disc, no Shuffle or Add to queue, as on its other albums (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy) | ✅ (seen) | ✅ rows: Play, Shuffle, Play disc; `a` adds an album (seen) |
-| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download not yet tried) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) |
+| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play disc on a disc outside an album (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy) | ✅ (seen) | ✅ Albums rows (Enter opens, `a` adds), Play disc on a disc outside an album (seen) |
+| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download on the phone) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |

@@ -257,7 +257,10 @@ titled by the matching compilation album, each track showing that album's own co
 server's `/img/mb/re/<release>/front`, as on its tile; the compilation's when it has none: a
 0.34 server's playlist gives every track the compilation's; later servers send the album's), with no `location` so Recently Played replays the
 slice, not the whole compilation. The apps play an album, a disc, or a track to the end of its
-album with it; the TV's queue ref is `discs:<album>:<first>:<last>:<start>`. The plan as it
+album with it; the TV's queue ref is `discs:<album>:<first>:<last>:<start>`. On the
+compilation's page a disc heading has no buttons once the album has its own page and card
+menu (too busy, and the card does more): only Play disc, on a disc that isn't part of an
+album. The plan as it
 was:
 
 - `:shared`: `ApiRelease…` gains `Albums` (`ApiCompilationAlbum`: disc, disc count, the
@@ -282,8 +285,7 @@ with nothing new in `:shared`:
 - A card in the compilation's Albums row opens the page (its menu still plays, shuffles or
   queues the album). The page loads the compilation's `AlbumDetails` and keeps the tracks on
   the album's discs; an album a later sync no longer finds there shows "Couldn't load this".
-- Play, Shuffle, Add to Queue and a track play `discsQueue`, as the compilation page's album
-  line does.
+- Play, Shuffle, Add to Queue and a track play `discsQueue`.
 - **Download** downloads `discsQueue`'s items (each with the album's cover) as the group
   `<album id>/discs/<first>-<last>`, titled with the album's name: a group of its own on the
   Downloads page, apart from the compilation's (`/api/releases/<id>/playlist`) and from any

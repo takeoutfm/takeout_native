@@ -208,48 +208,28 @@ AppPage {
                                 : KI18n.i18n("Disc %1", track.disc)
                         }
                     }
-                    // A compilation's disc plays on its own, unless it's a whole one-disc album.
+                    // A compilation's disc that isn't part of an album plays on its own; an
+                    // album's discs play from its tile.
                     QQC2.ToolButton {
-                        visible: track.compilation && (!track.inAlbum || track.inAlbum.discCount > 1)
+                        visible: track.compilation && !track.inAlbum
                         Layout.topMargin: Kirigami.Units.largeSpacing
                         text: KI18n.i18n("Play Disc")
                         icon.name: "media-playback-start"
                         onClicked: page.playDiscs(track.disc, track.disc)
                     }
                 }
-                // The album a compilation's disc is part of; Play, Shuffle and Add to Queue on its first disc.
-                RowLayout {
-                    visible: track.newDisc && track.inAlbum !== null && (!track.named || track.inAlbum.disc === track.disc)
+                // The album a compilation's disc is part of, unless the heading says it; its tile
+                // plays, shuffles and queues it.
+                QQC2.Label {
+                    visible: track.newDisc && track.inAlbum !== null && !track.named
                     Layout.fillWidth: true
-                    QQC2.Label {
-                        visible: !track.named
-                        Layout.fillWidth: true
-                        readonly property string name: track.inAlbum
-                            ? [track.inAlbum.album.name, track.inAlbum.album.year].filter(s => s.length > 0).join(" · ") : ""
-                        text: !track.inAlbum ? "" : track.inAlbum.discCount > 1
-                            ? KI18n.i18n("%1 · disc %2 of %3", name, track.disc - track.inAlbum.disc + 1, track.inAlbum.discCount)
-                            : name
-                        opacity: 0.7
-                        elide: Text.ElideRight
-                    }
-                    Repeater {
-                        model: track.inAlbum && track.inAlbum.disc === track.disc ? [
-                            {text: KI18n.i18n("Play"), icon: "media-playback-start", act: "play"},
-                            {text: KI18n.i18n("Shuffle"), icon: "media-playlist-shuffle", act: "shuffle"},
-                            {text: KI18n.i18n("Add to Queue"), icon: "media-playlist-append", act: "queue"},
-                        ] : []
-                        QQC2.ToolButton {
-                            required property var modelData
-                            text: modelData.text
-                            icon.name: modelData.icon
-                            onClicked: {
-                                const a = track.inAlbum
-                                const last = a.disc + a.discCount - 1
-                                if (modelData.act === "queue") page.enqueueDiscs(a.disc, last)
-                                else page.playDiscs(a.disc, last, 0, modelData.act === "shuffle")
-                            }
-                        }
-                    }
+                    readonly property string name: track.inAlbum
+                        ? [track.inAlbum.album.name, track.inAlbum.album.year].filter(s => s.length > 0).join(" · ") : ""
+                    text: !track.inAlbum ? "" : track.inAlbum.discCount > 1
+                        ? KI18n.i18n("%1 · disc %2 of %3", name, track.disc - track.inAlbum.disc + 1, track.inAlbum.discCount)
+                        : name
+                    opacity: 0.7
+                    elide: Text.ElideRight
                 }
                 TrackRow {
                     // In a compilation a track plays on to the end of its album (or disc), not into the next.

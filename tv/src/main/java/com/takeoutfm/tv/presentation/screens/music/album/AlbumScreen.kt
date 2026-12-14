@@ -234,9 +234,9 @@ private fun AlbumContent(
 }
 
 /**
- * Under a compilation's disc heading (LIB-18), as the web has it: the album the disc is part of
- * (name, year, which of its discs) with Play on its first disc, and Play disc unless the disc is a
- * whole one-disc album.
+ * Under a compilation's disc heading (LIB-18): the album the disc is part of (name, year, which
+ * of its discs) unless the heading says it. Its album card opens the album, so there are no
+ * buttons here, except Play disc on a disc that isn't part of an album.
  */
 @Composable
 private fun CompilationDisc(disc: Int, album: CompilationAlbum?, onPlay: (first: Int, last: Int) -> Unit) {
@@ -249,28 +249,13 @@ private fun CompilationDisc(disc: Int, album: CompilationAlbum?, onPlay: (first:
             modifier = Modifier.padding(bottom = 8.dp, start = 16.dp),
         )
     }
-    val playAlbum = album != null && disc == album.disc
-    val playDisc = album == null || album.discCount > 1
-    if (playAlbum || playDisc) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+    if (album == null) {
+        MusicButton(
             modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
-        ) {
-            if (playAlbum) {
-                MusicButton(
-                    text = stringResource(R.string.music_play),
-                    icon = Icons.Outlined.PlayArrow,
-                    onClick = { onPlay(album!!.disc, album.lastDisc) },
-                )
-            }
-            if (playDisc) {
-                MusicButton(
-                    text = stringResource(R.string.music_play_disc),
-                    icon = Icons.Outlined.PlayArrow,
-                    onClick = { onPlay(disc, disc) },
-                )
-            }
-        }
+            text = stringResource(R.string.music_play_disc),
+            icon = Icons.Outlined.PlayArrow,
+            onClick = { onPlay(disc, disc) },
+        )
     }
 }
 

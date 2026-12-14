@@ -294,9 +294,10 @@ class AlbumViewModel @Inject constructor(
 }
 
 /**
- * A compilation's disc heading (LIB-18), as the web has it: "Disc 2: Tyr" and Play disc (unless
- * the disc is a whole one-disc album); under an album's first disc its name and year with Play,
- * Shuffle and Add to queue; under its later discs which disc of it they are.
+ * A compilation's disc heading (LIB-18): "Disc 2: Tyr", with the album the disc is part of
+ * ("Tyr · 1990", "disc 1 of 2"; said once when the title is the album's). Its album card plays,
+ * shuffles and queues the album, so the heading has no buttons, except Play disc on a disc
+ * that isn't part of an album.
  */
 @Composable
 private fun CompilationDiscHeading(
@@ -305,8 +306,6 @@ private fun CompilationDiscHeading(
     discTitle: String,
     album: CompilationAlbum?,
     onPlayDisc: () -> Unit,
-    onPlayAlbum: (shuffle: Boolean) -> Unit,
-    onEnqueueAlbum: () -> Unit,
 ) {
     // A disc whose title is its album's (or that has none) is headed with the album, "Disc 2:
     // Desperado · 1973", and no album line follows (LIB-18).
@@ -329,39 +328,21 @@ private fun CompilationDiscHeading(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            if (album == null || album.discCount > 1) {
+            if (album == null) {
                 TextButton(onClick = onPlayDisc) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.play_disc), modifier = Modifier.padding(start = 4.dp))
                 }
             }
         }
-        if (album != null) {
-            if (!named) {
-                val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
-                Text(
-                    if (album.discCount > 1) stringResource(R.string.compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            if (disc == album.disc) {
-                Row(Modifier.padding(horizontal = 8.dp)) {
-                    TextButton(onClick = { onPlayAlbum(false) }) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.play_all), modifier = Modifier.padding(start = 4.dp))
-                    }
-                    TextButton(onClick = { onPlayAlbum(true) }) {
-                        Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.shuffle), modifier = Modifier.padding(start = 4.dp))
-                    }
-                    TextButton(onClick = onEnqueueAlbum) {
-                        Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.add_to_queue), modifier = Modifier.padding(start = 4.dp))
-                    }
-                }
-            }
+        if (album != null && !named) {
+            val name = listOf(album.album.name, album.album.year).filter { it.isNotEmpty() }.joinToString(" · ")
+            Text(
+                if (album.discCount > 1) stringResource(R.string.compilation_album_disc, name, disc - album.disc + 1, album.discCount) else name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
         }
     }
 }
@@ -469,8 +450,6 @@ fun AlbumScreen(main: MainViewModel, nav: MusicNav, viewModel: AlbumViewModel = 
                                 discTitle = track.discTitle,
                                 album = inAlbum,
                                 onPlayDisc = { main.playDiscs(id, track.discNum, track.discNum, heading) },
-                                onPlayAlbum = { shuffle -> inAlbum?.let { main.playDiscs(id, it.disc, it.lastDisc, it.album.name, shuffle = shuffle) } },
-                                onEnqueueAlbum = { inAlbum?.let { main.enqueueDiscs(id, it.disc, it.lastDisc) } },
                             )
                         }
                     }

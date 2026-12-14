@@ -109,8 +109,9 @@ struct AlbumView: View {
                             Text(discHeading(track.discNum, track.discTitle, album))
                                 .font(.headline)
                             Spacer()
-                            // Each disc plays on its own, unless it's a whole one-disc album.
-                            if compilation && (album == nil || album!.discCount > 1) {
+                            // A disc that isn't part of an album plays on its own; an album's discs
+                            // play from its card.
+                            if compilation && album == nil {
                                 Button { playDiscs(track.discNum, track.discNum) } label: { Label("Play Disc", systemImage: "play.fill") }
                                     .buttonStyle(.borderless)
                                     .labelStyle(.titleAndIcon)
@@ -118,13 +119,7 @@ struct AlbumView: View {
                         }
                         .padding(.top, 12)
                         if let album {
-                            CompilationAlbumLine(album: album, disc: track.discNum) { action in
-                                switch action {
-                                case .play: playDiscs(album.disc, album.lastDisc, title: album.album.name)
-                                case .shuffle: playDiscs(album.disc, album.lastDisc, title: album.album.name, shuffled: true)
-                                case .enqueue: enqueueDiscs(album.disc, album.lastDisc)
-                                }
-                            }
+                            CompilationAlbumLine(album: album, disc: track.discNum)
                         }
                     }
                     TrackRow(
@@ -187,32 +182,18 @@ struct AlbumView: View {
 }
 
 /**
- * Under a compilation's disc heading (LIB-18), as the web has it: the album the disc is part of
- * (name, year, which of its discs), with Play, Shuffle and Add to Queue on its first disc.
+ * Under a compilation's disc heading (LIB-18): the album the disc is part of (name, year, which
+ * of its discs). No buttons: the album's card opens it, and its menu plays, shuffles or queues it.
  */
 private struct CompilationAlbumLine: View {
-    enum Action { case play, shuffle, enqueue }
-
     let album: CompilationAlbum
     let disc: Int32
-    let act: (Action) -> Void
 
     var body: some View {
         let name = [album.album.name, album.album.year].filter { !$0.isEmpty }.joined(separator: " · ")
-        VStack(alignment: .leading, spacing: 4) {
-            if !album.names(disc: disc) {
-                Text(album.discCount > 1 ? "\(name) · disc \(disc - album.disc + 1) of \(album.discCount)" : name)
-                    .foregroundStyle(.secondary)
-            }
-            if disc == album.disc {
-                HStack {
-                    Button { act(.play) } label: { Label("Play", systemImage: "play.fill") }
-                    Button { act(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
-                    Button { act(.enqueue) } label: { Label("Add to Queue", systemImage: "text.badge.plus") }
-                }
-                .buttonStyle(.borderless)
-                .labelStyle(.titleAndIcon)
-            }
+        if !album.names(disc: disc) {
+            Text(album.discCount > 1 ? "\(name) · disc \(disc - album.disc + 1) of \(album.discCount)" : name)
+                .foregroundStyle(.secondary)
         }
     }
 }

@@ -825,22 +825,11 @@ Tofm::PagePtr Tofm::albumPage(const QVariantMap &album)
                                       count > 1 ? of : album->year});
                 }
                 page.rows.push_back({Row::Header, heading});
-                if (album) {
-                    const QString name = joined({album->name, album->year});
-                    if (album->first == disc) {
-                        const Album a = *album;
-                        Row play{Row::Action, named ? QStringLiteral("▶ Play album") : QStringLiteral("▶ Play ") + name,
-                                 named ? QString() : of, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last); }, {}};
-                        play.enqueue = [enqueueDiscs, a](bool) { enqueueDiscs(a.first, a.last); };
-                        page.rows.push_back(play);
-                        page.rows.push_back({Row::Action, named ? QStringLiteral("⤮ Shuffle album") : QStringLiteral("⤮ Shuffle ") + album->name,
-                                             {}, {}, {}, [playDiscs, a] { playDiscs(a.first, a.last, 0, true); }, {}});
-                    } else if (!named) {
-                        page.rows.push_back({Row::Note, joined({name, of})});
-                    }
-                }
-                // Each disc plays on its own, unless it's a whole one-disc album.
-                if (!albums.isEmpty() && (!album || album->last > album->first)) {
+                // The album the disc is part of, unless the heading says it: its row under
+                // Albums plays and queues it, so no actions here.
+                if (album && !named) page.rows.push_back({Row::Note, joined({joined({album->name, album->year}), of})});
+                // A disc that isn't part of an album plays on its own.
+                if (!albums.isEmpty() && !album) {
                     page.rows.push_back({Row::Action, QStringLiteral("▶ Play disc %1").arg(disc), {}, {}, {},
                                          [playDiscs, disc] { playDiscs(disc, disc); }, {}});
                 }

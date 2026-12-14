@@ -34,13 +34,14 @@ One suite per distribution, named by codename: `resolute` (Ubuntu 26.04) and `st
 (26.10), listed in `suites=` in `publish.sh`. The apps are tied to the libraries they're built
 against: the KDE app needs exactly the Qt it was built with (`qt6-base-private-abi (= 6.10.2)`
 on resolute, `6.11.2` on stonking), and tofm needs the FTXUI it was built with (5 on resolute,
-6 on stonking). So a suite is built on its own distribution: `publish.sh` publishes the suite
-of the release it runs on and leaves the others as they are. When Ubuntu updates Qt, rebuild
-and publish, or `takeoutfm` holds back the upgrade.
+6 on stonking). So the apps of a suite are built on its own distribution: `publish.sh` adds
+the apps to the suite of the release it runs on, and the server to every suite in `suites=`.
+When Ubuntu updates Qt, rebuild and publish, or `takeoutfm` holds back the upgrade.
 
-Each suite has its own pool (`pool/<suite>/`), the server included. A suite no longer built
-here (resolute, since this machine moved to stonking) keeps its last packages until it's
-built again elsewhere (a container) or dropped from `suites=` and `dists/`/`pool/`.
+Each suite has its own pool (`pool/<suite>/`), the server included. A suite whose apps are no
+longer built here (resolute, since this machine moved to stonking) keeps its last apps until
+they're built again elsewhere (a container) or it's dropped from `suites=` and
+`dists/`/`pool/`; it still gets each new server.
 
 The server (`takeoutfm-server`) doesn't depend on Qt and installs on any release with a recent
 enough libc, Debian 13 included, from either suite.
@@ -51,9 +52,9 @@ enough libc, Debian 13 included, from either suite.
    F-Droid; `takeout.go` for the server. A version already in the repo isn't replaced, so
    unchanged ones are skipped.
 2. `apt/publish.sh` — builds the Linux apps (`linux/build-release`) and the server, copies the
-   debs into `~/apt/public/pool/<suite>/main/<package>/` (`<suite>` being this machine's
-   release), keeps the newest 3 versions of each,
-   writes the index with `apt-ftparchive` and signs it (`InRelease`, `Release.gpg`).
+   debs into `~/apt/public/pool/<suite>/main/<package>/` (the apps into this machine's
+   release, the server into every suite), keeps the newest 3 versions of each,
+   writes each suite's index with `apt-ftparchive` and signs it (`InRelease`, `Release.gpg`).
 3. `apt/publish.sh --deploy` uploads `~/apt/public/` (rsync to `remote=` in `~/apt/config`).
 
 ## Testing

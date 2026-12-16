@@ -2,7 +2,10 @@
 
 package com.takeoutfm.shared.linux
 
-import com.takeoutfm.shared.api.HttpException
+import com.takeoutfm.shared.bridge.CallError
+import com.takeoutfm.shared.bridge.CoreCalls
+import com.takeoutfm.shared.bridge.answer
+import com.takeoutfm.shared.bridge.bridgeJson
 import com.takeoutfm.shared.store.SecretStore
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.CFunction
@@ -14,7 +17,6 @@ import kotlinx.cinterop.cstr
 import kotlinx.cinterop.invoke
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.toKString
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,10 +26,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import platform.posix.EEXIST
 import platform.posix.errno
 import platform.posix.mkdir
@@ -43,14 +41,10 @@ typealias TakeoutValueCallback = CPointer<CFunction<(COpaquePointer?, CPointer<B
 typealias TakeoutResultCallback =
     CPointer<CFunction<(COpaquePointer?, CPointer<ByteVar>?, CPointer<ByteVar>?) -> Unit>>
 
-/** Why a call failed: [kind] is http (with [status]), network, argument, unknown, cancelled or failed. */
-@Serializable
-data class CallError(val kind: String, val message: String = "", val status: Int = 0)
-
 internal object Bridge {
     var calls: LinuxCalls? = null
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** One at a time, in the order they were made: the player's reports (see [LinuxCalls.isOrdered]). */
+    /** One at a time, in the order they were made: the player's reports (see [CoreCalls.isOrdered]). */
     @OptIn(ExperimentalCoroutinesApi::class)
     val inOrder = Dispatchers.Default.limitedParallelism(1)
 }
@@ -86,7 +80,7 @@ fun takeoutInit(
 /**
  * Runs call [name] with [argsJson] (an object; null for none) on a background thread, then
  * calls [callback] once, on that thread, with the result's JSON or a [CallError]'s. [ctx] must
- * stay valid until then. Calls made from one thread that [LinuxCalls.isOrdered] names run in
+ * stay valid until then. Calls made from one thread that [CoreCalls.isOrdered] names run in
  * the order they were made.
  */
 @CName("takeout_call")
@@ -98,26 +92,9 @@ fun takeoutCall(
 ) {
     val call = name?.toKString().orEmpty()
     val args = argsJson?.toKString()
-    val context = if (LinuxCalls.isOrdered(call)) Bridge.inOrder else Dispatchers.Default
+    val context = if (CoreCalls.isOrdered(call)) Bridge.inOrder else Dispatchers.Default
     Bridge.scope.launch(context) {
-        val (result, error) = try {
-            val calls = Bridge.calls ?: throw IllegalStateException("takeout_init wasn't called")
-            val parsed = args?.let { bridgeJson.parseToJsonElement(it).jsonObject } ?: JsonObject(emptyMap())
-            val value = calls.invoke(call, parsed)
-            if (value == null) null to CallError("unknown", call) else value.toString() to null
-        } catch (e: CancellationException) {
-            null to CallError("cancelled")
-        } catch (e: HttpException) {
-            null to CallError("http", e.message.orEmpty(), e.code)
-        } catch (e: IOException) {
-            null to CallError("network", e.message.orEmpty())
-        } catch (e: SerializationException) {
-            null to CallError("argument", e.message.orEmpty())
-        } catch (e: IllegalArgumentException) {
-            null to CallError("argument", e.message.orEmpty())
-        } catch (e: Throwable) {
-            null to CallError("failed", e.message ?: e::class.simpleName.orEmpty())
-        }
+        val (result, error) = Bridge.calls.answer(call, args)
         if (callback == null) return@launch
         memScoped {
             callback(ctx, result?.cstr?.ptr, error?.let { bridgeJson.encodeToString(CallError.serializer(), it) }?.cstr?.ptr)

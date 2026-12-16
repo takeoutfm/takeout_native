@@ -116,7 +116,9 @@ user defaults, a JSON file.
 
 - C++ and Qt 6. The KDE app: QML with Kirigami and KDE Frameworks (KI18n, CoreAddons,
   DBusAddons, Crash, ColorScheme, Kirigami Addons). tofm: FTXUI in a terminal.
-- **The C API** (`linux/src/takeout.h`; `linuxMain` `linux/Bridge.kt`, `LinuxCalls`), four
+- **The C API** (`linux/src/takeout.h`; `linuxMain` `linux/Bridge.kt`; the call table is
+  `bridgeMain`'s `CoreCalls`, shared with the Samsung TV's worker, plus `LinuxCalls` for
+  downloads, the cache and mpv's tracks), four
   functions: `takeout_init`, `takeout_call(name, argsJson, callback)` (runs on a coroutine,
   answers once on a worker thread), `takeout_watch(name, callback)` / `takeout_unwatch` for
   flows. Results are JSON of the shared types. The host also lends its HTTP

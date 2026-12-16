@@ -6,8 +6,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-/** A fresh in-memory database. */
-expect fun testDb(): TakeoutDb
+/** A fresh in-memory database (suspends: sql.js loads asynchronously on JS). */
+expect suspend fun testDb(): TakeoutDb
 
 /** Waits (in real time) until [check] holds; the stores write on background threads. */
 suspend fun eventually(check: () -> Boolean) = withContext(Dispatchers.Default) {

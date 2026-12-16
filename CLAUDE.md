@@ -20,7 +20,7 @@ AGPL-3.0. Files from Google's JetStream sample (mostly `tv/`) keep their Apache-
 
 | Module | What |
 |---|---|
-| `:shared` | The Kotlin Multiplatform core (Android, Apple, Linux). No Android or `java.*` imports in `commonMain`; kotlinx-datetime, not `java.time`; no Hilt. Tests in `commonTest`. |
+| `:shared` | The Kotlin Multiplatform core (Android, Apple, Linux, JS for the Samsung TV; `bridgeMain`: the JSON call table Linux and the TV share). No Android or `java.*` imports in `commonMain`; kotlinx-datetime, not `java.time`; no Hilt. Tests in `commonTest`. |
 | `:android-media` | Android playback, downloads and the cache for the Android apps (`com.takeoutfm.media`). Plain constructors, no Hilt. |
 | `:android` | Phone and tablet (`com.takeoutfm.android`, debug `.debug`). |
 | `:tv`, `:tv-benchmark` | Android TV (`com.takeoutfm.tv`), from JetStream; its macrobenchmarks. |
@@ -47,6 +47,8 @@ Android SDK (it isn't committed).
 ./gradlew :shared:compileKotlinMacosArm64   # shared macOS klib (appleMain), compiles on Linux
 ./gradlew :shared:macosArm64Test            # shared commonTest on Kotlin/Native (Mac only)
 ./gradlew :shared:linuxX64Test              # shared commonTest on Kotlin/Native, here
+./gradlew :shared:jsNodeTest                # shared commonTest on JS (Node; sql.js database)
+./gradlew :shared:jsBrowserProductionWebpack # the Samsung TV's core worker, takeout-core.js
 ./gradlew :shared:linkReleaseSharedLinuxX64 # libtakeout.so for the Linux app
 cmake -S linux -B linux/build -G Ninja && cmake --build linux/build   # Linux apps (builds libtakeout.so via Gradle)
 ctest --test-dir linux/build                # C API smoke test, http_host_test, tofm_test (tofm's screens as text)

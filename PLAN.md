@@ -29,7 +29,7 @@ The phase-by-phase log of how each app was built (2026-10-25 to 2026-11-14) is i
 | Mac/iOS (`apple/`) | In progress | iPad check; a real device (needs a team); picture-in-picture, Siri; CarPlay not started |
 | Linux, KDE (`linux/`) | Working, released (apt repository, Ubuntu 26.04) | Flatpak (KDE runtime 6.x, an mpv module) |
 | tofm (`linux/tui/`) | Working, released (apt repository, Ubuntu 26.04) | none of the gaps below; no person pages (LIB-9–11), and mpv decides what a video does at its end (VIDEO-6) |
-| Samsung TV, Tizen (`tizen/`) | Planned: [docs/design/tizen.md](docs/design/tizen.md) | phase 0 nearly done on the Frame: calls, sign-in, the core in a worker, AVPlay, subtitles and recovery work; open: gapless music (740 ms gap), the TV fully off |
+| Samsung TV, Tizen (`tizen/`) | Planned: [docs/design/tizen.md](docs/design/tizen.md) | phase 1 done: the core builds for JS (a worker, sql.js, IndexedDB) and shares its call table with Linux; phase 0 open: gapless music (740 ms gap), the TV fully off |
 
 ## Gaps between apps
 
@@ -64,8 +64,9 @@ watch has no Albums row yet:
 
 ## Testing
 
-- `:shared`: `commonTest` on the JVM (`testDebugUnitTest`) and natively (`linuxX64Test`;
-  `macosArm64Test` on a Mac). HTTP with Ktor's `MockEngine`, the database in memory.
+- `:shared`: `commonTest` on the JVM (`testDebugUnitTest`), natively (`linuxX64Test`;
+  `macosArm64Test` on a Mac) and on JS (`jsNodeTest`, Node, the database on sql.js). HTTP with
+  Ktor's `MockEngine`, the database in memory.
 - `:android-media`, `:tv`: JVM unit tests. The phone: instrumented tests run with
   `am instrument` (`BrowseTreeTest`, `TrackPicksTest`, `SavedRepeatTest`), never
   `connectedAndroidTest` (it uninstalls the app and its sign-in).

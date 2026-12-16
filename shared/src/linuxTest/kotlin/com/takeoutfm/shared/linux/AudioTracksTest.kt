@@ -1,5 +1,6 @@
 package com.takeoutfm.shared.linux
 
+import com.takeoutfm.shared.bridge.bridgeJson
 import com.takeoutfm.shared.video.AudioTrackLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -26,6 +26,20 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Node.js and Yarn for :shared's js target (the Samsung TV's core), which Kotlin/JS
+        // downloads into ~/.gradle; it would add these itself, but project repositories are off.
+        ivy("https://nodejs.org/dist") {
+            name = "Node.js"
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("org.nodejs", "node") }
+        }
+        ivy("https://github.com/yarnpkg/yarn/releases/download") {
+            name = "Yarn"
+            patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+            metadataSources { artifact() }
+            content { includeModule("com.yarnpkg", "yarn") }
+        }
     }
 }
 rootProject.name = "Takeout"

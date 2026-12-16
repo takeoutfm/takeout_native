@@ -12,7 +12,7 @@ Requirements: [../requirements/play-reporting.md](../requirements/play-reporting
 - `ListenBrainzAccount`: the token (encrypted store) and the user it belongs to.
 - `ListenSession`: the same rules for players that aren't Media3, fed events (track, playing,
   tick, stream title, stopped): the Mac/iOS `AudioPlayer` and the Linux `Player` (through the
-  `listen…` calls, which `LinuxCalls.isOrdered` keeps in order).
+  `listen…` calls, which `CoreCalls.isOrdered` keeps in order).
 
 ## Per platform
 

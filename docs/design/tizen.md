@@ -54,7 +54,7 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
  tizen/ (TypeScript UI)                    :shared  (Kotlin/JS, js target)
  ┌──────────────────────────┐  postMessage  ┌───────────────────────────────┐
  │ screens, focus, remote   │ ── call ────▶ │ bridge: the call table        │
- │ AVPlay (video, live)     │ ◀─ reply ──── │ (today's LinuxCalls, shared)  │
+ │ AVPlay (video, live)     │ ◀─ reply ──── │ (CoreCalls, shared with Linux)│
  │ <audio> (music, radio)   │ ◀─ watch ──── │ TakeoutApi (Ktor Js), repos,  │
  │ subtitles drawn in HTML  │               │ progress, listens, SQLDelight │
  └──────────────────────────┘               └───────────────────────────────┘
@@ -67,18 +67,23 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
   is the caller's thread there; the core's rule "never heavy work on the caller's thread"
   (library sorts, large JSON) is met by keeping the whole core off the UI's thread. The
   worker boundary is the same JSON call/watch API the Linux C API has, so:
-- **The call table is shared with Linux.** `linuxMain/linux/LinuxCalls.kt` is plain Kotlin
-  apart from its C entry points (`Bridge.kt`). Move the table into a `bridgeMain` source set
-  that `linuxMain` and `jsMain` both depend on; Linux keeps its C transport, JS gets a
-  `postMessage` one. A call added for one app is there for the other.
+- **The call table is shared with Linux.** `bridgeMain` (a source set over `linuxMain` and
+  `jsMain`) holds `CoreCalls` and `BridgeCore`, the core's parts; `answer` maps a call's
+  failure to the same `CallError` for both transports. Linux keeps its C transport and adds
+  downloads, the cache and mpv's tracks (`LinuxCore`, `LinuxCalls`); JS has a `postMessage`
+  one (`tizen/CoreWorker.kt`). A call added for one app is there for the other.
 - **`jsMain` actuals**: `httpEngine()` → Ktor's Js engine (fetch); `decompose` →
-  `String.normalize("NFD")`; `KeyValueStore` → IndexedDB (plain and "encrypted" are the same
-  store: the TV has no keychain; the app's storage is its own); `SecretStore` likewise.
+  `String.normalize("NFD")`; the stores → `JsStore`, one JSON object each for the plain and
+  the "encrypted" ones, kept in IndexedDB by the worker (workers have no `localStorage`; the TV
+  has no keychain, and the app's storage is its own). kotlinx-datetime needs the time-zone
+  rules from `@js-joda/timezone` (most of the bundle's 2.2 MB).
 - **The database**: SQLDelight's web driver is asynchronous, which would make every generated
   query `suspend` on every platform. Instead, a small **synchronous `SqlDriver` over sql.js**
   (SQLite compiled to Wasm, synchronous in a worker), loaded from IndexedDB before the core
   starts and written back after `DbWriter`'s writes (debounced). Same schema, same migrations,
-  `MigrationTest` unchanged. The response cache stays in it with a size cap.
+  `MigrationTest` unchanged. The response cache stays in it with a size cap. Built:
+  `SqlJsDriver` and `JsDatabase` (`user_version` as the other drivers); saved one second
+  after the last write, and at once on the page's `flush`.
 - **Playback stays in the UI**, as on Linux (where position never crosses the bridge): the UI
   plays, then tells the core what it needs (progress saves, listens, `liveWatch`).
 - **UI: TypeScript, Preact and Vite**, with a focus manager of our own (spatial navigation by
@@ -86,8 +91,8 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
   (see below). Runs in desktop Chrome against the dev server
   (`~/takeout-dev`) with a stand-in player, so most work doesn't need the TV.
 - **Repository**: `tizen/` (the app: `config.xml`, `src/`, `package.json`), built by npm with
-  the core's JS from Gradle (`:shared:jsBrowserProductionLibraryDistribution`), as
-  `linux/` gets `libtakeout.so`.
+  the core's worker from Gradle (`:shared:jsBrowserProductionWebpack`:
+  `takeout-core.js`, plus sql.js's `sql-wasm.wasm`), as `linux/` gets `libtakeout.so`.
 
 ### Building for Chromium 69
 
@@ -224,15 +229,24 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
 
 **Done when** each check has a result here.
 
-### 1. The core on JS
+### 1. The core on JS (done 2026-12-15)
 
-- `js` target, `jsMain` actuals, the sql.js driver, the worker transport.
-- Move the call table to `bridgeMain`; Linux still passes `ctest` and `linuxX64Test`.
-- `commonTest` runs on JS too (`jsTest`, headless Chrome or Node); added to the Testing list in
+- ~~`js` target, `jsMain` actuals, the sql.js driver, the worker transport.~~
+- ~~Move the call table to `bridgeMain`; Linux still passes `ctest` and `linuxX64Test`.~~
+- ~~`commonTest` runs on JS too~~ (`jsNodeTest`, on Node: 169 tests, the database tests on
+  sql.js; `testDb()` became `suspend`, as sql.js loads asynchronously); in the Testing list in
   `PLAN.md`.
+- Build notes: Kotlin/JS downloads Node.js and Yarn from the repositories declared in
+  `settings.gradle.kts` (project repositories are off); `kotlin-js-store/yarn.lock` is
+  committed, and `./gradlew kotlinUpgradeYarnLock` refreshes it when an npm package changes.
 
-**Done when** `:shared:jsTest`, `linuxX64Test` and `testDebugUnitTest` pass and a JS page in
-desktop Chrome signs in to `~/takeout-dev` and lists movies through the bridge.
+**Done when** `:shared:jsNodeTest`, `linuxX64Test` and `testDebugUnitTest` pass and a JS page in
+desktop Chrome signs in to `~/takeout-dev` and lists movies through the bridge. Done: the
+worker started in about 0.2 s, signed in by device code, and listed 1,131 movies in 137 ms
+(66 ms after a reload, with the sign-in and database back from IndexedDB). The page reached
+the dev server through a proxy on its own origin (no CORS headers there); phase 2's dev
+server proxies the same way. Not yet on the TV: the bundle still needs the downlevel step and
+the `globalThis` line (phase 2's build).
 
 ### 2. The app shell
 

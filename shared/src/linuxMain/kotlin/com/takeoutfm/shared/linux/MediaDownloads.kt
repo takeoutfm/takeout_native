@@ -2,6 +2,7 @@
 
 package com.takeoutfm.shared.linux
 
+import com.takeoutfm.shared.bridge.bridgeJson
 import com.takeoutfm.shared.api.HttpException
 import com.takeoutfm.shared.api.TakeoutSession
 import com.takeoutfm.shared.music.MusicQueue

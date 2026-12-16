@@ -12,6 +12,18 @@ plugins {
 kotlin {
     jvmToolchain(17)
 
+    // bridgeMain: the JSON call table (CoreCalls) and its core, for the apps that reach the
+    // core through it rather than in-process: Linux (C) and the Samsung TV (a worker).
+    @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("bridge") {
+                withJs()
+                group("linux") // linuxMain, also under native
+            }
+        }
+    }
+
     androidTarget()
 
     // The Mac and iOS apps' framework ("Shared"), linked on a Mac (apple/README.md). Its klibs
@@ -39,6 +51,22 @@ kotlin {
         }
     }
 
+    // The Samsung TV app's core (docs/design/tizen.md): Kotlin/JS run in a Web Worker, bundled
+    // by webpack into takeout-core.js (jsBrowserProductionWebpack). Built for ES2015; the TV's
+    // Chromium 69 still needs the bundle downleveled (Kotlin emits `??`). Tests run on Node,
+    // with sql.js from npm.
+    js(IR) {
+        browser {
+            webpackTask { mainOutputFileName = "takeout-core.js" }
+            testTask { enabled = false }
+        }
+        nodejs {
+            testTask { useMocha { timeout = "20s" } }
+        }
+        binaries.executable()
+        compilerOptions { target.set("es2015") }
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -57,6 +85,12 @@ kotlin {
         }
         appleMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        jsMain.dependencies {
+            implementation(libs.ktor.client.js)
+            implementation(npm("sql.js", "1.12.0"))
+            // kotlinx-datetime on JS has no time-zone rules of its own (the TV's zone, schedules).
+            implementation(npm("@js-joda/timezone", "2.21.1"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -84,4 +118,16 @@ sqldelight {
             packageName.set("com.takeoutfm.shared.db")
         }
     }
+}
+
+// Node.js and Yarn come from the repositories in settings.gradle.kts (project repositories are
+// off), so Kotlin/JS mustn't add its own.
+rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin> {
+    rootProject.the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension>().downloadBaseUrl = null
+}
+plugins.withType<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin> {
+    the<org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec>().downloadBaseUrl.set(null as String?)
+}
+rootProject.plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
+    rootProject.the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().downloadBaseUrl = null
 }

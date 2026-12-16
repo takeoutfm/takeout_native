@@ -29,7 +29,7 @@ The phase-by-phase log of how each app was built (2026-10-25 to 2026-11-14) is i
 | Mac/iOS (`apple/`) | In progress | iPad check; a real device (needs a team); picture-in-picture, Siri; CarPlay not started |
 | Linux, KDE (`linux/`) | Working, released (apt repository, Ubuntu 26.04) | Flatpak (KDE runtime 6.x, an mpv module) |
 | tofm (`linux/tui/`) | Working, released (apt repository, Ubuntu 26.04) | none of the gaps below; no person pages (LIB-9–11), and mpv decides what a video does at its end (VIDEO-6) |
-| Samsung TV, Tizen (`tizen/`) | Working, sideloaded (Developer Mode, our certificate): [docs/design/tizen.md](docs/design/tizen.md) | the gaps below; not yet gapless (about 1.1 s between tracks); not yet checked: back from Art Mode while watching live, the TV fully off |
+| Samsung TV, Tizen (`tizen/`) | Working, sideloaded (Developer Mode, our certificate): [docs/design/tizen.md](docs/design/tizen.md) | the gaps below; not yet checked: back from Art Mode while watching live, the TV fully off |
 
 ## Gaps between apps
 
@@ -53,7 +53,8 @@ would notice. Fixing one updates its status table in the same commit.
 
 Deferred on the watch, as not useful there: search (LIB-12), editing playlists or showing them as
 covers (LIB-13; it lists and plays them) and Activity (LIB-14). Deferred on the Samsung TV (the
-user's call): making and editing playlists (LIB-13) and Activity (LIB-14).
+user's call): making and editing playlists (LIB-13), Activity (LIB-14) and gapless music (PLAY-15:
+about 1.1 s between tracks; the ways to do it in `docs/design/music-playback.md`).
 
 Not done anywhere: the artist page's Tracks Like This.
 

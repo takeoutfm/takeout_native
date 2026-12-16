@@ -210,8 +210,7 @@ async web driver, Tizen .NET, Android TV's top tabs, a hosted web app.
      - **One player at a time**: loading a second `<audio>` paused the one playing, so the
        next track can't wait in a second element. Changing `src` on the one element at the
        end leaves a **740 ms gap**; a `blob:` URL doesn't play at all (the platform player
-       can't open it). Gapless needs another way (Web Audio for the join, or AVPlay); until
-       then the gap is the TV's known shortfall.
+       can't open it). Gapless needs another way; deferred (`music-playback.md`, Gapless).
      - A radio stream (AAC) plays in 0.8 s, `duration` Infinity; its titles by `fetch`, see
        the risks.
    - ~~The app hidden~~ (radio playing):
@@ -378,7 +377,8 @@ the `globalThis` line (phase 2's build).
   track's end, 38 → 80 cards loaded as focus moved along; Anno Domini and Legacy as LIB-18 has
   them, Tyr's page and a track there queueing Tyr's 9 tracks. Not seen: show markers and Coming
   up (takeout.fm's stations have no shows), Play Disc (no unmatched disc there).
-- **Not done**: gapless (the gap is about 1.1 s);
+- **Not done**: gapless (the gap is about 1.1 s; deferred, the user's call: PLAY-15 and the ways
+  to do it in `music-playback.md`);
   Art Mode with music playing (phase 0: the platform pauses it). Radio can't be tried on the
   dev server: its Takeout (0.29.6) predates the station schedule the core asks for.
 

@@ -17,10 +17,10 @@ Series, episodes, subscriptions and episode progress. Design: [../design/podcast
 
 ## Status
 
-| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|---|
-| POD-1 subscribed, subscribe | ✅ | ✅ | ⚠️ lists the subscribed (all if none); can't subscribe | ✅ | ✅ | ✅ |
-| POD-2/3 episodes, playing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POD-4 progress | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| POD-6 downloads | ✅ | — streams only | ✅ | ✅ | ✅ | ✅ |
-| POD-7 mark played | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ (m on an episode) |
+| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|---|
+| POD-1 subscribed, subscribe | ✅ | ✅ | ⚠️ lists the subscribed (all if none); can't subscribe | ✅ | ✅ | ✅ | ✅ |
+| POD-2/3 episodes, playing | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POD-4 progress | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| POD-6 downloads | ✅ | — streams only | ✅ | ✅ | ✅ | ✅ | — streams only |
+| POD-7 mark played | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ (m on an episode) | ❌ |

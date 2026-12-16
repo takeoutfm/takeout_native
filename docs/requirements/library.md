@@ -122,30 +122,30 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 
 ## Status
 
-| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|---|
-| LIB-1/2 index | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) |
-| LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ |
-| LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (seen on the iPhone simulator: Legacy) | ✅ | ✅ |
-| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play disc on a disc outside an album (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy; the quieter headings in Legacy: no buttons on its albums' discs, Long Road Out of Eden's two included; the same on the Mac) | ✅ (seen) | ✅ Albums rows (Enter opens, `a` adds), Play disc on a disc outside an album (seen) |
-| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download on the phone) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) |
-| LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) |
-| LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — |
-| LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ✅ (`HeroImage`) | — |
-| LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ |
-| LIB-16 Want List | ✅ (the artist's action row) | — (not needed on the TV) | — | ✅ (the artist's action row) | ✅ (the artist's actions) | ✅ (Enter opens a link, → lists them) |
-| LIB-17 setlists | ✅ | — (not needed on the TV) | — | ✅ (seen on the Mac and iPhone) | ✅ | ✅ |
-| LIB-17 setlist pages without an artist picture | ✅ | — | — | ✅ | ✅ | — |
-| LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages |
-| LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
-| LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) |
-| LIB-13 playlists: remove, delete | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (D on a track) |
-| LIB-13 playlists as covers | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | — text |
-| LIB-14 activity | ✅ | ✅ (a music tab) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ |
-| LIB-14 artists not in the library open nothing | ✅ | ✅ | — | ✅ (seen on the Mac and iPhone; artists without a picture get the placeholder) | ✅ | ✅ |
-| LIB-15 offline browsing | ✅ | — streams, online only | ✅ | ✅ | ✅ | ✅ |
+| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|---|
+| LIB-1/2 index | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) | ✅ sections |
+| LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ | ✅ |
+| LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (seen on the iPhone simulator: Legacy) | ✅ | ✅ | ✅ |
+| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play disc on a disc outside an album (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy; the quieter headings in Legacy: no buttons on its albums' discs, Long Road Out of Eden's two included; the same on the Mac) | ✅ (seen) | ✅ Albums rows (Enter opens, `a` adds), Play disc on a disc outside an album (seen) | ❌ (an album page lists all its tracks) |
+| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download on the phone) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) | ❌ (no compilation pages) |
+| LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) | — |
+| LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — | — |
+| LIB-6 artist header never cropped | ✅ 16:9, the picture's shape | ✅ | — | ✅ | ✅ (`HeroImage`) | — | ✅ |
+| LIB-8 favorite tracks | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LIB-8 favorite artists list | ✅ (the Artists tab's Favorites view) | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| LIB-16 Want List | ✅ (the artist's action row) | — (not needed on the TV) | — | ✅ (the artist's action row) | ✅ (the artist's actions) | ✅ (Enter opens a link, → lists them) | — |
+| LIB-17 setlists | ✅ | — (not needed on the TV) | — | ✅ (seen on the Mac and iPhone) | ✅ | ✅ | — |
+| LIB-17 setlist pages without an artist picture | ✅ | — | — | ✅ | ✅ | — | — |
+| LIB-9–11 movies and TV | ✅ | ✅ | — no video | ✅ | ✅ | ⚠️ no person pages | ✅ |
+| LIB-12 search | ✅ | ✅ (movies and shows first, then music) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ | ✅ (video first, then music) |
+| LIB-13 playlists: create, add | ✅ | ✅ (a track's long press) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (+ on a track) | — deferred |
+| LIB-13 playlists: remove, delete | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | ✅ (D on a track) | — deferred |
+| LIB-13 playlists as covers | ✅ | ✅ | — deferred (not useful on a watch) | ✅ | ✅ | — text | ✅ (read only) |
+| LIB-14 activity | ✅ | ✅ (a music tab) | — deferred (not useful on a watch) | ✅ | ✅ | ✅ | — deferred |
+| LIB-14 artists not in the library open nothing | ✅ | ✅ | — | ✅ (seen on the Mac and iPhone; artists without a picture get the placeholder) | ✅ | ✅ | — deferred |
+| LIB-15 offline browsing | ✅ | — streams, online only | ✅ | ✅ | ✅ | ✅ | — streams, online only |
 
 Not done anywhere: the artist page's Tracks Like This.

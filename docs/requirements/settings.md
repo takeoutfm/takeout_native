@@ -3,14 +3,14 @@
 What every app's settings hold, and what's particular to one. Each setting's behaviour is in
 its own area; this is the list. Settings are kept on the device, per app.
 
-| Setting | Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|---|---|
-| Server, Connected as, Sign out | SIGN-9/10 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Track Activity | LISTEN-4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ListenBrainz: connect, submit, disconnect | LISTEN-5/7/8 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Playback Caching, Cache size, Clear cached | CACHE-16 | ✅ | — | ✅ | 🔨 | ✅ | ✅ |
-| Theme: System, Light, Dark | SET-1 | ✅ | — | — | ✅ | ✅ (Breeze) | — |
-| Version, About | SET-2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Setting | Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|---|---|
+| Server, Connected as, Sign out | SIGN-9/10 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Track Activity | LISTEN-4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| ListenBrainz: connect, submit, disconnect | LISTEN-5/7/8 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Playback Caching, Cache size, Clear cached | CACHE-16 | ✅ | — | ✅ | 🔨 | ✅ | ✅ | — |
+| Theme: System, Light, Dark | SET-1 | ✅ | — | — | ✅ | ✅ (Breeze) | — | — |
+| Version, About | SET-2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 - **SET-1** The theme follows the system unless set; it applies to the whole app, status bar
   icons included.

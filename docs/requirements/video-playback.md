@@ -41,17 +41,17 @@ choices: [video-tracks.md](video-tracks.md); live channels: [live-tv.md](live-tv
 
 ## Status
 
-| Rule | Phone | TV | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|
-| VIDEO-1–4 progress, resume | ✅ | ✅ | ✅ | ✅ | ✅ (mpv's IPC) |
-| VIDEO-12 Continue Watching's menu | ✅ ⋮ and long press | ✅ long press | ✅ ⋯, right-click, long press | ✅ ⋮, right-click, long press, Menu key | — no Continue Watching list |
-| VIDEO-5 downloads | ✅ | — streams only | ✅ | ✅ | ✅ |
-| VIDEO-6 next episode, leave at end | ✅ | ✅ | ✅ (leaving seen on the Mac) | ✅ | ⚠️ mpv's own |
-| VIDEO-7 previous / next episode buttons | ✅ (⏮ ⏭ in Media3's controls; media keys too) | ✅ | ✅ | ✅ | — mpv's |
-| VIDEO-8 speed | ✅ Media3's menu | ✅ | ✅ | ✅ | — mpv's |
-| VIDEO-9 full screen / PiP | ✅ PiP | — | ⚠️ full screen; Mac floats on top (P); iOS: no PiP until VLCKit 4 | ✅ full screen | — mpv's |
-| VIDEO-10 music pauses | ✅ | ✅ | ✅ | ✅ | ✅ |
-| VIDEO-11 never blocks | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ | — |
-| VIDEO-13 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing and remote commands (iPhone: info and commands seen; Mac: media keys pause and resume, music's back on close) | ⚠️ not checked | — mpv's |
+| Rule | Phone | TV | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|
+| VIDEO-1–4 progress, resume | ✅ | ✅ | ✅ | ✅ | ✅ (mpv's IPC) | ✅ |
+| VIDEO-12 Continue Watching's menu | ✅ ⋮ and long press | ✅ long press | ✅ ⋯, right-click, long press | ✅ ⋮, right-click, long press, Menu key | — no Continue Watching list | ✅ long press |
+| VIDEO-5 downloads | ✅ | — streams only | ✅ | ✅ | ✅ | — streams only |
+| VIDEO-6 next episode, leave at end | ✅ | ✅ | ✅ (leaving seen on the Mac) | ✅ | ⚠️ mpv's own | ✅ |
+| VIDEO-7 previous / next episode buttons | ✅ (⏮ ⏭ in Media3's controls; media keys too) | ✅ | ✅ | ✅ | — mpv's | ✅ |
+| VIDEO-8 speed | ✅ Media3's menu | ✅ | ✅ | ✅ | — mpv's | ❌ (AVPlay's speeds are trick play) |
+| VIDEO-9 full screen / PiP | ✅ PiP | — | ⚠️ full screen; Mac floats on top (P); iOS: no PiP until VLCKit 4 | ✅ full screen | — mpv's | — |
+| VIDEO-10 music pauses | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| VIDEO-11 never blocks | ✅ | ✅ | ⚠️ VLCKit's stop is synchronous; no hang seen | ✅ | — | ✅ |
+| VIDEO-13 system controls | ⚠️ not checked | ⚠️ not checked | ✅ Now Playing and remote commands (iPhone: info and commands seen; Mac: media keys pause and resume, music's back on close) | ⚠️ not checked | — mpv's | — (the remote's media keys) |
 
 The watch has no video.

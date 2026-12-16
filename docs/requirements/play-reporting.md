@@ -29,12 +29,12 @@ What the apps tell the Takeout server and ListenBrainz about what's played. Desi
 
 ## Status
 
-| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|---|
-| LISTEN-1/3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LISTEN-2 stream songs | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LISTEN-4 Track Activity | ✅ on | ✅ off by default | ✅ on | ✅ on | ✅ on | ✅ on |
-| LISTEN-5 ListenBrainz | ✅ | ✅ | ⚠️ submits once connected, but no way to connect | ✅ | ✅ | ✅ |
-| LISTEN-6 retry queue | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LISTEN-8 token without typing | — | ✅ QR page | ❌ | — | — | — |
+| Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|---|
+| LISTEN-1/3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LISTEN-2 stream songs | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LISTEN-4 Track Activity | ✅ on | ✅ off by default | ✅ on | ✅ on | ✅ on | ✅ on | ✅ on, no switch |
+| LISTEN-5 ListenBrainz | ✅ | ✅ | ⚠️ submits once connected, but no way to connect | ✅ | ✅ | ✅ | ⚠️ submits once connected, but no way to connect |
+| LISTEN-6 retry queue | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| LISTEN-8 token without typing | — | ✅ QR page | ❌ | — | — | — | ❌ |
 

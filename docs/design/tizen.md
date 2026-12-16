@@ -1,13 +1,13 @@
 # The Samsung TV app (Tizen) — plan
 
-**Status:** planned, nothing built (2026-12-14). A TakeoutFM app for the Samsung Frame TV
+**Status:** built, phases 0–6 (2026-12-15); sideloaded on the Frame. A TakeoutFM app for the Samsung Frame TV
 (and other Samsung TVs from 2020 on), at the level of the Android TV app
 ([tv.md](tv.md)): movies and shows, music, radio, podcasts and live TV. No downloads, like the
 Android TV app.
 
-This is a plan: the phases, what each must prove, and the choices still open. As phases land,
-the parts that describe how it's built stay here as its design doc, and the requirements'
-status tables gain a **Samsung TV** column.
+It began as a plan: the phases, what each had to prove, and the choices then open. The parts
+that describe how it's built stay here as its design doc; what it does, rule by rule, is in the
+requirements' **Samsung TV** columns.
 
 ## What the platform gives us
 
@@ -393,17 +393,22 @@ Mode); never act on a timer without checking the clock.
 - **Not checked**: back from Art Mode (LIVE-8's retune or staying behind), LIVE-11's place
   saved after 10 minutes (held back in the tests), a reserved slot's slate.
 
-### 6. Requirements and release
+### 6. Requirements and release (done 2026-12-15)
 
-- A **Samsung TV** column in every requirements status table, with the rules that don't apply
-  marked — (downloads and the cache, Android Auto, …); the open cells go into `PLAN.md`'s gaps.
-- A row for the app in `PLAN.md` and `architecture.md`, `CLAUDE.md`'s commands and devices.
-- Distribution: sideloaded with our certificate (Developer Mode). The Samsung store (Seller
-  Office review) only if wanted later.
+- ~~A **Samsung TV** column in every requirements status table~~ (the Android TV's stays
+  "TV"), with the rules that don't apply marked — (downloads and the cache, picture-in-picture,
+  the system's media controls: the remote's media keys go to the app); ~~the open cells in
+  `PLAN.md`'s gaps~~ (speed, a station's page, compilation pages, the Track Activity switch,
+  connecting ListenBrainz, marking an episode played, forced and bitmap subtitles, tokens in
+  IndexedDB).
+- ~~A row for the app in `PLAN.md` and `architecture.md`, `CLAUDE.md`'s commands and devices.~~
+- Distribution: sideloaded with our certificate (Developer Mode): `npm run tv`, or
+  `TakeoutFM.wgt` installed with `sdb`. The Samsung store (Seller Office review) only if wanted
+  later.
 - The Frame's Art Mode showing covers or posters is out of scope: third-party apps have no
   Art Mode API (only an unofficial LAN one).
 
 ## Open questions for the user
 
-1. The UI in TypeScript (planned) or in Kotlin?
-2. Sideload only, or the Samsung store some day?
+1. ~~The UI in TypeScript (planned) or in Kotlin?~~ TypeScript.
+2. Sideload only, or the Samsung store some day? Sideloaded for now.

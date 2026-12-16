@@ -99,7 +99,8 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
 - **Samsung TV**: the Frame (QN50LS03TAFXZA, Tizen 5.5) over `~/tizen-studio/tools/sdb` at
   192.168.86.218:26101 (Developer Mode); `npm run tv` in `tizen/` installs and starts it. The
   certificate profile is `TakeoutFM`. No web inspector: build with `TAKEOUT_REPORT` and read
-  `scripts/listen.py`'s report (`tizen/README.md`). Its requirements column comes in phase 6.
+  `scripts/listen.py`'s report (`tizen/README.md`). Its requirements column is
+  "Samsung TV" ("TV" is the Android TV app).
 - **Linux**: run `linux/build/takeoutfm` (single instance: if the installed one is running,
   a second just raises it); sign in with the device code. Pause through MPRIS to look at the
   window without playing (`qdbus6 org.mpris.MediaPlayer2.takeoutfm /org/mpris/MediaPlayer2

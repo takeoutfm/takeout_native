@@ -39,13 +39,13 @@ what each page shows. Design: [../design/keeping-current.md](../design/keeping-c
 Settled against the code on 2026-11-30. Each row is a page, and its cell says whether the page
 keeps current (FRESH-1–5; FRESH-6 for the relative-time row).
 
-| Page | Phone | TV | Watch | Mac/iOS | Linux | tofm |
-|---|---|---|---|---|---|---|
-| Live: On Now and the guide | ✅ | ✅ | — | ✅ | ✅ | — |
-| Live player (the slot's end, behind live) | ✅ | ✅ | — | ✅ | ✅ | — |
-| Radio: what's on each live station | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| A live station's page | ✅ | ✅ | — | ✅ | ✅ | ✅ |
-| A live station playing (queue, next, behind live) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Android Auto's Radio folder | ✅ | — | — | — | — | — |
-| Search results' live stations (what's on) | — | — | — | ✅ | — | — |
-| Relative times: Recently Played, Stream History, an episode's date | ✅ | ✅ | — | ✅ | ✅ | ✅ |
+| Page | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
+|---|---|---|---|---|---|---|---|
+| Live: On Now and the guide | ✅ | ✅ | — | ✅ | ✅ | — | ✅ |
+| Live player (the slot's end, behind live) | ✅ | ✅ | — | ✅ | ✅ | — | ✅ |
+| Radio: what's on each live station | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — (no what's-on in its Radio) |
+| A live station's page | ✅ | ✅ | — | ✅ | ✅ | ✅ | — (no station page) |
+| A live station playing (queue, next, behind live) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Android Auto's Radio folder | ✅ | — | — | — | — | — | — |
+| Search results' live stations (what's on) | — | — | — | ✅ | — | — | — |
+| Relative times: Recently Played, Stream History, an episode's date | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ (Stream History) |

@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { core } from "../core";
 import { music, type MusicQueue, type QueueItem } from "../player/music";
 import { Dialog } from "./Dialog";
+import { Icon } from "./icons";
 
 /** A row of a track list: what it shows, and how to get it alone for Play Next. */
 export interface TrackRow {
   key: string;
-  number?: string;
+  /** Its number, or a mark (an episode played). */
+  number?: ComponentChildren;
   title: string;
   detail: string;
   /** Marks the playing one (the playing item's ETag). */
@@ -78,7 +80,7 @@ function Row({ row, playing, onPlay, onMenu }: { row: TrackRow; playing: boolean
   }, [row]);
   return (
     <div ref={ref} class={`track focusable${playing ? " playing" : ""}`} tabIndex={-1} onClick={onPlay}>
-      <span class="number">{playing ? "♪" : row.number ?? ""}</span>
+      <span class="number">{playing ? <Icon name="playing" size={32} /> : row.number ?? ""}</span>
       <span class="title">{row.title}</span>
       <span class="detail">{row.detail}</span>
     </div>

@@ -85,7 +85,21 @@ main#content {
 .entry .label { visibility: hidden; font-size: 32px; }
 .menu.open .entry .label { visibility: visible; }
 .entry:focus { background: var(--text); color: var(--bg); }
-.icon { flex: none; margin-right: 28px; }
+.icon { flex: none; }
+.entry .icon { margin-right: 28px; }
+.icon-button { position: relative; display: inline-flex; padding: 16px; border-radius: 50%; }
+.icon-button.active { color: var(--accent); }
+.icon-button .tip {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 14px;
+  white-space: nowrap; font-size: 24px; font-weight: 500; color: var(--text); visibility: hidden;
+}
+.icon-button:focus .tip { visibility: visible; }
+.with-icon { display: inline-flex; align-items: center; }
+.with-icon .icon { margin: -8px 14px -8px -10px; }
+.facts-line .icon { vertical-align: -4px; margin-right: 6px; }
+.mini-title .icon { vertical-align: -4px; margin-right: 10px; }
+.track .number .icon { vertical-align: middle; }
+.np-controls .buttons, .player-buttons { align-items: center; }
 
 /* Screens */
 .screen { height: 100%; padding: 64px var(--gutter); }
@@ -290,7 +304,7 @@ video.av { background: #000; }
 .np-progress { width: 900px; margin-top: 32px; }
 .np-controls { transition: opacity 300ms; }
 .np-controls.hidden { opacity: 0; }
-.up-next { margin-top: 24px; }
+.up-next { margin-top: 64px; }
 .live-tag { letter-spacing: 4px; color: var(--accent); }
 .choices.queue { max-height: 700px; overflow: hidden; }
 

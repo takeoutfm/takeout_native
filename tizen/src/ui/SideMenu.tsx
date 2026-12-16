@@ -38,7 +38,7 @@ export function SideMenu({ sections, profile, current, open, onPick }: {
       tabIndex={-1}
       onClick={() => onPick(s.id)}
     >
-      <Icon name={s.icon} />
+      <Icon name={s.icon} filled={s.id === current} />
       <span class="label">{s.label}</span>
     </div>
   );

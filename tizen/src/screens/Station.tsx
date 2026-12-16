@@ -6,6 +6,7 @@ import { clockTime, tile, type LaterRows, type RadioTrack, type ShowAiring, type
 import { Dialog } from "../ui/Dialog";
 import { Card } from "../ui/Row";
 import { playAndShow } from "./Music";
+import { Icon } from "../ui/icons";
 
 /** A fresh page once the loaded schedule has less than this left. */
 const refetchBelowMs = 30 * 60_000;
@@ -219,8 +220,9 @@ export function StationPage({ id }: { id: string }) {
             </div>
           )}
           <div class="buttons" data-group>
-            <button ref={listen} data-arrows="all" class={`button focusable${mode === "listening" ? "" : " primary"}`} tabIndex={-1} onClick={act}>
-              {mode === "behind" ? "Jump to Live" : mode === "listening" ? "♪ Listening" : mode === "paused" ? "Resume" : "Listen"}
+            <button ref={listen} data-arrows="all" class={`button with-icon focusable${mode === "listening" ? "" : " primary"}`} tabIndex={-1} onClick={act}>
+              <Icon name={mode === "behind" ? "next" : mode === "listening" ? "playing" : "play"} filled />
+              {mode === "behind" ? "Jump to Live" : mode === "listening" ? "Listening" : mode === "paused" ? "Resume" : "Listen"}
             </button>
           </div>
         </div>
@@ -302,14 +304,14 @@ function TrackMenu({ track, onClose }: { track: RadioTrack; onClose: () => void 
         <button class="button focusable" tabIndex={-1} onClick={() => queue(true)}>Add to Queue</button>
         {track.etag && (
           <button
-            class="button focusable"
+            class="button with-icon focusable"
             tabIndex={-1}
             onClick={() => {
               onClose();
               void core.call("setTrackFavorite", { etag: track.etag, favorite: !favorite }).catch(() => {});
             }}
           >
-            {favorite ? "♥ Favorite" : "♡ Favorite"}
+            <Icon name="favorite" filled={favorite} />{favorite ? "Unfavorite" : "Favorite"}
           </button>
         )}
       </div>

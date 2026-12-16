@@ -14,6 +14,7 @@ import { streamUrl } from "../player/stream";
 import { chooseFirstTracks, subtitleLabels, type AudioLabel } from "../player/tracks";
 import { episodeLabel, type VideoDetails } from "../types";
 import { Dialog } from "../ui/Dialog";
+import { IconButton } from "../ui/IconButton";
 
 const backMs = 10_000;
 const aheadMs = 30_000;
@@ -420,22 +421,20 @@ export function Player({ id, startOver }: { id: string; startOver: boolean }) {
             </div>
             <div class="player-buttons">
               {details?.previousEpisodeId && (
-                <button class="button focusable" tabIndex={-1} onClick={() => next(details.previousEpisodeId)}>Previous</button>
+                <IconButton icon="previous" label="Previous episode" filled onClick={() => next(details.previousEpisodeId)} />
               )}
-              <button class="button focusable" tabIndex={-1} onClick={() => void skip(-backMs)}>−10 s</button>
-              <button class="button primary focusable play-pause" tabIndex={-1} onClick={playPause}>
-                {playing ? "Pause" : "Play"}
-              </button>
-              <button class="button focusable" tabIndex={-1} onClick={() => void skip(aheadMs)}>+30 s</button>
+              <IconButton icon="back10" label="Back 10 s" onClick={() => void skip(-backMs)} />
+              <IconButton icon={playing ? "pause" : "play"} label={playing ? "Pause" : "Play"} filled primary class="play-pause" onClick={playPause} />
+              <IconButton icon="ahead30" label="Ahead 30 s" onClick={() => void skip(aheadMs)} />
               {details?.nextEpisodeId && (
-                <button class="button focusable" tabIndex={-1} onClick={() => next(details.nextEpisodeId)}>Next episode</button>
+                <IconButton icon="next" label="Next episode" filled onClick={() => next(details.nextEpisodeId)} />
               )}
               <span class="spacer" />
               {audio.tracks.length > 1 && (
-                <button class="button focusable" tabIndex={-1} onClick={() => setMenu("audio")}>Audio</button>
+                <IconButton icon="audio" label="Audio" onClick={() => setMenu("audio")} />
               )}
               {texts.length > 0 && (
-                <button class="button focusable" tabIndex={-1} onClick={() => setMenu("subtitles")}>Subtitles</button>
+                <IconButton icon="subtitles" label="Subtitles" onClick={() => setMenu("subtitles")} />
               )}
             </div>
           </div>

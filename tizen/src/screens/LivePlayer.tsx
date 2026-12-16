@@ -14,6 +14,8 @@ import { streamUrl } from "../player/stream";
 import { chooseFirstTracks, subtitleLabels, type AudioLabel } from "../player/tracks";
 import { clockTime, programTitle, timeLeft, type LiveTune } from "../types";
 import { Dialog } from "../ui/Dialog";
+import { Icon } from "../ui/icons";
+import { IconButton } from "../ui/IconButton";
 
 const backMs = 10_000;
 const aheadMs = 30_000;
@@ -545,21 +547,27 @@ export function LivePlayer({ channel: first }: { channel: string }) {
               </div>
             )}
             <div class="player-buttons">
-              {program && <button class="button focusable" tabIndex={-1} onClick={() => void skip(-backMs)}>−10 s</button>}
+              {program && <IconButton icon="back10" label="Back 10 s" onClick={() => void skip(-backMs)} />}
               {program && (
-                <button class="button primary focusable play-pause" tabIndex={-1} onClick={togglePause}>
-                  {playing ? "Pause" : "Play"}
+                <IconButton icon={playing ? "pause" : "play"} label={playing ? "Pause" : "Play"} filled primary class="play-pause" onClick={togglePause} />
+              )}
+              {program && behind && <IconButton icon="ahead30" label="Ahead 30 s" onClick={() => void skip(aheadMs)} />}
+              {behind && (
+                <button class="button with-icon focusable" tabIndex={-1} onClick={() => void tune()}>
+                  <Icon name="next" filled />Jump to Live
                 </button>
               )}
-              {program && behind && <button class="button focusable" tabIndex={-1} onClick={() => void skip(aheadMs)}>+30 s</button>}
-              {behind && <button class="button focusable" tabIndex={-1} onClick={() => void tune()}>Jump to Live</button>}
-              {!program && <button class="button focusable play-pause" tabIndex={-1} onClick={() => close()}>Guide</button>}
+              {!program && (
+                <button class="button with-icon focusable play-pause" tabIndex={-1} onClick={() => close()}>
+                  <Icon name="guide" />Guide
+                </button>
+              )}
               <span class="spacer" />
               {program && audio.tracks.length > 1 && (
-                <button class="button focusable" tabIndex={-1} onClick={() => setMenu("audio")}>Audio</button>
+                <IconButton icon="audio" label="Audio" onClick={() => setMenu("audio")} />
               )}
               {program && texts.length > 0 && (
-                <button class="button focusable" tabIndex={-1} onClick={() => setMenu("subtitles")}>Subtitles</button>
+                <IconButton icon="subtitles" label="Subtitles" onClick={() => setMenu("subtitles")} />
               )}
             </div>
           </div>

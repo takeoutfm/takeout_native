@@ -85,7 +85,7 @@ AppPage {
         Kirigami.Action {
             visible: !!page.details?.favoritePath
             text: page.details?.isFavorite ? KI18n.i18n("Unfavorite") : KI18n.i18n("Favorite")
-            icon.name: page.details?.isFavorite ? "starred-symbolic" : "non-starred-symbolic"
+            icon.name: page.details?.isFavorite ? "emblem-favorite" : "emblem-favorite-symbolic"
             onTriggered: Core.call("setVideoFavorite", {path: page.details.favoritePath, favorite: !page.details.isFavorite},
                                    (r, error) => { if (!error) page.load() }, page)
         },

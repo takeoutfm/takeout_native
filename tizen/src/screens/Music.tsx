@@ -28,6 +28,7 @@ import { Dialog } from "../ui/Dialog";
 import { Grid } from "../ui/Grid";
 import { Row } from "../ui/Row";
 import { TrackList, trackItem, type TrackRow } from "../ui/TrackList";
+import { Icon } from "../ui/icons";
 
 type Tab = "artists" | "favorites" | "playlists" | "radio";
 
@@ -268,13 +269,13 @@ export function ArtistPage({ id }: { id: string }) {
             <button class="button focusable" tabIndex={-1} onClick={() => mix("Radio")}>Radio</button>
             {d.artist.arid && (
               <button
-                class="button focusable"
+                class="button with-icon focusable"
                 tabIndex={-1}
                 onClick={() =>
                   void core.call("setArtistFavorite", { arid: d.artist.arid, favorite: !d.isFavorite }).then(() => setVersion((v) => v + 1), () => {})
                 }
               >
-                {d.isFavorite ? "Unfavorite" : "Favorite"}
+                <Icon name="favorite" filled={d.isFavorite} />{d.isFavorite ? "Unfavorite" : "Favorite"}
               </button>
             )}
           </div>

@@ -36,7 +36,7 @@ function sectionsOf(library: LibraryIndex | null | undefined): Section[] {
   ];
   if (library?.hasMovies) s.push({ id: "movies", label: "Movies", icon: "movies" });
   if (library?.hasShows) s.push({ id: "shows", label: "Shows", icon: "shows" });
-  if (library?.hasMovies || library?.hasShows) s.push({ id: "favorites", label: "Favorites", icon: "star" });
+  if (library?.hasMovies || library?.hasShows) s.push({ id: "favorites", label: "Favorites", icon: "favorite" });
   if (library?.hasMusic) s.push({ id: "music", label: "Music", icon: "music" });
   if (library?.hasPodcasts) s.push({ id: "podcasts", label: "Podcasts", icon: "podcasts" });
   if (library?.hasGuide) s.push({ id: "live", label: "Live", icon: "live" });

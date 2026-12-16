@@ -1,5 +1,6 @@
 import { open } from "../nav";
 import { music, useMusic } from "../player/music";
+import { Icon } from "./icons";
 
 /**
  * The mini player (tv.md): a card at the bottom right of the sections while anything is queued:
@@ -13,7 +14,7 @@ export function MiniPlayer() {
     <div class="mini-player focusable" tabIndex={-1} onClick={() => open({ kind: "nowPlaying" })}>
       {m.current.imageUri ? <img src={m.current.imageUri} alt="" /> : <div class="mini-art" />}
       <div class="mini-text">
-        <div class="mini-title">{m.playing ? "♪ " : "❚❚ "}{m.title}</div>
+        <div class="mini-title"><Icon name={m.playing ? "playing" : "pause"} size={26} filled />{m.title}</div>
         <div class="mini-artist">{m.subtitle}</div>
       </div>
     </div>

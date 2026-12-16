@@ -6,6 +6,8 @@ import { setScreenSaver } from "../platform";
 import { music, useMusic } from "../player/music";
 import { open } from "../nav";
 import { Dialog } from "../ui/Dialog";
+import { Icon } from "../ui/icons";
+import { IconButton } from "../ui/IconButton";
 
 const hideAfterMs = 6000;
 
@@ -93,24 +95,30 @@ export function NowPlaying() {
           {stream && !liveRadio && <p class="muted live-tag">LIVE</p>}
           <div class={controls ? "np-controls" : "np-controls hidden"}>
             <div class="buttons" data-group>
-              {!liveRadio && !stream && !podcast && (
-                <button class="button focusable" tabIndex={-1} onClick={() => music.previous()}>Previous</button>
-              )}
-              {podcast && <button class="button focusable" tabIndex={-1} onClick={() => music.skipBy(-10_000)}>−10 s</button>}
-              <button class="button primary focusable play-pause" tabIndex={-1} onClick={() => music.togglePlay()}>
-                {m.playing ? "Pause" : "Play"}
-              </button>
-              {podcast && <button class="button focusable" tabIndex={-1} onClick={() => music.skipBy(30_000)}>+30 s</button>}
-              {!liveRadio && !stream && !podcast && (
-                <button class="button focusable" tabIndex={-1} onClick={() => music.next()}>Next</button>
-              )}
+              {!liveRadio && !stream && !podcast && <IconButton icon="previous" label="Previous" filled onClick={() => music.previous()} />}
+              {podcast && <IconButton icon="back10" label="Back 10 s" onClick={() => music.skipBy(-10_000)} />}
+              <IconButton
+                icon={m.playing ? "pause" : "play"}
+                label={m.playing ? "Pause" : "Play"}
+                filled
+                primary
+                class="play-pause"
+                onClick={() => music.togglePlay()}
+              />
+              {podcast && <IconButton icon="ahead30" label="Ahead 30 s" onClick={() => music.skipBy(30_000)} />}
+              {!liveRadio && !stream && !podcast && <IconButton icon="next" label="Next" filled onClick={() => music.next()} />}
               {m.behindLive && (
-                <button class="button focusable" tabIndex={-1} onClick={() => music.jumpToLive()}>Jump to Live</button>
+                <button class="button with-icon focusable" tabIndex={-1} onClick={() => music.jumpToLive()}>
+                  <Icon name="next" filled />Jump to Live
+                </button>
               )}
               {!liveRadio && !stream && !podcast && (
-                <button class="button focusable" tabIndex={-1} onClick={() => music.cycleRepeat()}>
-                  {m.repeat === "off" ? "Repeat: Off" : m.repeat === "all" ? "Repeat: All" : "Repeat: One"}
-                </button>
+                <IconButton
+                  icon={m.repeat === "one" ? "repeatOne" : "repeat"}
+                  label={m.repeat === "off" ? "Repeat: Off" : m.repeat === "all" ? "Repeat: All" : "Repeat: One"}
+                  active={m.repeat !== "off"}
+                  onClick={() => music.cycleRepeat()}
+                />
               )}
               {liveRadio && item.live && (
                 // RADIO-14: the station's page, from its name here.
@@ -118,17 +126,15 @@ export function NowPlaying() {
                   {item.live.stationName}
                 </button>
               )}
-              {m.items.length > 1 && (
-                <button class="button focusable" tabIndex={-1} onClick={() => setQueue(true)}>Queue</button>
-              )}
+              {m.items.length > 1 && <IconButton icon="queue" label="Queue" onClick={() => setQueue(true)} />}
               {item.etag && !podcast && (
-                <button
-                  class="button focusable"
-                  tabIndex={-1}
+                <IconButton
+                  icon="favorite"
+                  label={favorite ? "Unfavorite" : "Favorite"}
+                  filled={favorite}
+                  active={favorite}
                   onClick={() => void core.call("setTrackFavorite", { etag: item.etag, favorite: !favorite }).catch(() => {})}
-                >
-                  {favorite ? "♥ Favorite" : "♡ Favorite"}
-                </button>
+                />
               )}
             </div>
             {upNext && <p class="muted up-next">Up next: {upNext.title}{upNext.artist ? ` · ${upNext.artist}` : ""}</p>}

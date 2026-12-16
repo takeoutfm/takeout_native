@@ -133,6 +133,15 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
   then one per recommendation set; Profile at the bottom. Which entries show follows
   `TakeoutLibrary`, as the Android TV tabs do. The menu is on the sections only: details pages
   and the players are full screen.
+- **Icons: Material Symbols** (chosen 2026-12-16), as the Android TV's Material icons:
+  Outlined, weight 400, each symbol's path copied into `ui/icons.tsx` from Google's
+  `material-design-icons` repository (no font, nothing fetched; Apache-2.0, `LICENSES.md`),
+  its filled variant where it differs. The menu's (the current section filled), the players'
+  buttons (`ui/IconButton.tsx`: round, the symbol alone as on the Android TV, its name under it
+  while focused), the mini player, the playing track (graphic_eq), a played episode (check),
+  a heart wherever favorites are (the Favorites section, Favorite buttons, as every app has it), a
+  star only for a rating and the recommendation sets. Buttons whose words carry the meaning stay text, some
+  with a symbol before it (Jump to Live, Guide, Favorite, Subscribed, Listen).
 - **Home**: the focused item large at the top (title, what's left), then the rows.
 - **Details**: Resume / Start over, Favorite and a visible **More** button (Samsung's remote has
   no menu key; a long press of Enter on a card opens the same menu); progress, the audio and

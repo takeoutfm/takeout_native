@@ -1,8 +1,10 @@
+import { Fragment } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { core, useCall } from "../core";
 import { open } from "../nav";
 import { episodeLabel, type CastCredit, type Offset, type VideoCard, type VideoDetails } from "../types";
 import { Row } from "../ui/Row";
+import { Icon } from "../ui/icons";
 
 /**
  * A movie, a series or an episode (tv.md, Details): the backdrop and facts, Resume ("N min
@@ -78,7 +80,7 @@ export function Details({ id }: { id: string }) {
     d.year,
     d.rating,
     d.kind === "Series" && d.seasonCount > 0 ? `${d.seasonCount} season${d.seasonCount === 1 ? "" : "s"}` : runtime(d.runtimeMinutes),
-    d.voteAverage != null ? `★ ${d.voteAverage.toFixed(1)}` : "",
+    d.voteAverage != null ? <><Icon name="star" size={26} filled />{d.voteAverage.toFixed(1)}</> : "",
     d.genres.slice(0, 3).join(", "),
   ].filter((x) => x);
 
@@ -88,7 +90,7 @@ export function Details({ id }: { id: string }) {
       <div class="details-scroll">
         <div class="details-head">
           <h1>{d.episode ? d.episode.name : d.title}</h1>
-          <p class="facts-line">{facts.join("  ·  ")}</p>
+          <p class="facts-line">{facts.map((f, i) => <Fragment key={i}>{i > 0 && "  ·  "}{f}</Fragment>)}</p>
           {d.tagline && <p class="tagline">{d.tagline}</p>}
           <p class="description">{d.description}</p>
           <div class="buttons" data-group>
@@ -109,7 +111,7 @@ export function Details({ id }: { id: string }) {
             )}
             {d.favoritePath && (
               <button
-                class="button focusable"
+                class="button with-icon focusable"
                 tabIndex={-1}
                 onClick={() =>
                   void core
@@ -117,7 +119,7 @@ export function Details({ id }: { id: string }) {
                     .then(() => setVersion((v) => v + 1), () => {})
                 }
               >
-                {d.isFavorite ? "Unfavorite" : "Favorite"}
+                <Icon name="favorite" filled={d.isFavorite} />{d.isFavorite ? "Unfavorite" : "Favorite"}
               </button>
             )}
           </div>

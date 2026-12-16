@@ -5,6 +5,7 @@ import { music, useMusic, type MusicQueue } from "../player/music";
 import { tile, type EpisodeProgress, type PodcastDetails, type PodcastEpisode, type PodcastSeries } from "../types";
 import { Grid } from "../ui/Grid";
 import { TrackList, type TrackRow } from "../ui/TrackList";
+import { Icon } from "../ui/icons";
 
 /**
  * Podcasts (tv.md, Podcasts tab): covers under a Subscribed / All podcasts choice, starting on
@@ -65,7 +66,7 @@ export function PodcastPage({ id }: { id: string }) {
   };
   const rows: TrackRow[] = episodes.map((e) => ({
     key: e.id,
-    number: e.progress.type === "Complete" ? "✓" : "",
+    number: e.progress.type === "Complete" ? <Icon name="check" size={32} /> : "",
     title: e.title,
     detail: [date(e.date), progressText(e)].filter((x) => x).join(" · "),
     etag: e.eid,
@@ -89,11 +90,11 @@ export function PodcastPage({ id }: { id: string }) {
                 <button class="button primary focusable" tabIndex={-1} onClick={() => play(0)}>Play Newest</button>
               )}
               <button
-                class="button focusable"
+                class="button with-icon focusable"
                 tabIndex={-1}
                 onClick={() => void core.call("setSubscribed", { seriesId: d.series.id, subscribed: !subscribed }).then(() => setVersion((v) => v + 1), () => {})}
               >
-                {subscribed ? "Subscribed ✓" : "Subscribe"}
+                {subscribed ? <><Icon name="check" />Subscribed</> : "Subscribe"}
               </button>
             </div>
           </div>

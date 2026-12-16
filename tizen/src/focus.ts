@@ -111,17 +111,24 @@ export function move(direction: Direction): boolean {
   const from = current();
   if (!from) return focusFirst();
   const a = from.getBoundingClientRect();
-  let best: HTMLElement | null = null;
-  let bestScore = Infinity;
-  for (const el of focusables(scope())) {
-    if (el === from) continue;
-    const b = el.getBoundingClientRect();
-    const score = distance(a, b, direction);
-    if (score < bestScore) {
-      bestScore = score;
-      best = el;
+  const nearest = (within: HTMLElement) => {
+    let found: HTMLElement | null = null;
+    let bestScore = Infinity;
+    for (const el of focusables(within)) {
+      if (el === from) continue;
+      const score = distance(a, el.getBoundingClientRect(), direction);
+      if (score < bestScore) {
+        bestScore = score;
+        found = el;
+      }
     }
-  }
+    return found;
+  };
+  // Sideways stays in the row (or bar) while it has more that way: what scrolled under it
+  // (Music's grid under its tabs) is level with it but isn't next.
+  const own = direction === "left" || direction === "right" ? groupOf(from) : null;
+  let best = own ? nearest(own) : null;
+  if (!best) best = nearest(scope());
   if (!best) return false;
   // Into another row or grid: where it was left, as Android TV does.
   const group = groupOf(best);

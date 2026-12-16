@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { core, useCall, useWatch } from "../core";
 import { open } from "../nav";
 import { music, playQueue, useMusic, type MusicQueue } from "../player/music";
@@ -23,10 +23,9 @@ import { Grid } from "../ui/Grid";
 import { Row } from "../ui/Row";
 import { TrackList, trackItem, type TrackRow } from "../ui/TrackList";
 
-type Tab = "home" | "artists" | "favorites" | "playlists" | "radio";
+type Tab = "artists" | "favorites" | "playlists" | "radio";
 
 const tabs: { id: Tab; label: string }[] = [
-  { id: "home", label: "Home" },
   { id: "artists", label: "Artists" },
   { id: "favorites", label: "Favorites" },
   { id: "playlists", label: "Playlists" },
@@ -46,24 +45,41 @@ export function playStation(card: VideoCard) {
 }
 
 /**
- * Music (tv.md, "Music tabs", as one section with its tabs as chips): Home, Artists,
- * Favorites, Playlists (with playlists), Radio.
+ * Music (docs/design/tizen.md, "Music"): browsing the collection, with its own tabs in a bar
+ * across the top: Artists, Favorites, Playlists (with playlists), Radio. What's new (Recently
+ * Played, Recently Added, New Releases, Stream History) is on the app's one Home, and Podcasts
+ * keeps its place in the side menu. A tab opens when focus rests on it (as the Android TV app's
+ * top bar), or with OK; Up from the content reaches the bar.
  */
 export function MusicSection({ hasPlaylists }: { hasPlaylists: boolean }) {
-  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem("musicTab") as Tab) || "home");
-  useEffect(() => sessionStorage.setItem("musicTab", tab), [tab]);
   const shown = tabs.filter((t) => t.id !== "playlists" || hasPlaylists);
+  const [tab, setTab] = useState<Tab>(() => {
+    const saved = sessionStorage.getItem("musicTab");
+    return shown.some((t) => t.id === saved) ? (saved as Tab) : "artists";
+  });
+  useEffect(() => sessionStorage.setItem("musicTab", tab), [tab]);
+  const settle = useRef(0);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const rest = (id: Tab) => {
+    clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => setTab(id), 300);
+  };
   return (
     <div class="screen grid-screen music">
+      <nav class="topnav" data-group>
+        {shown.map((t) => (
+          <button
+            key={t.id}
+            class={`tab focusable${t.id === tab ? " chosen" : ""}`}
+            tabIndex={-1}
+            onFocus={() => rest(t.id)}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
       <div class="details-scroll">
-        <div class="chips" data-group>
-          {shown.map((t) => (
-            <button key={t.id} class={`chip focusable${t.id === tab ? " chosen" : ""}`} tabIndex={-1} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        {tab === "home" && <MusicHome />}
         {tab === "artists" && <Artists />}
         {tab === "favorites" && <Favorites />}
         {tab === "playlists" && <Playlists />}
@@ -73,8 +89,11 @@ export function MusicSection({ hasPlaylists }: { hasPlaylists: boolean }) {
   );
 }
 
-/** Recently Played, Recently Added, New Releases, Stream History (tv.md, Music Home). */
-export function MusicHome() {
+/**
+ * Music's rows on the app's Home, after the video ones: Recently Played, Recently Added, New
+ * Releases, Stream History (tv.md, Music Home).
+ */
+export function MusicRows({ onFocus }: { onFocus?: (card: VideoCard) => void }) {
   const recent = useWatch<PlayedQueue[]>("recentlyPlayed");
   const added = useCall<Album[]>("recentlyAdded");
   const releases = useCall<Album[]>("newReleases");
@@ -83,16 +102,16 @@ export function MusicHome() {
   const replay = (card: VideoCard) => playAndShow("replayQueue", { id: card.id });
   return (
     <>
-      <Row title="Recently Played" square cards={recent?.map((q) => tile(q.id, q.title, q.creator, q.imageUri))} onOpen={replay} />
-      <Row title="Recently Added" square cards={added.value?.map(albumCard)} onOpen={openAlbum} />
-      <Row title="New Releases" square cards={releases.value?.map(albumCard)} onOpen={openAlbum} />
+      <Row title="Recently Played" square cards={recent?.map((q) => tile(q.id, q.title, q.creator, q.imageUri))} onFocus={onFocus} onOpen={replay} />
+      <Row title="Recently Added Music" square cards={added.value?.map(albumCard)} onFocus={onFocus} onOpen={openAlbum} />
+      <Row title="New Music" square cards={releases.value?.map(albumCard)} onFocus={onFocus} onOpen={openAlbum} />
       {/* RADIO-5: a record only; nothing to open. */}
       <Row
         title="Stream History"
         square
+        onFocus={onFocus}
         cards={heard?.slice(0, 25).map((h, i) => tile(`heard-${i}`, h.song, [h.artist, h.station, ago(h.heardAt)].filter((x) => x).join(" · "), h.imageUri))}
       />
-      {added.error && !added.value && <p class="error pad">Can't load music: {added.error.message || added.error.kind}.</p>}
     </>
   );
 }

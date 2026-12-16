@@ -222,7 +222,19 @@ video.av { background: #000; }
 
 /* Music: square cards, track lists, album heads */
 .pad { padding-left: var(--gutter); padding-right: var(--gutter); }
-.music .details-scroll { padding-top: 48px; }
+.music .details-scroll { padding-top: 150px; }
+/* Music's own tabs, a bar across the top */
+.topnav {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center;
+  height: 130px; padding: 24px var(--gutter) 0; background: linear-gradient(180deg, var(--bg) 70%, rgba(11, 11, 13, 0));
+}
+.topnav .tab {
+  margin-right: 16px; padding: 12px 32px; border: 0; border-radius: 999px; background: none;
+  font: 600 30px Inter, sans-serif; color: var(--muted); outline: none;
+  transition: transform 120ms ease-out;
+}
+.topnav .tab.chosen { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); border-radius: 0; }
+.topnav .tab:focus { background: var(--text); color: var(--bg); box-shadow: none; border-radius: 999px; transform: scale(1.05); }
 .card.square { width: 240px; }
 .card.square .art { padding-top: 100%; }
 .card .caption.sub { margin-top: 2px; font-size: 22px; opacity: 0.8; }

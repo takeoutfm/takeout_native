@@ -7,7 +7,7 @@ import { usePages, type Page as PageInfo } from "./nav";
 import { Details } from "./screens/Details";
 import { Home } from "./screens/Home";
 import { Later } from "./screens/Later";
-import { AlbumPage, ArtistPage, MusicHome, MusicSection, PlaylistPage } from "./screens/Music";
+import { AlbumPage, ArtistPage, MusicSection, PlaylistPage } from "./screens/Music";
 import { NowPlaying } from "./screens/NowPlaying";
 import { PodcastPage, PodcastsSection } from "./screens/Podcasts";
 import { music } from "./player/music";
@@ -142,14 +142,6 @@ function page(section: string, session: SessionInfo, library: LibraryIndex | nul
   if (section === "profile") return <Profile session={session} />;
   if (section === "home") {
     if (!library) return <div class="screen" />;
-    // A library with music and no video: Music's Home.
-    if (!library.hasMovies && !library.hasShows && library.hasMusic) {
-      return (
-        <div class="screen grid-screen music">
-          <div class="details-scroll"><MusicHome /></div>
-        </div>
-      );
-    }
     return <Home library={library} />;
   }
   if (section === "music") return <MusicSection hasPlaylists={!!library?.hasPlaylists} />;

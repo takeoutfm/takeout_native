@@ -4,13 +4,15 @@ import { open } from "../nav";
 import type { LibraryIndex, RecommendationSet, VideoCard } from "../types";
 import { Dialog } from "../ui/Dialog";
 import { Row } from "../ui/Row";
+import { MusicRows } from "./Music";
 
 const openCard = (card: VideoCard) => open({ kind: "details", id: card.id });
 
 /**
  * Home (docs/design/tizen.md, "The screens"): the focused title large at the top, then the
  * Android TV app's rows (tv.md, Home): Continue Watching, Recently Added, the first
- * recommendation set, New Releases.
+ * recommendation set, New Releases; then music's (Recently Played, Recently Added Music, New
+ * Music, Stream History): the one Home for everything new, Music being for browsing.
  */
 export function Home({ library }: { library: LibraryIndex }) {
   const video = library.hasMovies || library.hasShows;
@@ -37,11 +39,11 @@ export function Home({ library }: { library: LibraryIndex }) {
   }, []);
   useEffect(() => () => clearTimeout(settle.current), []);
 
-  if (!video) {
+  if (!video && !library.hasMusic) {
     return (
       <div class="screen empty">
         <h1>Home</h1>
-        <p class="muted">This library has no movies or shows. Music, radio and podcasts arrive in phase 4.</p>
+        <p class="muted">This library has no movies, shows or music.</p>
       </div>
     );
   }
@@ -58,17 +60,18 @@ export function Home({ library }: { library: LibraryIndex }) {
         {shown?.backdropUri && <img class="backdrop" src={shown.backdropUri} alt="" />}
         <div class="hero-text">
           <h1>{shown?.title ?? (loading ? "" : "Home")}</h1>
-          <p>{shown?.description}</p>
+          <p>{shown?.description || shown?.subtitle}</p>
         </div>
       </header>
       {failed && <p class="error">Can't load Home: {failed.message || failed.kind}.</p>}
       <div class="rows" data-snap>
-        {!loading && <>
+        {!loading && video && <>
         <Row title="Continue Watching" cards={continuing.value} wide onFocus={focused} onOpen={openCard} onMenu={menu} />
         <Row title="Recently Added" cards={added.value} onFocus={focused} onOpen={openCard} />
         {set && <Row title={set.name} cards={set.titles} wide onFocus={focused} onOpen={openCard} />}
         <Row title="New Releases" cards={releases.value} onFocus={focused} onOpen={openCard} />
         </>}
+        {!loading && library.hasMusic && <MusicRows onFocus={focused} />}
       </div>
       {removing && (
         // VIDEO-12: a long press on a Continue Watching card (the remote has no menu key).

@@ -330,9 +330,15 @@ the `globalThis` line (phase 2's build).
 - ~~ICY titles~~ (`player/icy.ts`): a second request with `Icy-MetaData: 1`, scanned for
   `StreamTitle='…'`; on the Frame the first title came 2.2 s after tuning in, shown as song over
   artist · station, and recorded in Stream History.
-- ~~Music~~ (one section, its tabs as chips): Home (Recently Played, Recently Added, New
-  Releases, Stream History, its times kept current), Artists (the grid), Favorites (Play All,
-  artists, tracks), Playlists (their pages), Radio. Artist pages (Shuffle, Popular, Radio,
+- ~~Music~~: one Home for everything new: after the video rows, Home has Recently Played,
+  Recently Added Music, New Music and Stream History (its times kept current); a library with
+  music and no video shows only those. The Music section is for browsing, with its own tabs in
+  a bar across the top: Artists (the grid), Favorites (Play All, artists, tracks), Playlists
+  (their pages), Radio. A tab opens when focus rests on it (300 ms) or with OK; Up from the
+  content reaches the bar. Podcasts keeps its own entry in the side menu (the user's choice:
+  no second Home, as Plex and Jellyfin keep one Home and browse inside a library).
+  Left and Right stay in the row or bar they start in while it has more that way (the grid
+  scrolls under the bar, level with the tabs). Artist pages (Shuffle, Popular, Radio,
   Favorite, popular tracks, releases, similar), album pages (Play, Shuffle, the artist, tracks
   by disc, similar). Track lists: OK plays from that track, a long press offers Play Next and
   Add to Queue. Search shows artists, albums, tracks and stations under the video.

@@ -97,16 +97,17 @@ export function Details({ id }: { id: string }) {
             {d.videoUri === "" && <p class="error">The server has no playable file for this title.</p>}
             {d.videoUri !== "" && (
               // One button, Play or Resume: the offset arrives after the page draws, under focus.
-              <button key="play" class="button primary focusable" tabIndex={-1} onClick={() => play(false)}>
+              <button key="play" class="button primary with-icon focusable" tabIndex={-1} onClick={() => play(false)}>
+                <Icon name="play" />
                 {offset ? `Resume${target} · ${left} min left` : `Play${target}`}
               </button>
             )}
             {d.videoUri !== "" && offset && (
-              <button key="over" class="button focusable" tabIndex={-1} onClick={() => play(true)}>Start over</button>
+              <button key="over" class="button with-icon focusable" tabIndex={-1} onClick={() => play(true)}><Icon name="startOver" />Start over</button>
             )}
             {d.episode && (
-              <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "details", id: d.episode!.seriesId })}>
-                {d.episode.seriesTitle}
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => open({ kind: "details", id: d.episode!.seriesId })}>
+                <Icon name="shows" />{d.episode.seriesTitle}
               </button>
             )}
             {d.favoritePath && (

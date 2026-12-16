@@ -87,14 +87,14 @@ export function PodcastPage({ id }: { id: string }) {
             <p class="description">{plain(d.series.description)}</p>
             <div class="buttons" data-group>
               {episodes.length > 0 && (
-                <button class="button primary focusable" tabIndex={-1} onClick={() => play(0)}>Play Newest</button>
+                <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => play(0)}><Icon name="play" />Play Newest</button>
               )}
               <button
                 class="button with-icon focusable"
                 tabIndex={-1}
                 onClick={() => void core.call("setSubscribed", { seriesId: d.series.id, subscribed: !subscribed }).then(() => setVersion((v) => v + 1), () => {})}
               >
-                {subscribed ? <><Icon name="check" />Subscribed</> : "Subscribe"}
+                {subscribed ? <><Icon name="check" />Subscribed</> : <><Icon name="add" />Subscribe</>}
               </button>
             </div>
           </div>

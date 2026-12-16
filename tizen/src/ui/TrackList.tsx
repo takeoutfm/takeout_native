@@ -46,19 +46,24 @@ export function TrackList({ rows, onPlay, headings, playingKey }: {
           <Row row={row} playing={!!row.etag && row.etag === playingKey} onPlay={() => onPlay(i)} onMenu={() => setMenu(row)} />
         </Fragment>
       ))}
-      {menu && (
-        <Dialog title={menu.title} onCancel={() => setMenu(null)}>
-          <p class="muted">{menu.detail}</p>
-          <div class="buttons">
-            <button class="button primary focusable" tabIndex={-1} onClick={() => queue(menu, false, () => setMenu(null))}>Play Next</button>
-            <button class="button focusable" tabIndex={-1} onClick={() => queue(menu, true, () => setMenu(null))}>Add to Queue</button>
-            {menu.extra && (
-              <button class="button focusable" tabIndex={-1} onClick={() => { setMenu(null); menu.extra!.run(); }}>{menu.extra.label}</button>
-            )}
-          </div>
-        </Dialog>
-      )}
+      {menu && <TrackMenu row={menu} onClose={() => setMenu(null)} />}
     </div>
+  );
+}
+
+/** A track's long-press menu: Play Next, Add to Queue (PLAY-4), and the row's [TrackRow.extra]. */
+export function TrackMenu({ row, onClose }: { row: TrackRow; onClose: () => void }) {
+  return (
+    <Dialog title={row.title} onCancel={onClose}>
+      <p class="muted">{row.detail}</p>
+      <div class="buttons">
+        <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => queue(row, false, onClose)}><Icon name="playNext" />Play Next</button>
+        <button class="button with-icon focusable" tabIndex={-1} onClick={() => queue(row, true, onClose)}><Icon name="addToQueue" />Add to Queue</button>
+        {row.extra && (
+          <button class="button focusable" tabIndex={-1} onClick={() => { onClose(); row.extra!.run(); }}>{row.extra.label}</button>
+        )}
+      </div>
+    </Dialog>
   );
 }
 

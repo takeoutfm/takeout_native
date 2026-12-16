@@ -97,7 +97,6 @@ main#content {
 .with-icon { display: inline-flex; align-items: center; }
 .with-icon .icon { margin: -8px 14px -8px -10px; }
 .facts-line .icon { vertical-align: -4px; margin-right: 6px; }
-.mini-title .icon { vertical-align: -4px; margin-right: 10px; }
 .track .number .icon { vertical-align: middle; }
 .np-controls .buttons, .player-buttons { align-items: center; }
 
@@ -197,7 +196,9 @@ main#content {
 .facts-line { color: var(--muted); font-size: 28px; }
 .tagline { font-style: italic; }
 .description { color: var(--muted); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+/* The buttons may run past the text column (as on the Android TV), wrapping only at the page edge. */
 .details .buttons { flex-wrap: wrap; }
+.details-head .buttons { width: max-content; max-width: calc(1920px - 2 * var(--gutter)); }
 .person-head { display: flex; padding: 32px var(--gutter) 40px; }
 .person-head .photo { flex: none; width: 300px; height: 450px; object-fit: cover; border-radius: 12px; margin-right: 56px; }
 .bio { -webkit-line-clamp: 9; }
@@ -278,18 +279,22 @@ video.av { background: #000; }
 .album-head h1 { margin-bottom: 12px; }
 .music-page .details-head { min-height: 420px; }
 
-/* The mini player: bottom right of the sections */
+/* The mini player: bottom right of the sections; the card, Play/Pause and ✕ (as on the Android TV) */
 .mini-player {
   position: absolute; right: 40px; bottom: 32px; z-index: 5; display: flex; align-items: center;
-  width: 520px; height: 112px; padding: 16px; border-radius: 14px; background: var(--surface-2);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); transition: transform 120ms ease-out;
+  width: 640px; height: 112px; padding: 8px 12px 8px 8px; border-radius: 14px; background: var(--surface-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
-.mini-player img, .mini-player .mini-art { flex: none; width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--surface); margin-right: 20px; }
+.mini-card { flex: 1; min-width: 0; display: flex; align-items: center; height: 96px; padding: 8px; border-radius: 10px; }
+.mini-card img, .mini-card .mini-art { flex: none; width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--surface); margin-right: 20px; }
 .mini-text { min-width: 0; }
 .mini-title, .mini-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-title { font-size: 26px; font-weight: 600; }
 .mini-artist { font-size: 22px; color: var(--muted); }
-.mini-player:focus { box-shadow: 0 0 0 4px #fff; transform: scale(1.04); }
+.mini-card:focus { background: #fff; color: #000; }
+.mini-card:focus .mini-artist { color: #444; }
+.mini-button { flex: none; display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin-left: 8px; border: 0; border-radius: 50%; background: transparent; color: inherit; }
+.mini-button:focus { background: #fff; color: #000; }
 
 /* Now Playing: a picture on the wall */
 .now-playing { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
@@ -382,3 +387,5 @@ video.av { background: #000; }
 /* A compilation's disc headings (LIB-18). */
 .tracks h3.disc .button.small { margin-left: 24px; padding: 6px 20px; font-size: 22px; vertical-align: middle; }
 .disc-line { margin: -4px 0 8px; font-size: 24px; }
+/* The track playing, over its cover in a row (PLAY-13). */
+.card .playing-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); color: var(--accent); }

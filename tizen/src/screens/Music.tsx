@@ -27,7 +27,7 @@ import {
 import { Dialog } from "../ui/Dialog";
 import { Grid } from "../ui/Grid";
 import { Row } from "../ui/Row";
-import { TrackList, trackItem, type TrackRow } from "../ui/TrackList";
+import { TrackList, TrackMenu, trackItem, type TrackRow } from "../ui/TrackList";
 import { Icon } from "../ui/icons";
 
 type Tab = "artists" | "favorites" | "playlists" | "radio";
@@ -140,7 +140,7 @@ function Favorites() {
     <>
       {f.tracks.length > 0 && (
         <div class="buttons pad" data-group>
-          <button class="button primary focusable" tabIndex={-1} onClick={() => playAndShow("favoritesQueue", { startIndex: 0 })}>Play All</button>
+          <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => playAndShow("favoritesQueue", { startIndex: 0 })}><Icon name="play" />Play All</button>
         </div>
       )}
       <Row title="Artists" square cards={f.artists.map(artistCard)} onOpen={openArtist} />
@@ -247,9 +247,14 @@ function trackRows(tracks: Track[], numbered: boolean, albumArtist?: string): Tr
   }));
 }
 
-/** An artist (tv.md, Artist page): Shuffle, Popular, Radio, Favorite; popular tracks; releases; similar. */
+/**
+ * An artist (tv.md, Artist page): the photo, name and genre; Shuffle, Popular, Radio, Favorite; popular tracks as a row of
+ * covers, as on the Android TV (OK plays Popular from that one, a long press offers Play Next and
+ * Add to Queue); releases; similar.
+ */
 export function ArtistPage({ id }: { id: string }) {
   const [version, setVersion] = useState(0);
+  const [menu, setMenu] = useState<TrackRow | null>(null);
   const details = useCall<ArtistDetails>("artistDetails", { artistId: id }, [id, version]);
   const playing = useMusic().current?.etag ?? null;
   const d = details.value;
@@ -260,37 +265,46 @@ export function ArtistPage({ id }: { id: string }) {
     <div class="screen details music-page">
       {(d.backgroundUri || d.artist.backgroundUri) && <img class="backdrop" src={d.backgroundUri || d.artist.backgroundUri} alt="" />}
       <div class="details-scroll">
-        <div class="details-head">
-          <h1>{d.artist.name}</h1>
-          {d.artist.genre && <p class="facts-line">{d.artist.genre}</p>}
-          <div class="buttons" data-group>
-            <button class="button primary focusable" tabIndex={-1} onClick={() => mix("Shuffle")}>Shuffle</button>
-            <button class="button focusable" tabIndex={-1} onClick={() => mix("Popular")}>Popular</button>
-            <button class="button focusable" tabIndex={-1} onClick={() => mix("Radio")}>Radio</button>
-            {d.artist.arid && (
-              <button
-                class="button with-icon focusable"
-                tabIndex={-1}
-                onClick={() =>
-                  void core.call("setArtistFavorite", { arid: d.artist.arid, favorite: !d.isFavorite }).then(() => setVersion((v) => v + 1), () => {})
-                }
-              >
-                <Icon name="favorite" filled={d.isFavorite} />{d.isFavorite ? "Unfavorite" : "Favorite"}
-              </button>
-            )}
+        <div class="album-head">
+          {d.artist.imageUri && <img class="cover" src={d.artist.imageUri} alt="" />}
+          <div>
+            <h1>{d.artist.name}</h1>
+            {d.artist.genre && <p class="facts-line">{d.artist.genre}</p>}
+            <div class="buttons" data-group>
+              <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => mix("Shuffle")}><Icon name="shuffle" />Shuffle</button>
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => mix("Popular")}><Icon name="popular" />Popular</button>
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => mix("Radio")}><Icon name="radio" />Radio</button>
+              {d.artist.arid && (
+                <button
+                  class="button with-icon focusable"
+                  tabIndex={-1}
+                  onClick={() =>
+                    void core.call("setArtistFavorite", { arid: d.artist.arid, favorite: !d.isFavorite }).then(() => setVersion((v) => v + 1), () => {})
+                  }
+                >
+                  <Icon name="favorite" filled={d.isFavorite} />{d.isFavorite ? "Unfavorite" : "Favorite"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
-        {d.popular.length > 0 && (
-          <>
-            <h3 class="pad">Popular</h3>
-            <TrackList rows={trackRows(d.popular.slice(0, 10), false)} playingKey={playing} onPlay={(i) => mix("Popular", i)} />
-          </>
-        )}
+        <Row
+          title="Popular"
+          square
+          cards={d.popular.map((t) => ({ ...tile(t.id, t.title, t.album, t.coverUri), etag: t.etag }))}
+          playingKey={playing}
+          onOpen={(card) => mix("Popular", Math.max(0, d.popular.findIndex((t) => t.id === card.id)))}
+          onMenu={(card) => {
+            const t = d.popular.find((x) => x.id === card.id);
+            if (t) setMenu(trackRows([t], false)[0]);
+          }}
+        />
         <Row title="Albums" square cards={d.albums.map(albumCard)} onOpen={openAlbum} />
         <Row title="Singles & EPs" square cards={d.singles.map(albumCard)} onOpen={openAlbum} />
         <Row title="Live, Compilations & More" square cards={d.otherReleases.map(albumCard)} onOpen={openAlbum} />
         <Row title="Similar Artists" square cards={d.similar.map(artistCard)} onOpen={openArtist} />
       </div>
+      {menu && <TrackMenu row={menu} onClose={() => setMenu(null)} />}
     </div>
   );
 }
@@ -338,10 +352,12 @@ export function AlbumPage({ id }: { id: string }) {
             <h1>{a.name}</h1>
             <p class="facts-line">{facts.join("  ·  ")}</p>
             <div class="buttons" data-group>
-              <button class="button primary focusable" tabIndex={-1} onClick={() => playAndShow("albumQueue", { albumId: id, startIndex: 0 })}>Play</button>
-              <button class="button focusable" tabIndex={-1} onClick={() => playAndShow("albumQueue", { albumId: id, startIndex: 0 }, true)}>Shuffle</button>
+              <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => playAndShow("albumQueue", { albumId: id, startIndex: 0 })}><Icon name="play" />Play</button>
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => playAndShow("albumQueue", { albumId: id, startIndex: 0 }, true)}><Icon name="shuffle" />Shuffle</button>
               {d.artistId && (
-                <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "artist", id: d.artistId })}>{a.artist}</button>
+                <button class="button with-icon focusable" tabIndex={-1} onClick={() => open({ kind: "artist", id: d.artistId })}>
+                  <Icon name="profile" />Artist
+                </button>
               )}
             </div>
           </div>
@@ -386,11 +402,11 @@ function DiscHeading({ d, disc, title, albumId }: { d: AlbumDetails; disc: numbe
         {heading}
         {!inAlbum && (
           <button
-            class="button small focusable"
+            class="button small with-icon focusable"
             tabIndex={-1}
             onClick={() => playAndShow("discsQueue", { albumId, firstDisc: disc, lastDisc: disc, startIndex: 0 })}
           >
-            Play Disc
+            <Icon name="play" size={28} />Play Disc
           </button>
         )}
       </h3>
@@ -410,9 +426,9 @@ function DiscsMenu({ albumId, album, onClose }: { albumId: string; album: Compil
     <Dialog title={album.album.name} onCancel={onClose}>
       <p class="muted">{[album.album.artist, album.album.year].filter((x) => x).join(" · ")}</p>
       <div class="buttons">
-        <button class="button primary focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args))}>Play</button>
-        <button class="button focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args, true))}>Shuffle</button>
-        <button class="button focusable" tabIndex={-1} onClick={() => go(() => enqueueDiscs(args))}>Add to Queue</button>
+        <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args))}><Icon name="play" />Play</button>
+        <button class="button with-icon focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args, true))}><Icon name="shuffle" />Shuffle</button>
+        <button class="button with-icon focusable" tabIndex={-1} onClick={() => go(() => enqueueDiscs(args))}><Icon name="addToQueue" />Add to Queue</button>
       </div>
     </Dialog>
   );
@@ -459,11 +475,13 @@ export function CompilationAlbumPage({ id, disc }: { id: string; disc: number })
             <p class="facts-line">{[artist, shown.album.year, `${tracks.length} track${tracks.length === 1 ? "" : "s"}`].filter((x) => x).join("  ·  ")}</p>
             <p class="muted">From {d.album.name}</p>
             <div class="buttons" data-group>
-              <button class="button primary focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0))}>Play</button>
-              <button class="button focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0), true)}>Shuffle</button>
-              <button class="button focusable" tabIndex={-1} onClick={() => enqueueDiscs(args(0))}>Add to Queue</button>
+              <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0))}><Icon name="play" />Play</button>
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0), true)}><Icon name="shuffle" />Shuffle</button>
+              <button class="button with-icon focusable" tabIndex={-1} onClick={() => enqueueDiscs(args(0))}><Icon name="addToQueue" />Add to Queue</button>
               {d.artistId && (
-                <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "artist", id: d.artistId })}>{artist}</button>
+                <button class="button with-icon focusable" tabIndex={-1} onClick={() => open({ kind: "artist", id: d.artistId })}>
+                  <Icon name="profile" />Artist
+                </button>
               )}
             </div>
           </div>
@@ -503,7 +521,7 @@ export function PlaylistPage({ id, name }: { id: string; name: string }) {
             <p class="facts-line">{`${q.items.length} track${q.items.length === 1 ? "" : "s"}`}</p>
             {q.items.length > 0 && (
               <div class="buttons" data-group>
-                <button class="button primary focusable" tabIndex={-1} onClick={() => play(0)}>Play</button>
+                <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => play(0)}><Icon name="play" />Play</button>
               </div>
             )}
           </div>

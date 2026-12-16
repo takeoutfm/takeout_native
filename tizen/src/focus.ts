@@ -111,12 +111,24 @@ export function move(direction: Direction): boolean {
   const from = current();
   if (!from) return focusFirst();
   const a = from.getBoundingClientRect();
+  const vertical = direction === "up" || direction === "down";
   const nearest = (within: HTMLElement) => {
+    const candidates = focusables(within)
+      .filter((el) => el !== from)
+      .map((el) => ({ el, b: el.getBoundingClientRect() }))
+      .filter(({ b }) => distance(a, b, direction) < Infinity);
+    // Up and Down go to the next line first (the row below, even when its cards end short of
+    // this column, as on Android TV), then the nearest in it.
+    let line = candidates;
+    if (vertical && candidates.length > 0) {
+      const edge = (b: DOMRect) => (direction === "down" ? b.top : -b.bottom);
+      const first = Math.min(...candidates.map(({ b }) => edge(b)));
+      line = candidates.filter(({ b }) => edge(b) < first + b.height / 2);
+    }
     let found: HTMLElement | null = null;
     let bestScore = Infinity;
-    for (const el of focusables(within)) {
-      if (el === from) continue;
-      const score = distance(a, el.getBoundingClientRect(), direction);
+    for (const { el, b } of line) {
+      const score = distance(a, b, direction);
       if (score < bestScore) {
         bestScore = score;
         found = el;
@@ -156,7 +168,9 @@ function distance(a: DOMRect, b: DOMRect, direction: Direction): number {
     across = Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
   } else {
     along = direction === "down" ? b.top - a.bottom : a.top - b.bottom;
-    if ((direction === "down" ? b.top + b.height / 2 <= a.top + a.height / 2 : b.top + b.height / 2 >= a.top + a.height / 2)) return Infinity;
+    // Below means starting past the middle (above, ending before it): the focused card is
+    // scaled up, so its neighbours in the row would otherwise look a little below it.
+    if ((direction === "down" ? b.top <= a.top + a.height / 2 : b.bottom >= a.top + a.height / 2)) return Infinity;
     overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
     across = Math.abs(a.left + a.width / 2 - (b.left + b.width / 2));
   }

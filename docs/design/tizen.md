@@ -140,8 +140,11 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
   buttons (`ui/IconButton.tsx`: round, the symbol alone as on the Android TV, its name under it
   while focused), the mini player, the playing track (graphic_eq), a played episode (check),
   a heart wherever favorites are (the Favorites section, Favorite buttons, as every app has it), a
-  star only for a rating and the recommendation sets. Buttons whose words carry the meaning stay text, some
-  with a symbol before it (Jump to Live, Guide, Favorite, Subscribed, Listen).
+  star only for a rating and the recommendation sets. Buttons with words carry the Android TV's
+  symbol before them wherever it has one (Play, Shuffle, Popular, Radio, Artist, Play Next, Add
+  to Queue, Start over, Subscribe, Jump to Live, Guide, Favorite, Listen, …: the user's choice,
+  to match); where it has none they stay text (sign-in, Profile, Cancel). A video page's
+  buttons may run past its text column, as there.
 - **Home**: the focused item large at the top (title, what's left), then the rows.
 - **Details**: Resume / Start over, Favorite and a visible **More** button (Samsung's remote has
   no menu key; a long press of Enter on a card opens the same menu); progress, the audio and
@@ -260,7 +263,8 @@ the `globalThis` line (phase 2's build).
   `TakeoutFM1.TakeoutFM`; Takeout's icon. Built by `tizen/README.md`'s commands.
 - ~~Focus manager, Back key, media keys~~ (`focus.ts`, `keys.ts`, `platform.ts`): the arrows
   go to the nearest focusable that way within a scope (a dialog, the open menu, the page); Left
-  and Right stay in the row; a row or grid gives focus back to the card it last had, and the
+  and Right stay in the row; Up and Down go to the next line first, then the nearest in it (a
+  row whose cards end short of this column is still next, as on Android TV); a row or grid gives focus back to the card it last had, and the
   page to the card the menu was opened from. The media keys are registered and routed, for the
   players to take. `setScreenSaver` is there for the players (phase 3).
 - ~~Sign-in by device code with a QR code for `<server>/link`~~ (SIGN-1, 2, 4, 5); ~~the
@@ -352,17 +356,19 @@ the `globalThis` line (phase 2's build).
   content reaches the bar. Podcasts keeps its own entry in the side menu (the user's choice:
   no second Home, as Plex and Jellyfin keep one Home and browse inside a library).
   Left and Right stay in the row or bar they start in while it has more that way (the grid
-  scrolls under the bar, level with the tabs). Artist pages (Shuffle, Popular, Radio,
-  Favorite, popular tracks, releases, similar), album pages (Play, Shuffle, the artist, tracks
-  by disc, similar). Track lists: OK plays from that track, a long press offers Play Next and
-  Add to Queue. Search shows artists, albums, tracks and stations under the video.
+  scrolls under the bar, level with the tabs). Artist pages (the photo, name and genre;
+  Shuffle, Popular, Radio, Favorite; popular tracks as a row of covers; releases; similar),
+  album pages (Play, Shuffle, Artist with a person icon; tracks
+  by disc, similar). Track lists and the Popular row: OK plays from that track, a long press
+  offers Play Next and Add to Queue. Search shows artists, albums, tracks and stations under the video.
 - ~~Podcasts~~: Subscribed / All, the podcast page (Play Newest, Subscribe, episodes with date
   and progress, following the core's progress), playing from an episode resumes it; a long
   press on an episode adds Mark as Played or Unplayed to Play Next and Add to Queue.
 - ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
   the controls fade after 6 s and what stays slides to the middle. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
   −10 s, Play, +30 s; a live station: Play only, and Jump to Live when behind. The mini player
-  sits at the bottom right of the sections.
+  sits at the bottom right of the sections, as the Android TV's: the cover, title and artist
+  (OK opens Now Playing), Play/Pause and ✕ (stops the music and closes it), with no playing mark.
 - On the Frame (takeout.fm, with listens, history and progress held back): an album played
   3.4 s after Play (resolving the address, then loading); track to track about 1.1 s; a SomaFM
   station in under a second, with its titles.

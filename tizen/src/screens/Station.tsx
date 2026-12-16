@@ -299,9 +299,9 @@ function TrackMenu({ track, onClose }: { track: RadioTrack; onClose: () => void 
     <Dialog title={track.title} onCancel={onClose}>
       <p class="muted">{[track.artist, track.album].filter((x) => x).join(" · ")}</p>
       <div class="buttons">
-        <button class="button primary focusable" tabIndex={-1} onClick={() => { onClose(); playAndShow("trackQueue", { trackId: track.trackId }); }}>Play</button>
-        <button class="button focusable" tabIndex={-1} onClick={() => queue(false)}>Play Next</button>
-        <button class="button focusable" tabIndex={-1} onClick={() => queue(true)}>Add to Queue</button>
+        <button class="button primary with-icon focusable" tabIndex={-1} onClick={() => { onClose(); playAndShow("trackQueue", { trackId: track.trackId }); }}><Icon name="play" />Play</button>
+        <button class="button with-icon focusable" tabIndex={-1} onClick={() => queue(false)}><Icon name="playNext" />Play Next</button>
+        <button class="button with-icon focusable" tabIndex={-1} onClick={() => queue(true)}><Icon name="addToQueue" />Add to Queue</button>
         {track.etag && (
           <button
             class="button with-icon focusable"

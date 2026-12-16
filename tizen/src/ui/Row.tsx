@@ -6,9 +6,11 @@ import type { VideoCard } from "../types";
  * One card: a poster (2:3) or, [wide], a backdrop (16:9) with the title under it. [onMenu] is
  * its long press (VIDEO-12: Samsung's remote has no menu key).
  */
-export function Card({ card, wide, onFocus, onOpen, onMenu }: {
+export function Card({ card, wide, square, onFocus, onOpen, onMenu }: {
   card: VideoCard;
   wide?: boolean;
+  /** 1:1 art (albums, artists, stations, podcasts) with the title and subtitle under it. */
+  square?: boolean;
   onFocus?: (card: VideoCard) => void;
   onOpen?: (card: VideoCard) => void;
   onMenu?: (card: VideoCard) => void;
@@ -28,7 +30,7 @@ export function Card({ card, wide, onFocus, onOpen, onMenu }: {
   return (
     <div
       ref={ref}
-      class={wide ? "card wide focusable" : "card focusable"}
+      class={`card${wide ? " wide" : ""}${square ? " square" : ""} focusable`}
       tabIndex={-1}
       onFocus={() => onFocus?.(card)}
       onClick={() => onOpen?.(card)}
@@ -39,7 +41,8 @@ export function Card({ card, wide, onFocus, onOpen, onMenu }: {
           <div class="progress"><div style={{ width: `${Math.min(card.progress, 1) * 100}%` }} /></div>
         )}
       </div>
-      {wide && <div class="caption">{card.title}</div>}
+      {(wide || square) && <div class="caption">{card.title}</div>}
+      {square && card.subtitle && <div class="caption sub">{card.subtitle}</div>}
     </div>
   );
 }
@@ -48,10 +51,11 @@ export function Card({ card, wide, onFocus, onOpen, onMenu }: {
  * A titled row of cards that scrolls sideways; empty rows aren't shown. Memoized, so Home's
  * hero changing doesn't redraw every card.
  */
-export const Row = memo(function Row({ title, cards, wide, onFocus, onOpen, onMenu }: {
+export const Row = memo(function Row({ title, cards, wide, square, onFocus, onOpen, onMenu }: {
   title: string;
   cards: VideoCard[] | undefined;
   wide?: boolean;
+  square?: boolean;
   onFocus?: (card: VideoCard) => void;
   onOpen?: (card: VideoCard) => void;
   onMenu?: (card: VideoCard) => void;
@@ -62,7 +66,7 @@ export const Row = memo(function Row({ title, cards, wide, onFocus, onOpen, onMe
       <h3>{title}</h3>
       <div class="cards" data-group>
         {cards.map((card) => (
-          <Card key={card.id} card={card} wide={wide} onFocus={onFocus} onOpen={onOpen} onMenu={onMenu} />
+          <Card key={card.id} card={card} wide={wide} square={square} onFocus={onFocus} onOpen={onOpen} onMenu={onMenu} />
         ))}
       </div>
     </section>

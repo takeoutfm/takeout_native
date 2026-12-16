@@ -1,4 +1,4 @@
-// The pages opened over the sections (details, a person, a genre, the player): a stack. Back
+// The pages opened over the sections (details, a person, a genre, the players, music pages): a stack. Back
 // closes the top one, and focus goes back to what opened it (tv.md: focus returns to the card
 // that was opened).
 
@@ -9,7 +9,12 @@ export type Page =
   | { kind: "details"; id: string }
   | { kind: "person"; id: string }
   | { kind: "genre"; id: string; name: string }
-  | { kind: "player"; id: string; startOver: boolean };
+  | { kind: "player"; id: string; startOver: boolean }
+  | { kind: "artist"; id: string }
+  | { kind: "album"; id: string }
+  | { kind: "playlist"; id: string; name: string }
+  | { kind: "podcast"; id: string }
+  | { kind: "nowPlaying" };
 
 interface Entry {
   page: Page;

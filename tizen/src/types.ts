@@ -41,6 +41,8 @@ export interface VideoCard {
   progress: number | null;
   seriesPosterUri: string | null;
   etag: string;
+  /** Under the title on square cards (an album's artist, a song's station). */
+  subtitle?: string;
 }
 
 export interface RecommendationSet {
@@ -146,4 +148,152 @@ export interface VideoSearchResults {
 export interface GenreMovies {
   genre: Genre;
   movies: VideoCard[];
+}
+
+// ---- Music, radio and podcasts ----
+
+export interface Artist {
+  id: string;
+  name: string;
+  imageUri: string;
+  genre: string;
+  arid: string;
+  backgroundUri: string;
+}
+
+export interface Album {
+  id: string;
+  name: string;
+  artist: string;
+  year: string;
+  coverUri: string;
+  type: string;
+}
+
+export interface Track {
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  trackNum: number;
+  discNum: number;
+  coverUri: string;
+  discTitle: string;
+  etag: string;
+  location: string;
+}
+
+export interface ArtistDetails {
+  artist: Artist;
+  backgroundUri: string;
+  albums: Album[];
+  singles: Album[];
+  otherReleases: Album[];
+  popular: Track[];
+  similar: Artist[];
+  isFavorite: boolean;
+}
+
+export interface AlbumDetails {
+  album: Album;
+  artistId: string;
+  backgroundUri: string;
+  tracks: Track[];
+  discCount: number;
+  similar: Album[];
+}
+
+export interface Station {
+  id: string;
+  name: string;
+  description: string;
+  imageUri: string;
+  live: boolean;
+}
+
+export interface StationGroup {
+  kind: "Live" | "Stream";
+  stations: Station[];
+}
+
+export interface MusicPlaylist {
+  id: string;
+  name: string;
+  trackCount: number;
+}
+
+export interface MusicFavorites {
+  artists: Artist[];
+  tracks: Track[];
+}
+
+export interface MusicSearchResults {
+  artists: Artist[];
+  albums: Album[];
+  tracks: Track[];
+  stations: Station[];
+}
+
+export interface PlayedQueue {
+  id: string;
+  title: string;
+  creator: string;
+  imageUri: string;
+  playedAt: number;
+}
+
+export interface HeardSong {
+  station: string;
+  imageUri: string;
+  artist: string | null;
+  song: string;
+  heardAt: number;
+}
+
+export interface PodcastSeries {
+  id: string;
+  title: string;
+  author: string;
+  description: string;
+  imageUri: string;
+}
+
+export type EpisodeProgress =
+  | { type: "NotStarted" }
+  | { type: "Started"; fraction: number; minutesLeft: number }
+  | { type: "Complete" };
+
+export interface PodcastEpisode {
+  id: string;
+  eid: string;
+  seriesTitle: string;
+  title: string;
+  author: string;
+  description: string;
+  date: string;
+  imageUri: string;
+  progress: EpisodeProgress;
+}
+
+export interface PodcastDetails {
+  series: PodcastSeries;
+  subscribed: boolean;
+  episodes: PodcastEpisode[];
+}
+
+/** Cards for the rows and grids. */
+export function albumCard(a: Album): VideoCard {
+  return tile(a.id, a.name, a.artist, a.coverUri);
+}
+
+export function artistCard(a: Artist): VideoCard {
+  return tile(a.id, a.name, a.genre, a.imageUri);
+}
+
+export function stationCard(s: Station): VideoCard {
+  return tile(s.id, s.name, s.description, s.imageUri);
+}
+
+export function tile(id: string, title: string, subtitle: string, image: string): VideoCard {
+  return { id, title, subtitle, description: "", posterUri: image, backdropUri: image, progress: null, seriesPosterUri: null, etag: "" };
 }

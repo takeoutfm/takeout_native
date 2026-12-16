@@ -317,12 +317,39 @@ the `globalThis` line (phase 2's build).
     no server change); Breaking Bad's first English track is a bitmap one, so it shows nothing
     there. The menu numbers same-language tracks ("English 1", "English 2").
 
-### 4. Music, radio and podcasts
+### 4. Music, radio and podcasts (built 2026-12-15)
 
-Browse (artists, albums with LIB-18's album pages, playlists, favorites, search), the shared
-`MusicQueue`, Now Playing with Back 10 s / ahead 30 s, play next and add to queue; listens and
-ListenBrainz (LISTEN rules: test with the dev server, never the user's real account); radio and
-Stream History (ICY titles as phase 0 found); podcasts with episode progress and subscribe.
+- ~~The music player~~ (`player/music.ts`): the Linux app's `Player` ported onto one `<audio>`
+  element: the shared `MusicQueue`, Play Next and Add to Queue, repeat (Off and All kept in the
+  settings, One for the queue), the shared `ListenSession` told what plays (listens, Track
+  Activity, ListenBrainz), Recently Played's place every 5 s and on pause, podcast positions
+  every 10 s and on pause (complete at the end), a stream's other sources (RADIO-2), live
+  stations by the shared `LiveRadio` calls (`liveCheck`, `liveResume`, `liveMore`, Jump to
+  Live). The server's streams play from their presigned address, the next one resolved ahead.
+  A video pauses the music; signing out stops it; the media keys work from every section.
+- ~~ICY titles~~ (`player/icy.ts`): a second request with `Icy-MetaData: 1`, scanned for
+  `StreamTitle='…'`; on the Frame the first title came 2.2 s after tuning in, shown as song over
+  artist · station, and recorded in Stream History.
+- ~~Music~~ (one section, its tabs as chips): Home (Recently Played, Recently Added, New
+  Releases, Stream History, its times kept current), Artists (the grid), Favorites (Play All,
+  artists, tracks), Playlists (their pages), Radio. Artist pages (Shuffle, Popular, Radio,
+  Favorite, popular tracks, releases, similar), album pages (Play, Shuffle, the artist, tracks
+  by disc, similar). Track lists: OK plays from that track, a long press offers Play Next and
+  Add to Queue. Search shows artists, albums, tracks and stations under the video.
+- ~~Podcasts~~: Subscribed / All, the podcast page (Play Newest, Subscribe, episodes with date
+  and progress, following the core's progress), playing from an episode resumes it.
+- ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
+  the controls fade after 6 s. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
+  −10 s, Play, +30 s; a live station: Play only, and Jump to Live when behind. The mini player
+  sits at the bottom right of the sections.
+- On the Frame (takeout.fm, with listens, history and progress held back): an album played
+  3.4 s after Play (resolving the address, then loading); track to track about 1.1 s; a SomaFM
+  station in under a second, with its titles.
+- **Deferred** (the user's call): making and editing playlists (new, delete, add, remove), and
+  Activity.
+- **Not done**: gapless (the gap is about 1.1 s); the compilation pages of LIB-18 (an album page lists all its tracks);
+  Art Mode with music playing (phase 0: the platform pauses it). Radio can't be tried on the
+  dev server: its Takeout (0.29.6) predates the station schedule the core asks for.
 
 ### 5. Live TV
 

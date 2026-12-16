@@ -1,0 +1,80 @@
+import { Fragment } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { core } from "../core";
+import { music, type MusicQueue, type QueueItem } from "../player/music";
+import { Dialog } from "./Dialog";
+
+/** A row of a track list: what it shows, and how to get it alone for Play Next. */
+export interface TrackRow {
+  key: string;
+  number?: string;
+  title: string;
+  detail: string;
+  /** Marks the playing one (the playing item's ETag). */
+  etag?: string;
+  /** The track as a queue item, for Play Next / Add to Queue (PLAY-4). */
+  item: () => Promise<QueueItem | null>;
+}
+
+/** A track as a queue item, alone (the first item of its track queue). */
+export function trackItem(trackId: string): () => Promise<QueueItem | null> {
+  return () => core.call<MusicQueue>("trackQueue", { trackId }).then((q) => q.items[0] ?? null, () => null);
+}
+
+/**
+ * Tracks as a list: OK plays from that one ([onPlay]); a long press offers Play Next and Add to
+ * Queue (PLAY-4; Samsung's remote has no menu key). [headings] are drawn above the rows at
+ * those indexes (an album's discs). The playing one is marked.
+ */
+export function TrackList({ rows, onPlay, headings, playingKey }: {
+  rows: TrackRow[];
+  onPlay: (index: number) => void;
+  headings?: Record<number, string>;
+  playingKey?: string | null;
+}) {
+  const [menu, setMenu] = useState<TrackRow | null>(null);
+  return (
+    <div class="tracks" data-group>
+      {rows.map((row, i) => (
+        <Fragment key={row.key}>
+          {headings?.[i] && <h3 class="disc">{headings[i]}</h3>}
+          <Row row={row} playing={!!row.etag && row.etag === playingKey} onPlay={() => onPlay(i)} onMenu={() => setMenu(row)} />
+        </Fragment>
+      ))}
+      {menu && (
+        <Dialog title={menu.title} onCancel={() => setMenu(null)}>
+          <p class="muted">{menu.detail}</p>
+          <div class="buttons">
+            <button class="button primary focusable" tabIndex={-1} onClick={() => queue(menu, false, () => setMenu(null))}>Play Next</button>
+            <button class="button focusable" tabIndex={-1} onClick={() => queue(menu, true, () => setMenu(null))}>Add to Queue</button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function queue(row: TrackRow, last: boolean, done: () => void) {
+  done();
+  void row.item().then((item) => item && music.enqueue([item], last));
+}
+
+function Row({ row, playing, onPlay, onMenu }: { row: TrackRow; playing: boolean; onPlay: () => void; onMenu: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const menu = (e: Event) => {
+      e.preventDefault();
+      onMenu();
+    };
+    el.addEventListener("longpress", menu);
+    return () => el.removeEventListener("longpress", menu);
+  }, [row]);
+  return (
+    <div ref={ref} class={`track focusable${playing ? " playing" : ""}`} tabIndex={-1} onClick={onPlay}>
+      <span class="number">{playing ? "♪" : row.number ?? ""}</span>
+      <span class="title">{row.title}</span>
+      <span class="detail">{row.detail}</span>
+    </div>
+  );
+}

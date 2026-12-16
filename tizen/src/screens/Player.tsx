@@ -5,6 +5,7 @@ import { interceptKeys, onBack } from "../keys";
 import { close, replace } from "../nav";
 import { onTv, setScreenSaver, type Key } from "../platform";
 import { AvPlayEngine } from "../player/avplay";
+import { music } from "../player/music";
 import { pickAudio, pickSubtitles, preferredAudioLanguage, subtitlePick } from "../player/choices";
 import { cleanCue } from "../player/cues";
 import type { Engine, EngineAudioTrack, EngineTextTrack } from "../player/engine";
@@ -253,6 +254,7 @@ export function Player({ id, startOver }: { id: string; startOver: boolean }) {
     let live = true;
     setScreenSaver(false);
     document.documentElement.classList.add("video");
+    music.pause(); // a video pauses the music, which stays paused (tv.md)
     (async () => {
       const d = await core.call<VideoDetails>("videoDetails", { id });
       if (!live) return;

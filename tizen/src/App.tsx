@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { core, useWatch } from "./core";
 import { current, focusFirst, topScope } from "./focus";
-import { onBack, onEdge } from "./keys";
+import { onBack, onEdge, onKey } from "./keys";
 import { exitApp } from "./platform";
 import { usePages, type Page as PageInfo } from "./nav";
 import { Details } from "./screens/Details";
 import { Home } from "./screens/Home";
 import { Later } from "./screens/Later";
+import { AlbumPage, ArtistPage, MusicHome, MusicSection, PlaylistPage } from "./screens/Music";
+import { NowPlaying } from "./screens/NowPlaying";
+import { PodcastPage, PodcastsSection } from "./screens/Podcasts";
+import { music } from "./player/music";
+import { MiniPlayer, musicKey } from "./ui/MiniPlayer";
 import { Favorites, GenrePage, Movies, Recommendation, Search, Shows } from "./screens/Library";
 import { Person } from "./screens/Person";
 import { Player } from "./screens/Player";
@@ -39,6 +44,10 @@ function sectionsOf(library: LibraryIndex | null | undefined): Section[] {
 
 export function App() {
   const session = useWatch<SessionInfo>("session");
+  const signedOut = session?.signedIn === false;
+  useEffect(() => {
+    if (signedOut) music.stop(); // signing out stops the music
+  }, [signedOut]);
   if (!session) return <div class="starting" />;
   if (!session.signedIn) return <SignIn />;
   return <Shell session={session} />;
@@ -83,6 +92,7 @@ function Shell({ session }: { session: SessionInfo }) {
       if (!open && (direction === "left" || !current())) setMenuOpen(true);
       else if (open && direction === "right") setMenuOpen(false);
     });
+    onKey(musicKey);
     return onBack(() => {
       if (!state.current.menuOpen) setMenuOpen(true);
       else if (state.current.section !== "home") pick("home");
@@ -116,6 +126,7 @@ function Shell({ session }: { session: SessionInfo }) {
         <SideMenu sections={sections} profile={profile} current={section} open={menuOpen} onPick={pick} />
         <main id="content" key={section} data-remember>
           {page(section, session, library, sections)}
+          <MiniPlayer />
         </main>
       </div>
       {pages.map((p, i) => (
@@ -129,7 +140,20 @@ function Shell({ session }: { session: SessionInfo }) {
 
 function page(section: string, session: SessionInfo, library: LibraryIndex | null | undefined, sections: Section[]) {
   if (section === "profile") return <Profile session={session} />;
-  if (section === "home") return library ? <Home library={library} /> : <div class="screen" />;
+  if (section === "home") {
+    if (!library) return <div class="screen" />;
+    // A library with music and no video: Music's Home.
+    if (!library.hasMovies && !library.hasShows && library.hasMusic) {
+      return (
+        <div class="screen grid-screen music">
+          <div class="details-scroll"><MusicHome /></div>
+        </div>
+      );
+    }
+    return <Home library={library} />;
+  }
+  if (section === "music") return <MusicSection hasPlaylists={!!library?.hasPlaylists} />;
+  if (section === "podcasts") return <PodcastsSection />;
   if (section === "search") return <Search />;
   if (section === "movies") return <Movies />;
   if (section === "shows") return <Shows />;
@@ -139,7 +163,7 @@ function page(section: string, session: SessionInfo, library: LibraryIndex | nul
     return <Recommendation index={i} name={library?.recommendations[i]?.Name ?? ""} />;
   }
   const s = sections.find((x) => x.id === section);
-  const phase = section === "music" || section === "podcasts" ? 4 : 5;
+  const phase = 5;
   return <Later title={s?.label ?? ""} phase={phase} />;
 }
 
@@ -153,5 +177,15 @@ function opened(p: PageInfo) {
       return <GenrePage id={p.id} name={p.name} />;
     case "player":
       return <Player key={p.id} id={p.id} startOver={p.startOver} />;
+    case "artist":
+      return <ArtistPage key={p.id} id={p.id} />;
+    case "album":
+      return <AlbumPage key={p.id} id={p.id} />;
+    case "playlist":
+      return <PlaylistPage key={p.id} id={p.id} name={p.name} />;
+    case "podcast":
+      return <PodcastPage key={p.id} id={p.id} />;
+    case "nowPlaying":
+      return <NowPlaying />;
   }
 }

@@ -3,8 +3,9 @@ import type { VideoCard } from "../types";
 import { Card } from "./Row";
 
 const columns = 6;
-/** A poster card's height and the space under it (styles.css: .grid-cells .card). */
-const rowHeight = 404 + 36;
+/** A card's height and the space under it (styles.css: .grid-cells .card, .square). */
+const posterRow = 404 + 36;
+const squareRow = 330 + 36;
 /** Rows drawn above and below the focused one: the TV's CPU can't hold 1,000 posters. */
 const before = 3;
 const after = 4;
@@ -14,7 +15,8 @@ const after = 4;
  * around the focused card, with space standing in for the rest, so Down always finds the next
  * row drawn and the page scrolls as if all were there.
  */
-export function Grid({ cards, onOpen }: { cards: VideoCard[]; onOpen: (card: VideoCard) => void }) {
+export function Grid({ cards, onOpen, square }: { cards: VideoCard[]; onOpen: (card: VideoCard) => void; square?: boolean }) {
+  const rowHeight = square ? squareRow : posterRow;
   const [row, setRow] = useState(0);
   const rows = Math.ceil(cards.length / columns);
   const first = Math.max(0, row - before);
@@ -32,6 +34,7 @@ export function Grid({ cards, onOpen }: { cards: VideoCard[]; onOpen: (card: Vid
           <Card
             key={card.id}
             card={card}
+            square={square}
             onFocus={() => setRow(Math.floor((first * columns + i) / columns))}
             onOpen={onOpen}
           />

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { core, useCall } from "../core";
 import { focus } from "../focus";
 import { open } from "../nav";
-import type { Genre, GenreMovies, RecommendationSet, VideoCard, VideoSearchResults } from "../types";
+import { albumCard, artistCard, stationCard, tile, type Genre, type GenreMovies, type MusicSearchResults, type RecommendationSet, type VideoCard, type VideoSearchResults } from "../types";
+import { openAlbum, openArtist, playAndShow, playStation } from "./Music";
 import { Grid } from "../ui/Grid";
 import { Row } from "../ui/Row";
 
@@ -90,6 +91,7 @@ export function Search() {
   const [query, setQuery] = useState(() => sessionStorage.getItem("search") ?? "");
   const [editing, setEditing] = useState(false);
   const [results, setResults] = useState<VideoSearchResults | null>(null);
+  const [musicResults, setMusicResults] = useState<MusicSearchResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLDivElement>(null);
@@ -103,6 +105,7 @@ export function Search() {
     const q = query.trim();
     if (q.length < 2) {
       setResults(null);
+      setMusicResults(null);
       return;
     }
     let live = true;
@@ -114,6 +117,11 @@ export function Search() {
           setError(null);
         },
         (e) => live && setError(e.message || e.kind),
+      );
+      // Music too (LIB-12), shown under the video once it comes.
+      core.call<MusicSearchResults>("search", { query: q }).then(
+        (r) => live && setMusicResults(r),
+        () => live && setMusicResults(null),
       );
     }, 400);
     return () => {
@@ -127,7 +135,9 @@ export function Search() {
     setTimeout(() => field.current && focus(field.current));
   }
 
-  const none = results && results.movies.length + results.shows.length + results.episodes.length === 0;
+  const m = musicResults;
+  const musicCount = m ? m.artists.length + m.albums.length + m.tracks.length + m.stations.length : 0;
+  const none = results && results.movies.length + results.shows.length + results.episodes.length + musicCount === 0;
   return (
     <div class="screen search">
       <div class="details-scroll">
@@ -139,7 +149,7 @@ export function Search() {
               class="field focusable"
               type="search"
               value={query}
-              placeholder="Movies, shows, episodes"
+              placeholder="Movies, shows, music"
               onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
               onKeyDown={(e) => {
                 if (e.keyCode === 13 || e.keyCode === 65376 || e.keyCode === 65385) commit();
@@ -148,7 +158,7 @@ export function Search() {
             />
           ) : (
             <div class="field focusable" tabIndex={-1} ref={field} onClick={() => setEditing(true)}>
-              {query || <span class="muted">Movies, shows, episodes</span>}
+              {query || <span class="muted">Movies, shows, music</span>}
             </div>
           )}
         </div>
@@ -157,6 +167,17 @@ export function Search() {
         {results && results.movies.length > 0 && <Row title="Movies" cards={results.movies} onOpen={openCard} />}
         {results && results.shows.length > 0 && <Row title="Shows" cards={results.shows} onOpen={openCard} />}
         {results && results.episodes.length > 0 && <Row title="Episodes" cards={results.episodes} wide onOpen={openCard} />}
+        {m && <Row title="Artists" square cards={m.artists.map(artistCard)} onOpen={openArtist} />}
+        {m && <Row title="Albums" square cards={m.albums.map(albumCard)} onOpen={openAlbum} />}
+        {m && (
+          <Row
+            title="Tracks"
+            square
+            cards={m.tracks.slice(0, 30).map((t) => tile(t.id, t.title, t.artist, t.coverUri))}
+            onOpen={(c) => playAndShow("trackQueue", { trackId: c.id })}
+          />
+        )}
+        {m && <Row title="Stations" square cards={m.stations.map(stationCard)} onOpen={playStation} />}
       </div>
     </div>
   );

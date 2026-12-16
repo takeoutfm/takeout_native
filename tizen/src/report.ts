@@ -1,11 +1,12 @@
 // Development only, built in when TAKEOUT_REPORT names a listener on this PC
 // (tizen/scripts/listen.py): the TV has no working inspector, so the app posts its errors and
 // key events there, and runs the JavaScript the listener hands it (to press keys, read state;
-// `core` is the worker's client, `nav` the page stack).
+// `core` is the worker's client, `nav` the page stack, `music` the music player).
 // A build without TAKEOUT_REPORT has none of this.
 
 import { core } from "./core";
 import * as nav from "./nav";
+import { music } from "./player/music";
 
 declare const __REPORT_URL__: string;
 
@@ -15,7 +16,7 @@ export function startReports() {
   const post = (line: string) => {
     void fetch(`${url}/r`, { method: "POST", body: line }).catch(() => {});
   };
-  Object.assign(window, { report: post, core, nav });
+  Object.assign(window, { report: post, core, nav, music });
   window.addEventListener("error", (e) => post(`error: ${e.message} @${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => post(`rejection: ${JSON.stringify(e.reason)}`));
   const error = console.error.bind(console);

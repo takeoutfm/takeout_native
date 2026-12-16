@@ -219,3 +219,57 @@ video.av { background: #000; }
 .choice.chosen { color: var(--accent); }
 .choice.chosen::before { content: "✓ "; }
 .choice:focus { background: var(--text); color: var(--bg); }
+
+/* Music: square cards, track lists, album heads */
+.pad { padding-left: var(--gutter); padding-right: var(--gutter); }
+.music .details-scroll { padding-top: 48px; }
+.card.square { width: 240px; }
+.card.square .art { padding-top: 100%; }
+.card .caption.sub { margin-top: 2px; font-size: 22px; opacity: 0.8; }
+.grid-cells .card.square { height: 330px; }
+.tracks { padding: 0 var(--gutter) 32px; }
+.tracks h3.disc { margin: 24px 0 8px; }
+.track {
+  display: flex; align-items: center; height: 72px; padding: 0 24px; border-radius: 10px;
+  font-size: 28px; transition: transform 120ms ease-out;
+}
+.track .number { flex: none; width: 64px; color: var(--muted); }
+.track .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track .detail { flex: none; max-width: 640px; margin-left: 32px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.track.playing .title, .track.playing .number { color: var(--accent); }
+.track:focus { background: var(--text); color: var(--bg); }
+.track:focus .detail, .track:focus .number { color: #444; }
+.album-head { display: flex; align-items: flex-end; padding: 72px var(--gutter) 40px; }
+.album-head .cover { flex: none; width: 360px; height: 360px; object-fit: cover; border-radius: 12px; margin-right: 56px; }
+.album-head h1 { margin-bottom: 12px; }
+.music-page .details-head { min-height: 420px; }
+
+/* The mini player: bottom right of the sections */
+.mini-player {
+  position: absolute; right: 40px; bottom: 32px; z-index: 5; display: flex; align-items: center;
+  width: 520px; height: 112px; padding: 16px; border-radius: 14px; background: var(--surface-2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); transition: transform 120ms ease-out;
+}
+.mini-player img, .mini-player .mini-art { flex: none; width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: var(--surface); margin-right: 20px; }
+.mini-text { min-width: 0; }
+.mini-title, .mini-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-title { font-size: 26px; font-weight: 600; }
+.mini-artist { font-size: 22px; color: var(--muted); }
+.mini-player:focus { box-shadow: 0 0 0 4px #fff; transform: scale(1.04); }
+
+/* Now Playing: a picture on the wall */
+.now-playing { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); }
+.np-background { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.np-background.dim { opacity: 0.25; }
+.np-shade { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: linear-gradient(90deg, rgba(11, 11, 13, 0.92) 0%, rgba(11, 11, 13, 0.75) 50%, rgba(11, 11, 13, 0.35) 100%); }
+.np-main { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; align-items: center; }
+.np-cover { flex: none; width: 600px; height: 600px; object-fit: cover; border-radius: 16px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6); margin-right: 80px; }
+.np-text { flex: 1; min-width: 0; }
+.np-text h1 { font-size: 72px; margin-bottom: 16px; }
+.np-artist { font-size: 38px; }
+.np-progress { width: 900px; margin-top: 32px; }
+.np-controls { transition: opacity 300ms; }
+.np-controls.hidden { opacity: 0; }
+.up-next { margin-top: 24px; }
+.live-tag { letter-spacing: 4px; color: var(--accent); }
+.choices.queue { max-height: 700px; overflow: hidden; }

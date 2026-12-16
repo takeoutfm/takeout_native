@@ -143,17 +143,10 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
   Focus is a white outline and a small scale. No large blurs or heavy animation: the TV's CPU
   is slower than the Chromecast's.
 
-### Ruled out (to become decision records when phase 1 starts)
+### Ruled out
 
-- **The UI in Kotlin (Compose HTML)**: one language, but a heavier bundle, weaker TV focus
-  libraries and a slower edit loop; the JSON bridge already gives the UI the core.
-- **Kotlin/Wasm**: 2025 TVs only (WasmGC).
-- **SQLDelight's async web driver**: every query `suspend` in every app.
-- **Tizen .NET**: Samsung's secondary road; no reuse of the core.
-- **Android TV's top tabs**: fewer presses and the sections always in sight, but a crowded row
-  with several recommendation sets, and not what Samsung's apps do.
-- **A hosted web app from the start**: needs the server to serve it; CORS turned out not to
-  need it.
+In decision [019](../decisions/019-samsung-tv.md): the UI in Kotlin, Kotlin/Wasm, SQLDelight's
+async web driver, Tizen .NET, Android TV's top tabs, a hosted web app.
 
 ## Phases
 
@@ -248,16 +241,33 @@ the dev server through a proxy on its own origin (no CORS headers there); phase 
 server proxies the same way. Not yet on the TV: the bundle still needs the downlevel step and
 the `globalThis` line (phase 2's build).
 
-### 2. The app shell
+### 2. The app shell (done 2026-12-15)
 
-- `tizen/`: config.xml (privileges: internet, tv.inputdevice; the access policy from phase 0),
-  icon and Frame-friendly branding, version from `gradle.properties`.
-- Focus manager, Back key, media keys; screen-saver off during playback
-  (`webapis.appcommon.setScreenSaver`).
-- Sign-in by device code with a QR code for `<server>/link` (SIGN-IN rules); the Profile screen
-  with server, user and Sign out.
-- The top bar and library-driven tabs from `TakeoutLibrary`, as on Android TV.
-- Scripts: build, package (signed), install on the TV (`sdb -s <serial>`).
+- ~~`tizen/`: config.xml (privileges: internet, tv.inputdevice; the access policy from phase
+  0), icon, version from `gradle.properties`.~~ Package `TakeoutFM1`, app
+  `TakeoutFM1.TakeoutFM`; Takeout's icon. Built by `tizen/README.md`'s commands.
+- ~~Focus manager, Back key, media keys~~ (`focus.ts`, `keys.ts`, `platform.ts`): the arrows
+  go to the nearest focusable that way within a scope (a dialog, the open menu, the page); Left
+  and Right stay in the row; a row or grid gives focus back to the card it last had, and the
+  page to the card the menu was opened from. The media keys are registered and routed, for the
+  players to take. `setScreenSaver` is there for the players (phase 3).
+- ~~Sign-in by device code with a QR code for `<server>/link`~~ (SIGN-1, 2, 4, 5); ~~the
+  Profile screen with server, user and Sign out~~ (asked first).
+- ~~The side menu, its sections from `TakeoutLibrary`~~ (Movies only with movies, and so on, a
+  section per recommendation set; Live only with channels). Home has the Android TV app's rows
+  under the focused title; the other sections say which phase brings them. Back opens the
+  menu; from the menu it goes Home, then leaves the app.
+- ~~Scripts: build, package (signed), install on the TV.~~
+- On the Frame: the worker starts on Chromium 69 (the build downlevels the core and adds
+  `globalThis`), signs in to the dev server, and Home draws 87 cards with every image loaded.
+  A focus move takes 55–80 ms from key to the second frame when the row scrolls, about 22 ms
+  when it doesn't: repainting a scrolled row of posters is the cost (Chromium 69 doesn't
+  composite these scrolls). The hero waits until focus settles (200 ms). Phase 3's grids are
+  where to make scrolling cheaper (moving rows by `transform`, fewer images in the DOM).
+- The TV has no working web inspector (`sdb shell 0 debug` hangs): a development build with
+  `TAKEOUT_REPORT` posts errors and keys to `scripts/listen.py` and runs JavaScript it hands
+  out (`tizen/README.md`).
+- **Still to see**: the look on the Frame's matte screen (the greys, the type size), by eye.
 
 ### 3. Video
 

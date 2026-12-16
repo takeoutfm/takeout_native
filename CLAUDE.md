@@ -26,6 +26,7 @@ AGPL-3.0. Files from Google's JetStream sample (mostly `tv/`) keep their Apache-
 | `:tv`, `:tv-benchmark` | Android TV (`com.takeoutfm.tv`), from JetStream; its macrobenchmarks. |
 | `:wear` | Wear OS (`com.takeoutfm.wear`, debug `.debug`). |
 | `apple/` | macOS and iOS (`com.takeoutfm.mac`, `com.takeoutfm.ios`); Kotlin for it in `shared/src/appleMain`. |
+| `tizen/` | The Samsung TV app (TypeScript, Preact, Vite) on the core's JS worker; `tizen/README.md`. |
 | `linux/` | The KDE app (`com.takeoutfm.linux`) and `tofm` (`tui/`), on `libtakeout.so` (C API `linux/src/takeout.h`; Kotlin in `shared/src/linuxMain`). |
 
 ## Commands
@@ -49,6 +50,7 @@ Android SDK (it isn't committed).
 ./gradlew :shared:linuxX64Test              # shared commonTest on Kotlin/Native, here
 ./gradlew :shared:jsNodeTest                # shared commonTest on JS (Node; sql.js database)
 ./gradlew :shared:jsBrowserProductionWebpack # the Samsung TV's core worker, takeout-core.js
+(cd tizen && npm run dev)                   # the Samsung TV app in desktop Chrome (tizen/README.md); npm run tv installs it
 ./gradlew :shared:linkReleaseSharedLinuxX64 # libtakeout.so for the Linux app
 cmake -S linux -B linux/build -G Ninja && cmake --build linux/build   # Linux apps (builds libtakeout.so via Gradle)
 ctest --test-dir linux/build                # C API smoke test, http_host_test, tofm_test (tofm's screens as text)
@@ -94,6 +96,10 @@ ctest --test-dir linux/build                # C API smoke test, http_host_test, 
   com.takeoutfm.wear.debug/com.takeoutfm.wear.tile.PlayerTileService`.
 - **Apple**: the `iPhone 17 Pro` simulator; Live debug flags `-livePage YES`, `-playLive
   "Action"`.
+- **Samsung TV**: the Frame (QN50LS03TAFXZA, Tizen 5.5) over `~/tizen-studio/tools/sdb` at
+  192.168.86.218:26101 (Developer Mode); `npm run tv` in `tizen/` installs and starts it. The
+  certificate profile is `TakeoutFM`. No web inspector: build with `TAKEOUT_REPORT` and read
+  `scripts/listen.py`'s report (`tizen/README.md`). Its requirements column comes in phase 6.
 - **Linux**: run `linux/build/takeoutfm` (single instance: if the installed one is running,
   a second just raises it); sign in with the device code. Pause through MPRIS to look at the
   window without playing (`qdbus6 org.mpris.MediaPlayer2.takeoutfm /org/mpris/MediaPlayer2

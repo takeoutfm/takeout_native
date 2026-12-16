@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TakeoutFM for Samsung TVs. docs/design/tizen.md; scripts/config.mjs fills in the version. -->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://takeoutfm.com/tizen" version="@VERSION@" viewmodes="maximized">
+    <tizen:application id="TakeoutFM1.TakeoutFM" package="TakeoutFM1" required_version="5.5"/>
+    <tizen:profile name="tv-samsung"/>
+    <name>TakeoutFM</name>
+    <icon src="icon.png"/>
+    <content src="index.html"/>
+    <!-- The app calls whatever server it's signed in to, and its storage's presigned URLs. -->
+    <access origin="*" subdomains="true"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:privilege name="http://developer.samsung.com/privilege/avplay"/>
+    <tizen:privilege name="http://developer.samsung.com/privilege/productinfo"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

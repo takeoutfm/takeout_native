@@ -29,7 +29,7 @@ The phase-by-phase log of how each app was built (2026-10-25 to 2026-11-14) is i
 | Mac/iOS (`apple/`) | In progress | iPad check; a real device (needs a team); picture-in-picture, Siri; CarPlay not started |
 | Linux, KDE (`linux/`) | Working, released (apt repository, Ubuntu 26.04) | Flatpak (KDE runtime 6.x, an mpv module) |
 | tofm (`linux/tui/`) | Working, released (apt repository, Ubuntu 26.04) | none of the gaps below; no person pages (LIB-9–11), and mpv decides what a video does at its end (VIDEO-6) |
-| Samsung TV, Tizen (`tizen/`) | Planned: [docs/design/tizen.md](docs/design/tizen.md) | phase 1 done: the core builds for JS (a worker, sql.js, IndexedDB) and shares its call table with Linux; phase 0 open: gapless music (740 ms gap), the TV fully off |
+| Samsung TV, Tizen (`tizen/`) | In progress: [docs/design/tizen.md](docs/design/tizen.md) | phase 2 done: the app installs on the Frame, signs in by code (with a QR code), and has the side menu, Home's rows and Profile; phase 1: the core on JS, its call table shared with Linux; phase 0 open: gapless music (740 ms gap), the TV fully off |
 
 ## Gaps between apps
 

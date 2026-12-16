@@ -1,0 +1,140 @@
+/* The look (docs/design/tizen.md, "The look"): dark, one amber accent, Space Grotesk headings,
+   Inter text, large type and dark greys for the Frame's matte screen. Focus: a white outline
+   and a small scale. No large blurs or heavy animation: the TV's CPU is slow. Drawn for
+   1920×1080. Chromium 69: no flexbox `gap` (84) or `inset` (87); margins and offsets instead. */
+
+:root {
+  --bg: #0b0b0d;
+  --surface: #17171b;
+  --surface-2: #222228;
+  --text: #ededef;
+  --muted: #9b9ba3;
+  --accent: #f2a93b;
+  --danger: #e5604f;
+  --rail: 112px;
+  --menu: 380px;
+  --gutter: 64px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font: 400 30px/1.35 Inter, sans-serif; overflow: hidden; }
+h1, h2, h3, .brand, .brand-large { font-family: "Space Grotesk", sans-serif; font-weight: 700; margin: 0; }
+h1 { font-size: 64px; line-height: 1.1; }
+h2 { font-size: 44px; }
+h3 { font-size: 32px; font-weight: 500; color: var(--muted); margin: 0 0 16px; }
+p { margin: 0 0 16px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+#app, .shell, .signin, .starting { width: 1920px; height: 1080px; }
+:focus { outline: none; }
+
+/* Buttons and fields */
+.buttons { display: flex; margin-top: 32px; }
+.buttons > * + * { margin-left: 24px; }
+.button {
+  font: 600 30px Inter, sans-serif; color: var(--text); background: var(--surface-2);
+  border: 0; border-radius: 12px; padding: 18px 40px;
+  transition: transform 120ms ease-out;
+}
+.button.primary { background: var(--accent); color: #17130b; }
+.button.danger { background: var(--danger); color: #fff; }
+.button[disabled] { opacity: 0.6; }
+.button:focus, .field:focus { box-shadow: 0 0 0 4px #fff; transform: scale(1.04); }
+.field {
+  display: block; width: 900px; font: 400 36px Inter, sans-serif; color: var(--text);
+  background: var(--surface); border: 2px solid var(--surface-2); border-radius: 12px;
+  padding: 18px 24px; min-height: 80px; transition: transform 120ms ease-out;
+}
+.field-label { display: block; color: var(--muted); margin: 32px 0 12px; }
+
+/* Sign-in */
+.signin { padding: 120px 160px; }
+.brand-large { font-size: 72px; letter-spacing: 6px; color: var(--accent); margin-bottom: 64px; }
+.lead { font-size: 36px; }
+.code-panel { display: flex; align-items: center; }
+.code-panel > * + * { margin-left: 120px; }
+.link { font-size: 44px; font-weight: 600; color: var(--accent); }
+.code { font: 700 120px/1 "Space Grotesk", sans-serif; letter-spacing: 18px; margin: 16px 0 24px; }
+.qr-box { text-align: center; }
+.qr { border-radius: 12px; display: block; margin-bottom: 16px; }
+
+/* The shell and its menu */
+.shell { position: relative; }
+main#content {
+  position: absolute; left: var(--rail); top: 0; right: 0; bottom: 0;
+  overflow: hidden; transition: opacity 150ms;
+}
+.menu-open main#content { opacity: 0.35; }
+.menu {
+  position: absolute; z-index: 10; left: 0; top: 0; bottom: 0; width: var(--rail);
+  background: var(--bg); display: flex; flex-direction: column; padding: 48px 0 48px;
+  transition: width 150ms ease-out;
+}
+.menu.open { width: var(--menu); background: var(--surface); box-shadow: 24px 0 48px rgba(0, 0, 0, 0.5); }
+.menu .brand { height: 56px; padding-left: 36px; font-size: 34px; letter-spacing: 4px; color: var(--accent); visibility: hidden; white-space: nowrap; }
+.menu.open .brand { visibility: visible; }
+.entries { display: flex; flex-direction: column; margin-top: 24px; }
+.entry + .entry { margin-top: 6px; }
+.entries.bottom { margin-top: auto; }
+.entry {
+  display: flex; align-items: center; height: 72px; margin: 0 16px; padding-left: 22px;
+  border-radius: 12px; color: var(--muted); white-space: nowrap; overflow: hidden;
+}
+.entry.current { color: var(--accent); }
+.entry .label { visibility: hidden; font-size: 32px; }
+.menu.open .entry .label { visibility: visible; }
+.entry:focus { background: var(--text); color: var(--bg); }
+.icon { flex: none; margin-right: 28px; }
+
+/* Screens */
+.screen { height: 100%; padding: 64px var(--gutter); }
+.screen.empty h1 { margin-bottom: 24px; }
+.facts { display: grid; grid-template-columns: 260px auto; row-gap: 20px; margin: 48px 0; font-size: 34px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+
+/* Home: the focused title large, then the rows */
+.home { padding: 0; display: flex; flex-direction: column; }
+.hero { position: relative; flex: none; height: 520px; overflow: hidden; }
+.hero .backdrop { position: absolute; right: 0; top: 0; width: 1300px; height: 100%; object-fit: cover; }
+.hero::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background: linear-gradient(90deg, var(--bg) 32%, rgba(11, 11, 13, 0.6) 60%, rgba(11, 11, 13, 0) 85%),
+              linear-gradient(0deg, var(--bg) 0%, rgba(11, 11, 13, 0) 40%);
+}
+.hero-text { position: relative; z-index: 1; padding: 96px var(--gutter) 0; width: 1000px; }
+.hero-text h1 { margin-bottom: 20px; }
+.hero-text p {
+  color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.rows { position: relative; flex: 1; overflow: hidden; padding-bottom: 64px; }
+.home > .error { padding: 0 var(--gutter); }
+.row { margin-bottom: 40px; }
+.row h3 { padding-left: var(--gutter); }
+.cards {
+  position: relative; display: flex; overflow: hidden; padding: 12px var(--gutter);
+}
+/* A flex box's right padding doesn't scroll: room after the last card. */
+.cards::after { content: ""; flex: none; width: 1px; margin-left: calc(var(--gutter) - 1px); }
+.card + .card { margin-left: 28px; }
+.card { flex: none; width: 200px; transition: transform 120ms ease-out; }
+.card.wide { width: 400px; }
+.card .art {
+  position: relative; width: 100%; padding-top: 150%; border-radius: 10px; overflow: hidden;
+  background: var(--surface);
+}
+.card.wide .art { padding-top: 56.25%; }
+.card .art img, .card .art .placeholder { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.card .placeholder { display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; font-size: 24px; color: var(--muted); }
+.card .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(0, 0, 0, 0.6); }
+.card .progress div { height: 100%; background: var(--accent); }
+.card .caption { margin-top: 10px; font-size: 24px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card:focus { transform: scale(1.06); }
+.card:focus .art { box-shadow: 0 0 0 4px #fff; }
+.card:focus .caption { color: var(--text); }
+
+/* Dialogs */
+.scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; }
+.dialog { background: var(--surface); border-radius: 20px; padding: 56px 64px; width: 1100px; }
+.dialog h2 { margin-bottom: 20px; }

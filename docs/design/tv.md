@@ -457,7 +457,12 @@ the API responses already carry these paths.
 - **Now Playing**: large cover over the artist background, title/artist/album, seek bar,
   previous / play-pause / next, shuffle, repeat, and the queue as a row. Left/right on the
   remote seek like video; up opens the queue. Doubles as a "screensaver" view (keep the screen
-  on only while playing, as video does).
+  on only while playing, as video does): as on the Samsung TV (PLAY-17), the controls and Up next
+  fade after 6 s without a key, leaving the cover, the titles and the progress (LIVE and Behind
+  live too; a "can't play" message stays); what stays slides down by half of what faded, over
+  1.2 s (slower than the 300 ms fade; a `graphicsLayer` translation, so nothing is laid out again), to sit centred
+  beside the cover. Any key brings them back and does what it does, and hidden, focus waits on
+  play. They stay while the queue is open.
 - **Server activity (opt-in)**: post `{"TrackEvents": [{"ETag", "Date"}]}` to
   `POST /api/activity` once a track has played for half its length or 4 minutes (the Takeout
   Flutter app's rule), behind a per-device setting like its `enableTrackActivity` (off by

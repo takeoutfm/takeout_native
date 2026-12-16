@@ -63,6 +63,11 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   station's song on now, a status line) is **Artist – Title**, the artist first, or the title
   alone when there's no artist. Where title and artist are stacked (a list row, a card, the
   player's own title and artist), the title is on top and the artist under it.
+- **PLAY-17** On a TV, Now Playing is a picture on the wall: the controls and Up next fade after
+  6 s without a key, leaving the cover, the titles and the progress (and LIVE or Behind live),
+  which slide down as they fade to sit centred beside the cover, and back up when they return.
+  Any key brings them back and does what it does; while hidden, focus waits on play, so OK
+  pauses or plays. A track that can't play stays said.
 
 ## Status
 
@@ -81,4 +86,5 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-13 the track playing marked in lists | ✅ | ✅ (the equalizer for the number in an album, over the cover in track tiles and list rows; the title tinted unless focused; seen in an album and search results, and on the Chromecast) | ✅ (album tracks and Downloads: the equalizer as the icon or over the cover, the title tinted) | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) | ✅ |
 | PLAY-15 gapless | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ `AVQueuePlayer` | ✅ mpv's playlist (`gapless-audio=weak`) | ✅ mpv's playlist (`gapless-audio=weak`) | — deferred (about 1.1 s between tracks) |
 | PLAY-16 one line is Artist – Title | ✅ (Next on air) | ✅ (Up next) | — (no one-line track) | ✅ (Next:) | ✅ (Next on air) | ✅ (the bar, its Next: and the queue; `tofm --status`) | ✅ (Up next) |
+| PLAY-17 TV controls fade | — | ✅ (stays while the queue is open; the text slides with the fade, moved rather than laid out again; seen on the Chromecast) | — | — | — | — | ⚠️ (fades; the text doesn't slide to the middle yet) |
 | PLAY-14 rides out a network change | ✅ `NetworkWait` retries a load that fails for want of a network (any I/O error but an HTTP status or the file's own), 1–3 s apart, while buffered audio plays and for a minute after playback stops; each load and playback error is logged with its causes (release builds too); Now Playing says "Waiting for the network…"; a drop at a track change waited and went on when the network came back; after a minute it stops, paused ("No network: play to try again"), and play went on from there (emulator). Mid-track: Wi-Fi off with mobile data on played through; with no network at all it played its 3.5 min of buffered audio, retried meanwhile, stopped 62 s after the audio ran out, and play went on from there; a partly cached podcast reaching the end of its cached part offline waited and went on when mobile data came back (emulator). A cut-off download not yet seen | — (stays on one network) | ✅ the same (shared service): a drop at a track change waited ("Waiting for the network…") and went on (emulator) | ✅ mid-track drops play through (AVPlayer loads far ahead); a drop at a track change waits, retries every 5 s and on the network's return (`NetworkMonitor`), and went on on the Mac after a 40 s drop; on the iPhone simulator it waited, but the simulator stays offline after the Mac's Wi-Fi returns, so going on wasn't seen there | — (stays on one network) | — (stays on one network) | — (stays on one network) |

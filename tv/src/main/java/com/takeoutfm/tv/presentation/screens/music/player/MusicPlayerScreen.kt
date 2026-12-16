@@ -4,6 +4,9 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
@@ -43,7 +46,9 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,6 +57,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -59,8 +65,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -101,6 +110,7 @@ import com.takeoutfm.tv.presentation.utils.focusOnInitialVisibility
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -184,7 +194,43 @@ private fun NowPlayingContent(
     // Declared after the screen's own BackHandler, so it wins while the panel is open.
     BackHandler(enabled = showQueue) { showQueue = false }
 
-    Box(Modifier.fillMaxSize()) {
+    // As on the Samsung TV: the controls and Up next fade after a few seconds without a key,
+    // leaving the cover, the titles and the progress; any key brings them back (and does what
+    // it does). Hidden, focus waits on play, so the next OK pauses or plays. They stay while
+    // the queue is open.
+    var keys by remember { mutableIntStateOf(0) }
+    var controlsShown by remember { mutableStateOf(true) }
+    LaunchedEffect(keys, showQueue) {
+        controlsShown = true
+        if (!showQueue) {
+            delay(HideControlsMs)
+            controlsShown = false
+        }
+    }
+    val controlsAlpha by animateFloatAsState(
+        targetValue = if (controlsShown) 1f else 0f,
+        animationSpec = tween(300),
+        label = "controls",
+    )
+    // The slide to the middle (and back) is slower than the fade: an easy drift, not a jump.
+    val slide by animateFloatAsState(
+        targetValue = if (controlsShown) 0f else 1f,
+        animationSpec = tween(SlideMs, easing = FastOutSlowInEasing),
+        label = "slide",
+    )
+    val playButton = remember { FocusRequester() }
+    LaunchedEffect(controlsShown) {
+        if (!controlsShown) runCatching { playButton.requestFocus() }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown) keys++
+                false
+            }
+    ) {
         NowPlayingBackground(
             backgroundUri = item.backgroundUri,
             coverUri = item.imageUri,
@@ -207,7 +253,19 @@ private fun NowPlayingContent(
             // A live stream's entry is just the station (as title, artist and album); show the
             // song it says is playing instead, with the station on the last line.
             val lines = nowPlayingLines(item, state)
-            Column(Modifier.padding(start = 48.dp)) {
+            // What fades (the controls, and Up next unless it's saying a track can't play), so
+            // what stays can slide down to the middle as it fades: moved, not laid out again.
+            var controlsHeight by remember { mutableIntStateOf(0) }
+            var statusHeight by remember { mutableIntStateOf(0) }
+            var statusFades by remember { mutableStateOf(false) }
+            Column(
+                Modifier
+                    .padding(start = 48.dp)
+                    .graphicsLayer {
+                        val faded = controlsHeight + if (statusFades) statusHeight else 0
+                        translationY = slide * faded / 2f
+                    }
+            ) {
                 // One line, scrolling sideways when it's too long, so the seek bar and buttons
                 // stay in the same place from track to track.
                 Text(
@@ -248,7 +306,10 @@ private fun NowPlayingContent(
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                             )
-                            Button(onClick = player::jumpToLive, modifier = Modifier.padding(start = 16.dp)) {
+                            Button(
+                                onClick = player::jumpToLive,
+                                modifier = Modifier.padding(start = 16.dp).alpha(controlsAlpha),
+                            ) {
                                 Text(stringResource(R.string.music_jump_to_live))
                             }
                         }
@@ -284,6 +345,10 @@ private fun NowPlayingContent(
                         { onToggleFavorite(etag, etag !in favoriteEtags) }
                     },
                     queueButton = queueButton,
+                    playButton = playButton,
+                    modifier = Modifier
+                        .alpha(controlsAlpha)
+                        .onSizeChanged { controlsHeight = it.height },
                 )
                 val error = state.error
                 val status = when {
@@ -293,6 +358,8 @@ private fun NowPlayingContent(
                         stringResource(R.string.music_up_next, listOf(next.artist, next.title).filter { it.isNotEmpty() }.joinToString(" – "))
                     }
                 }
+                val fades = status != null && error == null
+                SideEffect { statusFades = fades }
                 if (status != null) {
                     Text(
                         text = status,
@@ -300,7 +367,11 @@ private fun NowPlayingContent(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 16.dp),
+                        // Up next fades with the controls; a track that can't play stays said.
+                        modifier = Modifier
+                            .onSizeChanged { statusHeight = it.height }
+                            .padding(top = 16.dp)
+                            .alpha(if (error != null) 1f else controlsAlpha),
                     )
                 }
             }
@@ -534,13 +605,15 @@ private fun Controls(
     player: MusicPlayer,
     onOpenQueue: () -> Unit,
     queueButton: FocusRequester,
+    playButton: FocusRequester,
     isFavorite: Boolean,
     onToggleFavorite: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(top = 16.dp),
+        modifier = modifier.padding(top = 16.dp),
     ) {
         // A live stream only plays or pauses: nothing to skip, repeat, favorite or queue.
         val live = state.isLive
@@ -567,7 +640,7 @@ private fun Controls(
             ),
             large = true,
             onClick = player::playPause,
-            modifier = Modifier.focusOnInitialVisibility(firstFocus),
+            modifier = Modifier.focusRequester(playButton).focusOnInitialVisibility(firstFocus),
         )
         if (live) return@Row
         // A live station's track: ♥ and its schedule, nothing to skip or repeat.
@@ -779,6 +852,11 @@ private fun ControlButton(
 }
 
 private const val SeekStepMs = 10_000L
+/** How long Now Playing's controls stay without a key, as on the Samsung TV. */
+private const val HideControlsMs = 6_000L
+/** How long what stays takes to slide to the middle and back. */
+private const val SlideMs = 1_200
+
 private const val PodcastBackMs = 10_000L
 private const val PodcastForwardMs = 30_000L
 

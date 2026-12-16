@@ -1,7 +1,7 @@
 # The Samsung TV app (Tizen) — plan
 
 **Status:** planned, nothing built (2026-12-14). A TakeoutFM app for the Samsung Frame TV
-(and other Samsung TVs from about 2021 on), at the level of the Android TV app
+(and other Samsung TVs from 2020 on), at the level of the Android TV app
 ([tv.md](tv.md)): movies and shows, music, radio, podcasts and live TV. No downloads, like the
 Android TV app.
 
@@ -14,28 +14,36 @@ status tables gain a **Samsung TV** column.
 | | |
 |---|---|
 | App type | A packaged **Tizen web app** (`.wgt`: HTML, JS, `config.xml`), run by the TV's Chromium-based web engine. Samsung's .NET apps exist but web is the platform's main road. |
-| Web engine | Chromium **M94** on Tizen 7.0 (2023 TVs), **M108** on Tizen 8.0 (2024), about **M120** on Tizen 9.0 (2025; 2024 TVs got it from mid-2025). Older years are older still. The Frame's model year sets our floor (phase 0). |
+| Web engine | Chromium **M94** on Tizen 7.0 (2023 TVs), **M108** on Tizen 8.0 (2024), about **M120** on Tizen 9.0 (2025; 2024 TVs got it from mid-2025). **M69** on Tizen 5.5 (2020), M76 on 6.0 (2021), M85 on 6.5 (2022). 2020 TVs stay on 5.5. |
+| Our TV | The Frame **QN50LS03TAFXZA**: 2020, Tizen 5.5, Chromium **M69** (the user agent says `69.0.3497.106/5.5`). This is the floor every build targets. |
 | Video | **AVPlay** (`webapis.avplay`), Samsung's native player: MKV, HEVC 10-bit, E-AC-3/AC-3 in hardware; its own track list (`getTotalTrackInfo`, `setSelectTrack('AUDIO'|'TEXT', i)`). Embedded subtitle text arrives through `onsubtitlechange` and the app draws it. No DTS since the 2018 TVs. |
-| Music | HTML5 `<audio>` (MP3, AAC, FLAC, Opus in Chromium), or AVPlay. |
+| Music | HTML5 `<audio>` (MP3, AAC, FLAC, Opus in Chromium), one at a time; or AVPlay. |
 | Input | The remote: arrows, Enter, Back (key 10009), and media keys once registered (`tizen.tvinputdevice.registerKey`). |
 | Storage | `localStorage`, IndexedDB. No keychain. |
 | Install | Developer Mode on the TV (Apps, then 1 2 3 4 5, the PC's address), `sdb connect`, `tizen install`; signed with our own Samsung certificate (author + distributor, the distributor tied to the TV's DUID). |
 
 Known risks, each a phase-0 check:
 
-- **Cross-origin requests.** A packaged app's requests carry `Origin: file://` (or `null`);
-  `config.xml`'s `<access origin="*"/>` isn't always enough, and the Takeout server sends no
-  CORS headers today. If it fails, the way out is a server change (CORS for the app's origin,
-  or the server hosting the app so it's same-origin): **a Go change, reviewed before it's made.**
-- **AVPlay's track list on MKV**: reported to drop tracks on files with many subtitle or audio
-  tracks.
-- **Expired stream URLs**: `…/location` redirects to a 15-minute presigned URL
+- ~~**Cross-origin requests.**~~ Settled on the Frame (2026-12-15): the app's origin is
+  `file://` and the server sends no CORS headers, yet with `<access origin="*"/>` in
+  `config.xml` every call got through: plain GETs, a redirect, and preflighted ones (a
+  `Bearer` header, a JSON POST), by `fetch` and `XMLHttpRequest`. No server change. The
+  catch: responses are still filtered, so only the CORS-safelisted headers can be read
+  (`content-type`, not `ETag`, `Content-Range` or `icy-metaint`). The core reads no response
+  headers (its ETags are in the bodies), so that costs nothing.
+- **AVPlay's track list on MKV**: it leaves out what it can't play, so its indexes are not
+  the file's. Superman (2025): 5 of 11 (no TrueHD, none of the five PGS subtitle tracks).
+  Breaking Bad: all 11. Text subtitles work (the app draws them; never chosen while paused);
+  bitmap ones (DVD, PGS) don't. See phase 0.
+- ~~**Expired stream URLs**~~: `…/location` redirects to a 15-minute presigned URL
   ([server-api.md](server-api.md)); AVPlay can't send our headers, and there's no local proxy
-  as on Apple ([015](../decisions/015-apple-stream-proxy.md)). The plan is Android's: give the
-  player the storage URL and, when it's refused after a long pause or a late seek, resolve again
-  and reopen at the position.
-- **ICY titles for radio** (RADIO rules): `<audio>` doesn't expose ICY metadata. Reading the
-  stream with `fetch` and `Icy-MetaData: 1` may work if the stream's server allows it.
+  as on Apple ([015](../decisions/015-apple-stream-proxy.md)). Android's way works (phase 0):
+  AVPlay fails with `PLAYER_ERROR_CONNECTION_FAILED`; resolve again and reopen at the
+  position, about 4 s.
+- ~~**ICY titles for radio**~~ (RADIO rules): `<audio>` doesn't expose ICY metadata, and the
+  `icy-metaint` header can't be read (above), but `fetch` with `Icy-MetaData: 1` works: the
+  title block is found by scanning for `StreamTitle=` (SomaFM: at byte 45001, in 384 ms),
+  which gives the interval for the rest.
 
 ## Architecture
 
@@ -53,8 +61,8 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
         main thread                               a Web Worker
 ```
 
-- **A `js` target in `:shared`** (Kotlin/JS IR, browser, ES2015). Not Kotlin/Wasm: WasmGC
-  needs Chromium 119, so only 2025 TVs.
+- **A `js` target in `:shared`** (Kotlin/JS IR, browser, ES2015: M69 has all of
+  it). Not Kotlin/Wasm: WasmGC needs Chromium 119, years past our Frame.
 - **The core runs in a Web Worker.** JS has one thread per worker, so `Dispatchers.Default`
   is the caller's thread there; the core's rule "never heavy work on the caller's thread"
   (library sorts, large JSON) is met by keeping the whole core off the UI's thread. The
@@ -74,12 +82,34 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
 - **Playback stays in the UI**, as on Linux (where position never crosses the bridge): the UI
   plays, then tells the core what it needs (progress saves, listens, `liveWatch`).
 - **UI: TypeScript, Preact and Vite**, with a focus manager of our own (spatial navigation by
-  rows and grids, and Android TV's focus return, `FocusMemory`). Built to the TV's engine
-  (phase 0 sets the browser target). Runs in desktop Chrome against the dev server
+  rows and grids, and Android TV's focus return, `FocusMemory`). Built for Chromium 69
+  (see below). Runs in desktop Chrome against the dev server
   (`~/takeout-dev`) with a stand-in player, so most work doesn't need the TV.
 - **Repository**: `tizen/` (the app: `config.xml`, `src/`, `package.json`), built by npm with
   the core's JS from Gradle (`:shared:jsBrowserProductionLibraryDistribution`), as
   `linux/` gets `libtakeout.so`.
+
+### Building for Chromium 69
+
+What the 2020 Frame's engine lacks, so the build and the code avoid it:
+
+- **Syntax**: no optional chaining or `??` (M80). Vite builds to `chrome69`, so esbuild
+  rewrites them. Kotlin/JS's "ES2015" output is **not** fine: Kotlin 2.1 emits `??`, so the
+  core's bundle goes through the same downlevel step (the spike used `tsc --allowJs --target
+  ES2018`; it then parses as ES2017).
+- **`globalThis`** (M71): Kotlin/JS and Ktor use it; one line first in the worker (`if
+  (typeof globalThis === "undefined") self.globalThis = self;`).
+- **Library calls**: no `Object.fromEntries` (M73), `Array.prototype.at`, `structuredClone`,
+  `String.prototype.replaceAll` (M85), `Promise.allSettled` (M76). Polyfilled only as needed
+  (core-js entries, not the whole set), checked by a lint rule or a run on the TV.
+- **Workers**: classic worker scripts only (module workers are M80): the core's worker is one
+  bundled file.
+- **CSS**: no `gap` on flexbox (M84): flex rows space their items with margins, or use grid
+  (whose gap works); no `aspect-ratio` (M88; sized boxes or the padding trick), no `inset`
+  (M87), no `:focus-visible` (M86; focus is our own class anyway).
+- **WebAssembly** (M57) and IndexedDB are there, so sql.js works.
+- **Speed**: the 2020 Frame's processor is the slowest we target: grids build only the cards
+  on screen, images come at the size shown, focus moves with transforms only.
 
 ### The screens
 
@@ -117,32 +147,82 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
 - **Tizen .NET**: Samsung's secondary road; no reuse of the core.
 - **Android TV's top tabs**: fewer presses and the sections always in sight, but a crowded row
   with several recommendation sets, and not what Samsung's apps do.
-- **A hosted web app from the start**: needs the server to serve it; kept as the answer to
-  CORS if phase 0 needs one.
+- **A hosted web app from the start**: needs the server to serve it; CORS turned out not to
+  need it.
 
 ## Phases
 
 ### 0. The TV and the risks (spike, nothing kept)
 
-1. Find the Frame's model year and Tizen version (Settings › Support › About This TV, or the
-   app's user agent). Sets the engine floor and the build target.
-2. Toolchain on this machine: Tizen Studio's CLI (`tizen`, `sdb`), the Samsung Certificate
-   Extension, a certificate profile with the TV's DUID; Developer Mode on the TV; a hello-world
-   `.wgt` installed and launched. Write the steps into `tizen/README.md`.
+1. ~~Find the Frame's model year~~: QN50LS03TAFXZA, 2020, Tizen 5.5, Chromium
+   69.0.3497.106. Workers, WebAssembly and IndexedDB are there; optional chaining isn't.
+2. Toolchain on this machine: ~~Tizen Studio's CLI (`tizen`, `sdb`), the Samsung Certificate
+   Extension, a certificate profile with the TV's DUID; Developer Mode on the TV~~ (2026-12-15:
+   SDK 10.0 in `~/tizen-studio`; `sdb` sees the TV as Tizen 5.5, armv7, DUID KLCFU2PBA5MXO;
+   profile `TakeoutFM` in `~/SamsungCertificate/TakeoutFM`, valid to December 2027). Two
+   catches on Ubuntu 26.10: the package manager fails ("Some files are not moved properly")
+   because `cp` is now uutils, so run it with GNU `cp` (`/usr/bin/gnucp`) first on `PATH`; and
+   the graphical tools (Eclipse 4.7) need GTK 2 (`libgtk2.0-0t64`). ~~A hello-world
+   `.wgt` installed and launched~~ (`tizen package -t wgt -s TakeoutFM`, `tizen install`,
+   `tizen run`). `sdb shell 0 debug <app>` hangs on this TV, so the spike posts its results to
+   a listener on this machine instead. Write the steps into `tizen/README.md`.
 3. From that app, prove each, with the result written here:
-   - `fetch` to the Takeout server: GET and POST with a bearer token, and the device-code
-     sign-in. If refused: decide CORS or hosting with the user, before any Go change.
-   - A Kotlin/JS build of a piece of the core runs in a worker on the TV; sql.js loads there.
-   - AVPlay: an H.264 title (Godzilla 1954), a 10-bit HEVC one (Superman 2025), a Breaking Bad
-     episode's audio and subtitle tracks against what mpv lists; seek; a 20-minute pause then
-     play and a late seek (the expired URL); the track list's `extra_info` (language, codec,
-     channels) for the shared ranking.
-   - `<audio>`: a FLAC and an MP3 track from presigned URLs; the next track ready before the
-     end; radio streams, and ICY titles by `fetch`.
-   - The app hidden (Home, Art Mode, the TV off): which events arrive (`visibilitychange`),
-     whether playback is stopped, how long it survives.
+   - ~~`fetch` to the Takeout server~~: works, see the risks above. ~~The device-code
+     sign-in~~ works as on the other apps (code on screen, approved at `/link`).
+   - ~~A Kotlin/JS build of a piece of the core runs in a worker on the TV; sql.js loads
+     there~~: a Kotlin 2.1 JS build with coroutines, serialization, datetime, Ktor 3.1 (its
+     JS engine) and sql.js 1.12, from a blob worker, after the two fixes in "Building for
+     Chromium 69". Production bundle 0.9 MB plus sql.js's 650 KB wasm (passed in as bytes,
+     no `file://` fetch assumed). Worker up in 457 ms; `GET /api/me` 235 ms; sql.js load plus
+     1,000 single inserts 1.2 s; the exported database through IndexedDB and back 25 ms.
+     Still to see: the worker from a packaged `file://` script, not a blob.
+   - ~~AVPlay~~ (2026-12-15):
+     - **The storage URL**: `fetch(location, {headers: {Authorization, Range: 'bytes=0-1'}})`
+       follows the redirect and `response.url` is the presigned URL (206; Chromium drops our
+       token at the cross-origin redirect). `redirect: 'manual'` gives an opaque redirect
+       with no `Location`, and an XHR `HEAD` is refused (presigned for GET).
+     - **Godzilla (1954)**, H.264 720×480: prepared in 1.9 s, plays. **Superman (2025)**,
+       10-bit HEVC 1920×1012: plays (the emulators can't), prepared in 2.2 s.
+     - **Tracks**: `getTotalTrackInfo()` lists what AVPlay can play, so its indexes are not
+       the file's: Superman 5 of 11 (no TrueHD/Atmos, no PGS subtitles); Breaking Bad all
+       11. `extra_info` is JSON: audio `language` (three letters, `eng`), `channels`,
+       `fourCC` (AAC shows as `mpeg`); text `track_lang` (two letters, padded: `"fr  "`,
+       `"po  "`). The shared ranking matches by language, codec and channels, never index,
+       and maps two-letter codes to three.
+     - **Subtitles work, text tracks only**: AVPlay doesn't draw them; `onsubtitlechange(duration,
+       text, type, attr)` hands each cue to the app (`attr` has the start and stop in ms) and
+       the app draws it. Breaking Bad's ASS track: every cue, after seeks too, and switching
+       tracks works. The text needs cleaning: a trailing `\r`, `<br>` between lines. DVD
+       bitmap tracks give nothing (and PGS isn't even listed), so only text tracks are
+       offered. **The trap**: `setSelectTrack('TEXT', n)` while **paused** is accepted but the
+       cues come blank until the player is reopened (choosing again while playing doesn't
+       fix it); it throws in `READY`. So the player chooses a subtitle track only while
+       `PLAYING` (the saved pick right after `play()`; from the menu, resume first), and
+       reopens if it ever chose one paused. SRT not tried; it's text like ASS.
+     - **Audio track switch** (`setSelectTrack('AUDIO', 2)`) and **seek** work while playing.
+     - **The expired URL**: paused 17 min, then play: about 6 s from the buffer, then
+       `onerror` `PLAYER_ERROR_CONNECTION_FAILED`; a late seek hung 90 s and failed with
+       `PLAYER_ERROR_INVALID_OPERATION`. Recovery as planned: resolve again, `open`,
+       `prepareAsync`, `seekTo` the position, play: back in about 4 s.
+   - ~~`<audio>`~~:
+     - FLAC and MP3 (a podcast's own URL) start in about 0.85 s; seeking in a FLAC works.
+     - **One player at a time**: loading a second `<audio>` paused the one playing, so the
+       next track can't wait in a second element. Changing `src` on the one element at the
+       end leaves a **740 ms gap**; a `blob:` URL doesn't play at all (the platform player
+       can't open it). Gapless needs another way (Web Audio for the join, or AVPlay); until
+       then the gap is the TV's known shortfall.
+     - A radio stream (AAC) plays in 0.8 s, `duration` Infinity; its titles by `fetch`, see
+       the risks.
+   - ~~The app hidden~~ (radio playing):
+     - **Home** brings up Samsung's bar over the app: `blur` only, still `visible`, and the
+       radio keeps playing. Back in: `focus`.
+     - **Art Mode** (a short press of power): `visibilitychange` to `hidden`, the platform
+       pauses the audio, and **no JavaScript runs** (no timer fired for 26 s). Back:
+       `visible`, and the platform resumed the radio itself (it reconnected). So music stops
+       in Art Mode, and pages catch up on `visibilitychange`, as `keeping-current.md` asks.
+     - Still to see: the TV fully off (a long press), and how long a hidden app survives.
 
-**Done when** each check has a result here and the go/no-go on CORS is settled.
+**Done when** each check has a result here.
 
 ### 1. The core on JS
 
@@ -201,8 +281,5 @@ Mode); never act on a timer without checking the clock.
 
 ## Open questions for the user
 
-1. The Frame's model year (phase 0 finds it if not known).
-2. If the TV refuses cross-origin calls: CORS headers in the server, or the server hosting the
-   TV app?
-3. The UI in TypeScript (planned) or in Kotlin?
-4. Sideload only, or the Samsung store some day?
+1. The UI in TypeScript (planned) or in Kotlin?
+2. Sideload only, or the Samsung store some day?

@@ -14,6 +14,8 @@ export interface TrackRow {
   etag?: string;
   /** The track as a queue item, for Play Next / Add to Queue (PLAY-4). */
   item: () => Promise<QueueItem | null>;
+  /** Another choice in its long-press menu (an episode's Mark as Played, POD-7). */
+  extra?: { label: string; run: () => void };
 }
 
 /** A track as a queue item, alone (the first item of its track queue). */
@@ -23,7 +25,7 @@ export function trackItem(trackId: string): () => Promise<QueueItem | null> {
 
 /**
  * Tracks as a list: OK plays from that one ([onPlay]); a long press offers Play Next and Add to
- * Queue (PLAY-4; Samsung's remote has no menu key). [headings] are drawn above the rows at
+ * Queue (PLAY-4; Samsung's remote has no menu key), and the row's [TrackRow.extra]. [headings] are drawn above the rows at
  * those indexes (an album's discs). The playing one is marked.
  */
 export function TrackList({ rows, onPlay, headings, playingKey }: {
@@ -48,6 +50,9 @@ export function TrackList({ rows, onPlay, headings, playingKey }: {
           <div class="buttons">
             <button class="button primary focusable" tabIndex={-1} onClick={() => queue(menu, false, () => setMenu(null))}>Play Next</button>
             <button class="button focusable" tabIndex={-1} onClick={() => queue(menu, true, () => setMenu(null))}>Add to Queue</button>
+            {menu.extra && (
+              <button class="button focusable" tabIndex={-1} onClick={() => { setMenu(null); menu.extra!.run(); }}>{menu.extra.label}</button>
+            )}
           </div>
         </Dialog>
       )}

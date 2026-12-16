@@ -43,9 +43,9 @@ would notice. Fixing one updates its status table in the same commit.
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |
 | Favorite an artist; the favorite artists list | watch | LIB-6, LIB-8 |
-| Mark an episode played | watch, Samsung TV | POD-7 |
+| Mark an episode played | watch | POD-7 |
 | Subscribe to a podcast; repeat | watch | POD-1, PLAY-5 |
-| Connect ListenBrainz | watch, Samsung TV (the Android TV's QR page) | LISTEN-5, LISTEN-8 |
+| Connect ListenBrainz | watch | LISTEN-5, LISTEN-8 |
 | Sizes and order on the Downloads page | watch | CACHE-17 |
 | Picture-in-picture for video and live TV | iOS (waits for VLCKit 4, still alpha; the Mac floats on top instead) | VIDEO-9, LIVE-13 |
 | Forced subtitles; bitmap subtitles | Samsung TV (AVPlay gives no forced flag; it lists DVD bitmap tracks but draws nothing, and doesn't list Blu-ray PGS tracks at all; the first track in the language) | TRACKS-3, TRACKS-6 |

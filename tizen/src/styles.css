@@ -96,6 +96,11 @@ main#content {
 .facts .toggle { min-width: 140px; }
 .facts .toggle.on { background: var(--accent); color: #17130b; }
 .facts .note { margin: 12px 0 0; font-size: 26px; }
+.buttons.inline { margin: 0; }
+.connect-lbz { display: flex; align-items: flex-start; }
+.connect-lbz > div:first-child { flex: 1; margin-right: 48px; }
+.connect-lbz .field { margin: 24px 0 8px; }
+.connect-lbz .token { word-break: break-all; }
 
 /* Home: the focused title large, then the rows */
 .home { padding: 0; display: flex; flex-direction: column; }

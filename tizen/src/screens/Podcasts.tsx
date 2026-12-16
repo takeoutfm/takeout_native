@@ -36,7 +36,7 @@ export function PodcastsSection() {
 /**
  * A podcast (tv.md, Podcast page): cover, author, description, Play (the newest episode) and
  * Subscribe, then the episodes with date and progress; OK plays from one (a started one
- * resumes: the shared episodesQueue).
+ * resumes: the shared episodesQueue); a long press adds Mark as Played or Unplayed (POD-7).
  */
 export function PodcastPage({ id }: { id: string }) {
   const [version, setVersion] = useState(0);
@@ -70,6 +70,10 @@ export function PodcastPage({ id }: { id: string }) {
     detail: [date(e.date), progressText(e)].filter((x) => x).join(" · "),
     etag: e.eid,
     item: () => core.call<MusicQueue>("episodesQueue", { title: d.series.title, imageUri: d.series.imageUri, episodes: [e], startIndex: 0 }).then((q) => q.items[0] ?? null, () => null),
+    // POD-7: the core saves it as progress, and episodeProgress shows it.
+    extra: e.progress.type === "Complete"
+      ? { label: "Mark as Unplayed", run: () => void core.call("markPlayed", { eid: e.eid, played: false }).catch(() => {}) }
+      : { label: "Mark as Played", run: () => void core.call("markPlayed", { eid: e.eid, played: true }).catch(() => {}) },
   }));
   return (
     <div class="screen details music-page">

@@ -255,7 +255,10 @@ the `globalThis` line (phase 2's build).
   page to the card the menu was opened from. The media keys are registered and routed, for the
   players to take. `setScreenSaver` is there for the players (phase 3).
 - ~~Sign-in by device code with a QR code for `<server>/link`~~ (SIGN-1, 2, 4, 5); ~~the
-  Profile screen with server, user and Sign out~~ (asked first).
+  Profile screen with server, user and Sign out~~ (asked first); Track Activity; ListenBrainz:
+  Connect asks for the user token, typed with the TV's keyboard (a phone can type into it; a web
+  app can't serve the Android TV's page on the local network), with a QR code for the
+  ListenBrainz settings page that shows it; once accepted, Submit Listens (on) and Disconnect.
 - ~~The side menu, its sections from `TakeoutLibrary`~~ (Movies only with movies, and so on, a
   section per recommendation set; Live only with channels). Home has the Android TV app's rows
   under the focused title; the other sections say which phase brings them. Back opens the
@@ -345,7 +348,8 @@ the `globalThis` line (phase 2's build).
   by disc, similar). Track lists: OK plays from that track, a long press offers Play Next and
   Add to Queue. Search shows artists, albums, tracks and stations under the video.
 - ~~Podcasts~~: Subscribed / All, the podcast page (Play Newest, Subscribe, episodes with date
-  and progress, following the core's progress), playing from an episode resumes it.
+  and progress, following the core's progress), playing from an episode resumes it; a long
+  press on an episode adds Mark as Played or Unplayed to Play Next and Add to Queue.
 - ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
   the controls fade after 6 s. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
   −10 s, Play, +30 s; a live station: Play only, and Jump to Live when behind. The mini player
@@ -420,7 +424,7 @@ Mode); never act on a timer without checking the clock.
   "TV"), with the rules that don't apply marked — (downloads and the cache, picture-in-picture,
   the system's media controls: the remote's media keys go to the app); ~~the open cells in
   `PLAN.md`'s gaps~~ (speed, a station's page and compilation pages (both since added), the Track Activity switch
-  (since added to Profile, off by default as on the Android TV), connecting ListenBrainz, marking an episode played, forced and bitmap subtitles, tokens in
+  (since added to Profile, off by default as on the Android TV), connecting ListenBrainz and marking an episode played (both since added: Profile, the token typed with the TV keyboard; a long press on an episode), forced and bitmap subtitles, tokens in
   IndexedDB).
 - ~~A row for the app in `PLAN.md` and `architecture.md`, `CLAUDE.md`'s commands and devices.~~
 - Distribution: sideloaded with our certificate (Developer Mode): `npm run tv`, or

@@ -50,8 +50,17 @@ class SqlJsDriver internal constructor(
     private val listeners = HashMap<String, MutableSet<Query.Listener>>()
     private var transaction: Transaction? = null
 
-    /** The whole database as an SQLite file. */
-    fun export(): Uint8Array = db.export().unsafeCast<Uint8Array>()
+    /**
+     * The whole database as an SQLite file. sql.js's export frees every prepared statement and
+     * reopens the database, so the kept ones go too (reusing a freed one failed every later
+     * query, and the TV's calls never answered). Never inside a transaction: export would end
+     * it, and SQLDelight's transactions are synchronous, so the debounced save can't land in one.
+     */
+    fun export(): Uint8Array {
+        check(transaction == null) { "export inside a transaction" }
+        statements.clear()
+        return sqlJs { db.export().unsafeCast<Uint8Array>() }
+    }
 
     override fun <R> executeQuery(
         identifier: Int?,
@@ -59,8 +68,8 @@ class SqlJsDriver internal constructor(
         mapper: (SqlCursor) -> QueryResult<R>,
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?,
-    ): QueryResult<R> = withStatement(identifier, sql, parameters, binders) { stmt ->
-        mapper(Cursor(stmt))
+    ): QueryResult<R> = sqlJs {
+        withStatement(identifier, sql, parameters, binders) { stmt -> mapper(Cursor(stmt)) }
     }
 
     override fun execute(
@@ -69,10 +78,12 @@ class SqlJsDriver internal constructor(
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?,
     ): QueryResult<Long> {
-        withStatement(identifier, sql, parameters, binders) { stmt ->
-            while (stmt.step() as Boolean) { /* a statement that returns rows: drain it */ }
+        val changed = sqlJs {
+            withStatement(identifier, sql, parameters, binders) { stmt ->
+                while (stmt.step() as Boolean) { /* a statement that returns rows: drain it */ }
+            }
+            (db.getRowsModified() as Number).toLong()
         }
-        val changed = (db.getRowsModified() as Number).toLong()
         if (transaction == null) onWrite()
         return QueryResult.Value(changed)
     }
@@ -107,7 +118,7 @@ class SqlJsDriver internal constructor(
         val enclosing = transaction
         val t = Transaction(enclosing)
         transaction = t
-        if (enclosing == null) db.run("BEGIN TRANSACTION")
+        if (enclosing == null) sqlJs { db.run("BEGIN TRANSACTION") }
         return QueryResult.Value(t)
     }
 
@@ -118,7 +129,7 @@ class SqlJsDriver internal constructor(
     ) : Transacter.Transaction() {
         override fun endTransaction(successful: Boolean): QueryResult<Unit> {
             if (enclosingTransaction == null) {
-                db.run(if (successful) "END TRANSACTION" else "ROLLBACK TRANSACTION")
+                sqlJs { db.run(if (successful) "END TRANSACTION" else "ROLLBACK TRANSACTION") }
                 if (successful) onWrite()
             }
             transaction = enclosingTransaction
@@ -142,6 +153,24 @@ class SqlJsDriver internal constructor(
         statements.values.forEach { it.free() }
         statements.clear()
         db.close()
+    }
+
+    /**
+     * Runs sql.js code, turning what it throws into a [SqlJsException]: sql.js throws plain
+     * strings ("Statement closed") and JS errors, and a string isn't a Throwable, so a coroutine
+     * couldn't carry it and the call waiting on it never answered. Kotlin's own exceptions and
+     * errors (from a mapper) pass through.
+     */
+    private inline fun <T> sqlJs(block: () -> T): T {
+        try {
+            return block()
+        } catch (e: Exception) {
+            throw e
+        } catch (e: Error) {
+            throw e
+        } catch (e: dynamic) {
+            throw SqlJsException(e?.message as? String ?: e.toString())
+        }
     }
 
     /** The parameters of one statement, in order (SQLDelight's indexes start at 0). */
@@ -184,3 +213,6 @@ class SqlJsDriver internal constructor(
         }
     }
 }
+
+/** An error from sql.js. */
+class SqlJsException(message: String) : RuntimeException(message)

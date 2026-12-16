@@ -83,7 +83,10 @@ behind a small call/watch API of JSON, the UI and playback native to the platfor
   starts and written back after `DbWriter`'s writes (debounced). Same schema, same migrations,
   `MigrationTest` unchanged. The response cache stays in it with a size cap. Built:
   `SqlJsDriver` and `JsDatabase` (`user_version` as the other drivers); saved one second
-  after the last write, and at once on the page's `flush`.
+  after the last write, and at once on the page's `flush`. sql.js's `export` (the save) frees
+  every prepared statement, so the driver drops the ones it keeps; and sql.js throws plain
+  strings, which the driver turns into exceptions (a string can't travel through a coroutine,
+  and the call waiting on it never answered: Home stayed empty on the TV).
 - **Playback stays in the UI**, as on Linux (where position never crosses the bridge): the UI
   plays, then tells the core what it needs (progress saves, listens, `liveWatch`).
 - **UI: TypeScript, Preact and Vite**, with a focus manager of our own (spatial navigation by

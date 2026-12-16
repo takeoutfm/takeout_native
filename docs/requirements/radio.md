@@ -35,7 +35,9 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
   system's controls), LIVE, a progress bar and the time left, and what's next. The queue is
   "Up next on <station>", from the track on now, not to pick from.
 - **RADIO-11** The station, with the show while one is on ("Jazz FM · Jazz at Night"), is shown
-  where the album would be, in the app and the system's controls.
+  where the album would be, in the app and the system's controls. Where Now Playing has a
+  background (the TVs), it's the track's artist's, as for any track (the schedule's `Background`,
+  from the server after 0.34.1), else the cover, dimmed.
 - **RADIO-12** Pause and resume: within 5 minutes (or the paused track's remaining time, if
   longer) playback carries on behind live, showing "Behind live · Jump to live"; longer jumps
   to live. Jump to live tunes in again at any time.
@@ -68,7 +70,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-5 Stream History kept | ✅ | ✅ (shared service; recorded since 2026-11-24) | ✅ | ✅ | ✅ | ✅ (shared player) | ✅ (shared) |
 | RADIO-5 Stream History listed | ✅ | ✅ on music Home | ✅ | ✅ under Recently Played | ✅ under Recently Played | ✅ under Recently Played | ✅ on Home |
 | RADIO-8/9 tune in, follow | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (shared player) | ✅ |
-| RADIO-10/11 live controls | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ | ✅ |
+| RADIO-10/11 live controls | ✅ | ✅ (the artist background: 🔨, needs the server change) | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ | ✅ (the artist background: 🔨, needs the server change) |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) | ✅ |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) | ✅ (a long press on a live station, or its name in Now Playing; seen on the Frame; shows and Coming up not seen: takeout.fm has none) |

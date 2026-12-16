@@ -766,6 +766,7 @@ class TakeoutMusicRepository(
                 etag = it.etag,
                 trackId = "$TrackPrefix${it.id}",
                 show = it.show,
+                backgroundUri = urls.absolute(it.background),
             )
         },
         shows = shows.orEmpty().map { RadioShow(it.name, urls.absolute(it.image), it.description) },

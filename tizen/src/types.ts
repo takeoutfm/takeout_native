@@ -235,6 +235,8 @@ export interface RadioTrack {
   /** "t-<id>", for queueing it alone and ♥. */
   trackId: string;
   show: string;
+  /** The artist's background for Now Playing, or "". */
+  backgroundUri: string;
 }
 
 export interface RadioShow {

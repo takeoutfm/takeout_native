@@ -192,6 +192,8 @@ data class ApiRadioTrack(
     @SerialName("Artist") val artist: String = "",
     @SerialName("Release") val release: String = "",
     @SerialName("Image") val image: String = "",
+    /** The artist's background, or "" (older servers send none). */
+    @SerialName("Background") val background: String = "",
     @SerialName("Location") val location: String = "",
     @SerialName("ETag") val etag: String = "",
     @SerialName("ID") val id: Int = 0,

@@ -31,6 +31,8 @@ data class RadioTrack(
     val trackId: String,
     /** The show it's part of, or "". */
     val show: String = "",
+    /** The artist's background for Now Playing, or "" (then the cover, dimmed). */
+    val backgroundUri: String = "",
 )
 
 /** A live station's tracks in a range of time, in start order. */
@@ -70,6 +72,7 @@ data class RadioSchedule(
             album = track.album,
             // The track's cover, else the show's or the station's.
             imageUri = track.imageUri.ifEmpty { show?.imageUri.orEmpty() }.ifEmpty { imageUri },
+            backgroundUri = track.backgroundUri,
             uri = track.uri,
             etag = track.etag,
             live = LiveSlot(

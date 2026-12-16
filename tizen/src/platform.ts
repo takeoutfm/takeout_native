@@ -9,7 +9,8 @@ export const onTv = typeof tizen !== "undefined";
 /** The remote's keys, by what they do. */
 export type Key =
   | "up" | "down" | "left" | "right" | "enter" | "back"
-  | "playPause" | "play" | "pause" | "stop" | "rewind" | "fastForward" | "previous" | "next";
+  | "playPause" | "play" | "pause" | "stop" | "rewind" | "fastForward" | "previous" | "next"
+  | "channelUp" | "channelDown";
 
 // Tizen's key codes (docs/design/tizen.md, phase 0), and the desktop's for `npm run dev`.
 const codes: Record<number, Key> = {
@@ -17,12 +18,14 @@ const codes: Record<number, Key> = {
   10009: "back", 27: "back", 8: "back",
   10252: "playPause", 415: "play", 19: "pause", 413: "stop",
   412: "rewind", 417: "fastForward", 10232: "previous", 10233: "next",
+  427: "channelUp", 428: "channelDown", 33: "channelUp", 34: "channelDown",
 };
 
 /** The media keys arrive only when registered; the arrows, Enter and Back always do. */
 const mediaKeys = [
   "MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop",
   "MediaRewind", "MediaFastForward", "MediaTrackPrevious", "MediaTrackNext",
+  "ChannelUp", "ChannelDown",
 ];
 
 export function registerKeys() {

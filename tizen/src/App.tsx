@@ -6,9 +6,10 @@ import { exitApp } from "./platform";
 import { usePages, type Page as PageInfo } from "./nav";
 import { Details } from "./screens/Details";
 import { Home } from "./screens/Home";
-import { Later } from "./screens/Later";
 import { AlbumPage, ArtistPage, MusicSection, PlaylistPage } from "./screens/Music";
 import { NowPlaying } from "./screens/NowPlaying";
+import { Live } from "./screens/Live";
+import { LivePlayer } from "./screens/LivePlayer";
 import { PodcastPage, PodcastsSection } from "./screens/Podcasts";
 import { music } from "./player/music";
 import { MiniPlayer, musicKey } from "./ui/MiniPlayer";
@@ -125,7 +126,7 @@ function Shell({ session }: { session: SessionInfo }) {
       <div class={`shell${menuOpen ? " menu-open" : ""}${pages.length > 0 ? " covered" : ""}`}>
         <SideMenu sections={sections} profile={profile} current={section} open={menuOpen} onPick={pick} />
         <main id="content" key={section} data-remember>
-          {page(section, session, library, sections)}
+          {page(section, session, library)}
           <MiniPlayer />
         </main>
       </div>
@@ -138,7 +139,7 @@ function Shell({ session }: { session: SessionInfo }) {
   );
 }
 
-function page(section: string, session: SessionInfo, library: LibraryIndex | null | undefined, sections: Section[]) {
+function page(section: string, session: SessionInfo, library: LibraryIndex | null | undefined) {
   if (section === "profile") return <Profile session={session} />;
   if (section === "home") {
     if (!library) return <div class="screen" />;
@@ -146,6 +147,7 @@ function page(section: string, session: SessionInfo, library: LibraryIndex | nul
   }
   if (section === "music") return <MusicSection hasPlaylists={!!library?.hasPlaylists} />;
   if (section === "podcasts") return <PodcastsSection />;
+  if (section === "live") return <Live />;
   if (section === "search") return <Search />;
   if (section === "movies") return <Movies />;
   if (section === "shows") return <Shows />;
@@ -154,9 +156,7 @@ function page(section: string, session: SessionInfo, library: LibraryIndex | nul
     const i = Number(section.slice("recommend-".length));
     return <Recommendation index={i} name={library?.recommendations[i]?.Name ?? ""} />;
   }
-  const s = sections.find((x) => x.id === section);
-  const phase = 5;
-  return <Later title={s?.label ?? ""} phase={phase} />;
+  return <div class="screen" />;
 }
 
 function opened(p: PageInfo) {
@@ -179,5 +179,7 @@ function opened(p: PageInfo) {
       return <PodcastPage key={p.id} id={p.id} />;
     case "nowPlaying":
       return <NowPlaying />;
+    case "live":
+      return <LivePlayer key={p.channel} channel={p.channel} />;
   }
 }

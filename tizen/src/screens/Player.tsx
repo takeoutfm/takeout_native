@@ -6,20 +6,14 @@ import { close, replace } from "../nav";
 import { onTv, setScreenSaver, type Key } from "../platform";
 import { AvPlayEngine } from "../player/avplay";
 import { music } from "../player/music";
-import { pickAudio, pickSubtitles, preferredAudioLanguage, subtitlePick } from "../player/choices";
+import { pickAudio, pickSubtitles } from "../player/choices";
 import { cleanCue } from "../player/cues";
 import type { Engine, EngineAudioTrack, EngineTextTrack } from "../player/engine";
 import { HtmlVideoEngine } from "../player/html";
-import { languageCode, languageName } from "../player/languages";
 import { streamUrl } from "../player/stream";
+import { chooseFirstTracks, subtitleLabels, type AudioLabel } from "../player/tracks";
 import { episodeLabel, type VideoDetails } from "../types";
 import { Dialog } from "../ui/Dialog";
-
-/** The shared labels for an audio track (TRACKS-2). */
-interface AudioLabel {
-  title: string;
-  detail: string;
-}
 
 const backMs = 10_000;
 const aheadMs = 30_000;
@@ -133,53 +127,20 @@ export function Player({ id, startOver }: { id: string; startOver: boolean }) {
     const e = engine.current;
     const s = state.current;
     if (!e) return;
-    const audioTracks = e.audioTracks();
-    const textTracks = e.textTracks();
-    setTexts(textTracks);
+    setTexts(e.textTracks());
     if (!firstOpen) {
       // Reopened (TRACKS-11): what was playing, by the same indexes (the same file).
       if (s.audioIndex != null) e.selectAudio(s.audioIndex);
       if (s.subtitlesOn && s.subtitleIndex != null) e.selectText(s.subtitleIndex);
       return;
     }
-    // TRACKS-6: the first subtitle track in the language picked last; never picked (or none
-    // in it), the title's own. AVPlay says nothing of forced or bitmap tracks, so the first is it.
-    const pick = subtitlePick();
-    s.subtitlesOn = pick !== "off";
-    if (pick && pick !== "off" && textTracks.length > 0) {
-      const index = await core
-        .call<number | null>("subtitleTrack", {
-          tracks: textTracks.map((t) => ({ id: t.index, language: languageCode(t.language) })),
-          language: pick,
-        })
-        .catch(() => null);
-      if (index != null && engine.current === e) {
-        e.selectText(index);
-        s.subtitleIndex = index;
-        setSubtitle(index);
-      }
-    }
-    if (audioTracks.length === 0) return;
-    // TRACKS-2, TRACKS-5: the shared labels and the best track.
-    const result = await core
-      .call<{ labels: AudioLabel[]; best: number }>("audioTracks", {
-        tracks: audioTracks.map((t) => ({
-          codec: t.codec,
-          channels: t.channels,
-          language: t.language,
-          languageName: languageName(t.language),
-        })),
-        preferredLanguage: preferredAudioLanguage(),
-      })
-      .catch(() => null);
-    if (!result || engine.current !== e) return;
-    setAudio({ tracks: audioTracks, labels: result.labels });
-    if (audioTracks.length > 1 && result.best >= 0) {
-      e.selectAudio(audioTracks[result.best].index);
-      s.audioIndex = audioTracks[result.best].index;
-    } else {
-      s.audioIndex = e.selectedAudio();
-    }
+    const first = await chooseFirstTracks(e, () => engine.current === e);
+    if (engine.current !== e) return;
+    s.subtitlesOn = first.subtitlesOn;
+    s.subtitleIndex = first.subtitleIndex;
+    s.audioIndex = first.audioIndex;
+    setSubtitle(first.subtitleIndex);
+    setAudio({ tracks: first.audio, labels: first.labels });
   }
 
   /** Opens [videoUri] at [startMs] and plays; [firstOpen] when it's a new title, not a reopen. */
@@ -511,20 +472,6 @@ export function Player({ id, startOver }: { id: string; startOver: boolean }) {
       )}
     </div>
   );
-}
-
-/**
- * The subtitle menu's labels: the language, numbered when a language has several tracks
- * ("English 1", "English 2"): AVPlay gives nothing else to tell them apart.
- */
-function subtitleLabels(tracks: EngineTextTrack[]): string[] {
-  const names = tracks.map((t, i) => languageName(t.language) ?? `Track ${i + 1}`);
-  const seen: Record<string, number> = {};
-  return names.map((name) => {
-    if (names.filter((n) => n === name).length < 2) return name;
-    seen[name] = (seen[name] ?? 0) + 1;
-    return `${name} ${seen[name]}`;
-  });
 }
 
 function time(ms: number): string {

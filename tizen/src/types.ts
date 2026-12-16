@@ -297,3 +297,71 @@ export function stationCard(s: Station): VideoCard {
 export function tile(id: string, title: string, subtitle: string, image: string): VideoCard {
   return { id, title, subtitle, description: "", posterUri: image, backdropUri: image, progress: null, seriesPosterUri: null, etag: "" };
 }
+
+// ---- Live (the shared guide/LiveViews.kt: times in epoch ms, by the app's clock + skewMs) ----
+
+export interface LiveProgram {
+  /** movie, episode, offair, reserved or track. */
+  kind: string;
+  block: string;
+  startMs: number;
+  endMs: number;
+  title: string;
+  subtitle: string;
+  rating: string;
+  imageUri: string;
+  backdropUri: string;
+  videoUri: string;
+  /** For details ("m-…", "e-…"), or "". */
+  videoId: string;
+  /** What its place is saved by (LIVE-11); "" off air. */
+  etag: string;
+}
+
+export interface LiveChannel {
+  name: string;
+  programs: LiveProgram[];
+  music: { startMs: number; endMs: number }[];
+}
+
+export interface LiveGuideView {
+  channels: LiveChannel[];
+  startMs: number;
+  endMs: number;
+  skewMs: number;
+  /** Where the schedule ends; 0 until known. */
+  horizonMs: number;
+}
+
+/** What plays now on a channel (`tune`). */
+export interface LiveTune {
+  kind: "program" | "music" | "slate" | "missing";
+  channel: string;
+  program: LiveProgram | null;
+  track: LiveProgram | null;
+  next: LiveProgram | null;
+  offsetMs: number;
+  /** When to ask again; 0 for unknown. */
+  untilMs: number;
+  /** Break music fades out from here; 0 for no fade. */
+  fadeFromMs: number;
+  /** "42 min left", or "". */
+  left: string;
+  skewMs: number;
+  lineup: string[];
+}
+
+export function programTitle(p: LiveProgram): string {
+  return p.kind === "offair" ? "Off Air" : p.title;
+}
+
+export function clockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export function timeLeft(ms: number): string {
+  const minutes = Math.max(1, Math.floor(ms / 60000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h === 0 ? `${m} min left` : m === 0 ? `${h} hr left` : `${h} hr ${m} min left`;
+}

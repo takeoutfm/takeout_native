@@ -357,12 +357,41 @@ the `globalThis` line (phase 2's build).
   Art Mode with music playing (phase 0: the platform pauses it). Radio can't be tried on the
   dev server: its Takeout (0.29.6) predates the station schedule the core asks for.
 
-### 5. Live TV
+### 5. Live TV (built 2026-12-15)
 
 The guide and player from the shared `guide/` (`GuideLoader`, `tune`, `LiveWatch`), on AVPlay.
 Keeping current ([keeping-current.md](../requirements/keeping-current.md)): a minute tick only
 while visible; catch up on `visibilitychange` and on a clock jump (the TV sleeping in Art
 Mode); never act on a timer without checking the clock.
+
+- ~~The guide~~ (`screens/Live.tsx`), as the Android TV's: the selected program large at the
+  top (backdrop, its special, title, episode or description, channel, day and times, rating,
+  time left) with the clock, a row of days to the end of the schedule, then the channels by
+  time (8 px a minute, a line at now, specials tinted, long music breaks dim, a program begun
+  off the left edge marked ‹). The grid is one focusable taking the arrows itself
+  (`data-arrows="all"`): a channel and a time, so Up and Down land on what overlaps that time;
+  Left and Right step program by program; Up from the first channel reaches the days, Left at
+  now the side menu; Channel ± page through the channels. OK on what's on tunes it, on a later
+  program opens its details; a long press opens the details of either. Fetched in windows as
+  it scrolls (`guideEnsure`). Kept current by the Linux page's rules: a minute tick while seen
+  (at the minute, repeating), at once when seen again, a fresh guide when 30 minutes old, a
+  failed reload tried again next minute, the grid's start moving with now.
+- ~~The live player~~ (`screens/LivePlayer.tsx`), the Linux `LivePlayer` on AVPlay: `tune`
+  decides; a retune at the slot's end checks the clock and never comes early (LIVE-6); break
+  music on an `<audio>` element (AVPlay has no volume, LIVE-5's fade needs one) under the
+  up-next slate with its countdown; pause and −10 s put the viewer behind live, +30 s stops at
+  live, Jump to Live tunes again (LIVE-8); back from Art Mode, at live it tunes what's on now,
+  behind live it carries on. Channel ± (and the next and previous keys) go through the lineup.
+  Audio and subtitles by the video player's rules, now shared (`player/tracks.ts`, LIVE-10).
+  `liveWatch` begin, save (on pause, each minute, when hidden) and leave (LIVE-11). Live
+  pauses the music, as a video does.
+- On the Frame (takeout.fm, `liveWatch` held back): the guide in 1.3–2.2 s; tuning from the
+  guide 4.6 s (1.1 s to tune and resolve the stream, 2 s for AVPlay to prepare, 0.7 s to seek
+  69 minutes in), though a three-hour film took 13 s; pause, −10 s, Jump to Live and Channel +
+  as LIVE-8 has them; a slot's end retuned on time to the slate and break music, songs changing
+  on schedule, the last fading over 3 s as the next film cut in on time.
+- **Not checked**: back from Art Mode (LIVE-8's retune or staying behind), LIVE-11's place
+  saved after 10 minutes (held back in the tests), a reserved slot's slate.
 
 ### 6. Requirements and release
 

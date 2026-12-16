@@ -14,7 +14,8 @@ export type Page =
   | { kind: "album"; id: string }
   | { kind: "playlist"; id: string; name: string }
   | { kind: "podcast"; id: string }
-  | { kind: "nowPlaying" };
+  | { kind: "nowPlaying" }
+  | { kind: "live"; channel: string };
 
 interface Entry {
   page: Page;

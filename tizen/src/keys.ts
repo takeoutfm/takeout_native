@@ -69,11 +69,14 @@ export function listen() {
     e.preventDefault();
     const top = interceptors[interceptors.length - 1];
     if (top && !(e.repeat && key === "enter") && top(key)) return;
-    // A focused element with `data-arrows` (a seek bar) takes Left and Right itself.
+    // A focused element with `data-arrows` (a seek bar) takes Left and Right itself; with
+    // `data-arrows="all"` (the guide grid) all four, and an arrow it leaves (doesn't
+    // preventDefault) moves focus as usual.
     const focused = current();
-    if (focused?.hasAttribute("data-arrows") && (key === "left" || key === "right")) {
-      focused.dispatchEvent(new CustomEvent("arrow", { detail: key }));
-      return;
+    const arrows = focused?.getAttribute("data-arrows");
+    if (focused && arrows != null && (key === "left" || key === "right" || (arrows === "all" && (key === "up" || key === "down")))) {
+      const event = new CustomEvent("arrow", { detail: key, cancelable: true });
+      if (!focused.dispatchEvent(event) || arrows !== "all") return;
     }
     if (key === "enter") {
       // Held, the remote repeats keydown: only the first counts. Enter acts on release, so a

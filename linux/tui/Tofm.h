@@ -40,8 +40,11 @@ public:
      * "song", or "" for the best of them) — and shows Now Playing.
      */
     void playRequest(const QString &kind, const QString &words);
-    /** `tofm --status`: "▶ Title · Artist" (⏸ when paused), or "" with nothing playing. */
+    /** `tofm --status`: "▶ Artist – Title" (⏸ when paused), or "" with nothing playing. */
     QString status() const;
+    /** What's playing as "Artist – Title" (a stream's song from its ICY title; then [station]
+     *  is the station's name, else empty). */
+    QString playingLine(QString *station = nullptr) const;
 
 private:
     enum class Screen { Starting, SignIn, Code, Browse };

@@ -290,7 +290,7 @@ private fun NowPlayingContent(
                     error != null -> stringResource(R.string.music_cant_play, error)
                     state.isLive -> null // what's on air is in the lines above
                     else -> state.items.getOrNull(state.index + 1)?.let { next ->
-                        stringResource(R.string.music_up_next, next.title, next.artist)
+                        stringResource(R.string.music_up_next, listOf(next.artist, next.title).filter { it.isNotEmpty() }.joinToString(" – "))
                     }
                 }
                 if (status != null) {

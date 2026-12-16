@@ -173,7 +173,7 @@ https://www.apache.org/licenses/LICENSE-2.0
     <string name="podcast_subscribed">Subscribed</string>
     <string name="podcast_played">Played</string>
     <string name="podcast_minutes_left">%1$d min left</string>
-    <string name="music_up_next">Up next: %1$s · %2$s</string>
+    <string name="music_up_next">Up next: %1$s</string>
     <string name="music_stream_history">Stream History</string>
     <string name="music_stations">Stations</string>
     <string name="music_releases">Releases</string>

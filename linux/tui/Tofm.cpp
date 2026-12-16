@@ -221,9 +221,22 @@ void Tofm::playRequest(const QString &kind, const QString &words)
 QString Tofm::status() const
 {
     if (!m_player->hasQueue() || m_player->current().isEmpty()) return {};
-    const QString artist = m_player->displaySubtitle();
-    return (m_player->playing() ? QStringLiteral("▶ ") : QStringLiteral("⏸ ")) + m_player->displayTitle()
-        + (artist.isEmpty() ? QString() : QStringLiteral(" · ") + artist);
+    return (m_player->playing() ? QStringLiteral("▶ ") : QStringLiteral("⏸ ")) + playingLine();
+}
+
+QString Tofm::playingLine(QString *station) const
+{
+    // Artist – Title, as everywhere a track is one line (PLAY-16).
+    const QVariantMap item = m_player->current();
+    QString artist = item.value("artist").toString(), title = item.value("title").toString();
+    if (station) station->clear();
+    if (!m_player->streamTitle().isEmpty()) {
+        if (station) *station = title;
+        const auto song = Player::splitStreamTitle(m_player->streamTitle());
+        artist = song ? song->first : QString();
+        title = song ? song->second : m_player->streamTitle();
+    }
+    return artist.isEmpty() ? title : artist + QStringLiteral(" – ") + title;
 }
 
 void Tofm::flash(const QString &message)

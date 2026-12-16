@@ -22,6 +22,13 @@ QString liveLabel(const QVariantMap &item)
     return show.isEmpty() ? live.value("stationName").toString()
                           : live.value("stationName").toString() + QStringLiteral(" · ") + show;
 }
+
+/** A queue item on one line: "Artist – Title", or the title alone (PLAY-16). */
+QString artistTitle(const QVariantMap &item)
+{
+    const QString artist = item.value("artist").toString(), title = item.value("title").toString();
+    return artist.isEmpty() ? title : artist + QStringLiteral(" – ") + title;
+}
 }
 
 QString Tofm::marquee(const QString &text, int width) const
@@ -54,16 +61,17 @@ Element Tofm::renderBar()
     const QString repeat = m_player->liveRadio() ? QString()
         : m_player->repeatMode() == Player::RepeatOne ? QStringLiteral("↻1")
         : m_player->repeatMode() == Player::RepeatAll ? QStringLiteral("↻ ") : QString();
-    const QString subtitle = m_player->displaySubtitle();
+    QString station;
+    const QString playing = playingLine(&station);
 
-    // The title gets what's left of the line after the state, the artist and the marks.
-    const int width = columns() - 4 - textColumns(subtitle) - 3 - 6 - (barCover() ? m_cover->columnsFor(3) + 1 : 0);
-    const QString title = marquee(m_player->displayTitle(), std::max(12, width));
+    // Artist – Title gets what's left of the line after the state, a stream's station and the marks.
+    const int width = columns() - 4 - textColumns(station) - 3 - 6 - (barCover() ? m_cover->columnsFor(3) + 1 : 0);
+    const QString title = marquee(playing, std::max(12, width));
 
     Element line1 = hbox({
         text(m_player->playing() ? " ▶ " : " ⏸ ") | color(Color::Green),
         text(str(title)) | bold,
-        text(subtitle.isEmpty() ? "" : "  " + str(subtitle)) | dim,
+        text(station.isEmpty() ? "" : "  " + str(station)) | dim,
         filler(),
         text(favorite ? "♥ " : "  ") | color(Color::Red),
         text(str(repeat) + " ") | color(Color::Cyan),
@@ -97,9 +105,7 @@ Element Tofm::renderBar()
     const int next = m_player->index() + 1;
     Element line3 = text("");
     if (next > 0 && next < items.size()) {
-        const QVariantMap upcoming = items[next].toMap();
-        line3 = hbox({text(" Next: ") | dim, text(str(upcoming.value("title").toString())),
-                      text("  " + str(upcoming.value("artist").toString())) | dim | flex_shrink, filler()});
+        line3 = hbox({text(" Next: ") | dim, text(str(artistTitle(items[next].toMap()))) | flex_shrink, filler()});
     }
     if (!barCover()) return vbox({line1, line2, line3});
     // A small cover beside the bar's three lines.
@@ -148,8 +154,7 @@ Element Tofm::renderNowPlaying(int height)
         const bool playing = i == m_player->index();
         Element line = hbox({
             text(playing ? " ▶ " : "   ") | color(Color::Green) | size(WIDTH, EQUAL, 3),
-            text(str(entry.value("title").toString())) | (playing ? bold : nothing) | flex_shrink,
-            text("  " + str(entry.value("artist").toString())) | dim | flex_shrink,
+            text(str(artistTitle(entry))) | (playing ? bold : nothing) | flex_shrink,
             filler(),
         });
         if (i == m_queueSelected) line = line | inverted;

@@ -137,7 +137,7 @@ export function NowPlaying() {
                 />
               )}
             </div>
-            {upNext && <p class="muted up-next">Up next: {upNext.title}{upNext.artist ? ` · ${upNext.artist}` : ""}</p>}
+            {upNext && <p class="muted up-next">Up next: {[upNext.artist, upNext.title].filter((x) => x).join(" – ")}</p>}
           </div>
         </div>
       </div>

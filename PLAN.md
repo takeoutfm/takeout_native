@@ -40,8 +40,6 @@ would notice. Fixing one updates its status table in the same commit.
 |---|---|---|
 | Say why a track can't play | watch | PLAY-12 |
 | Playback speed | Samsung TV (AVPlay's speeds are trick play, without sound) | VIDEO-8 |
-| A station's page; what's on each live station | Samsung TV | RADIO-14, FRESH |
-| A compilation's albums and their pages | Samsung TV | LIB-18 |
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |
 | Favorite an artist; the favorite artists list | watch | LIB-6, LIB-8 |
@@ -50,7 +48,7 @@ would notice. Fixing one updates its status table in the same commit.
 | Connect ListenBrainz | watch, Samsung TV (the Android TV's QR page) | LISTEN-5, LISTEN-8 |
 | Sizes and order on the Downloads page | watch | CACHE-17 |
 | Picture-in-picture for video and live TV | iOS (waits for VLCKit 4, still alpha; the Mac floats on top instead) | VIDEO-9, LIVE-13 |
-| Forced subtitles; DVD bitmap subtitles | Samsung TV (AVPlay gives no forced flag and draws no bitmap tracks: the first track in the language) | TRACKS-3, TRACKS-6 |
+| Forced subtitles; bitmap subtitles | Samsung TV (AVPlay gives no forced flag; it lists DVD bitmap tracks but draws nothing, and doesn't list Blu-ray PGS tracks at all; the first track in the language) | TRACKS-3, TRACKS-6 |
 | Tokens in a secure store | Samsung TV (the app's IndexedDB: Tizen has no secure store for web apps) | SIGN-6 |
 
 Deferred on the watch, as not useful there: search (LIB-12), editing playlists or showing them as
@@ -60,7 +58,7 @@ user's call): making and editing playlists (LIB-13) and Activity (LIB-14).
 Not done anywhere: the artist page's Tracks Like This.
 
 Albums in compilations (a compilation's discs browsed and played as the original albums): the
-server (0.34) and every app but the watch and the Samsung TV show a compilation's albums as the web does
+server (0.34) and every app but the watch show a compilation's albums as the web does
 (LIB-18: an Albums row whose cards open each album, Play disc on a disc outside an album), and Android Auto
 opens a compilation to Play all and its albums. **An album's own page** (a card
 opens it: Play, Shuffle, Add to queue, Download, its tracks; the card's menu plays it) is built

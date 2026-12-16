@@ -43,8 +43,8 @@ keeps current (FRESH-1–5; FRESH-6 for the relative-time row).
 |---|---|---|---|---|---|---|---|
 | Live: On Now and the guide | ✅ | ✅ | — | ✅ | ✅ | — | ✅ |
 | Live player (the slot's end, behind live) | ✅ | ✅ | — | ✅ | ✅ | — | ✅ |
-| Radio: what's on each live station | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — (no what's-on in its Radio) |
-| A live station's page | ✅ | ✅ | — | ✅ | ✅ | ✅ | — (no station page) |
+| Radio: what's on each live station | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| A live station's page | ✅ | ✅ | — | ✅ | ✅ | ✅ | ✅ (seen moving on at a track's end) |
 | A live station playing (queue, next, behind live) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Android Auto's Radio folder | ✅ | — | — | — | — | — | — |
 | Search results' live stations (what's on) | — | — | — | ✅ | — | — | — |

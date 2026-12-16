@@ -6,7 +6,8 @@ import { exitApp } from "./platform";
 import { usePages, type Page as PageInfo } from "./nav";
 import { Details } from "./screens/Details";
 import { Home } from "./screens/Home";
-import { AlbumPage, ArtistPage, MusicSection, PlaylistPage } from "./screens/Music";
+import { AlbumPage, ArtistPage, CompilationAlbumPage, MusicSection, PlaylistPage } from "./screens/Music";
+import { StationPage } from "./screens/Station";
 import { NowPlaying } from "./screens/NowPlaying";
 import { Live } from "./screens/Live";
 import { LivePlayer } from "./screens/LivePlayer";
@@ -173,6 +174,10 @@ function opened(p: PageInfo) {
       return <ArtistPage key={p.id} id={p.id} />;
     case "album":
       return <AlbumPage key={p.id} id={p.id} />;
+    case "compilationAlbum":
+      return <CompilationAlbumPage key={`${p.id}-${p.disc}`} id={p.id} disc={p.disc} />;
+    case "station":
+      return <StationPage key={p.id} id={p.id} />;
     case "playlist":
       return <PlaylistPage key={p.id} id={p.id} name={p.name} />;
     case "podcast":

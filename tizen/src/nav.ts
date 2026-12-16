@@ -12,6 +12,8 @@ export type Page =
   | { kind: "player"; id: string; startOver: boolean }
   | { kind: "artist"; id: string }
   | { kind: "album"; id: string }
+  | { kind: "compilationAlbum"; id: string; disc: number }
+  | { kind: "station"; id: string }
   | { kind: "playlist"; id: string; name: string }
   | { kind: "podcast"; id: string }
   | { kind: "nowPlaying" }

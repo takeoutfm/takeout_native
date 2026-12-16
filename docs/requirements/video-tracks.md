@@ -45,7 +45,7 @@ Decision: [003](../decisions/003-track-choices-by-language.md).
 |---|---|---|---|---|---|---|---|
 | TRACKS-1 embedded only | ✅ | ✅ | ✅ | ✅ | ✅ | — no video | ✅ |
 | TRACKS-2 audio labels | ⚠️ Media3's own menu names them | ✅ | ✅ | ✅ | — mpv's | — | ✅ |
-| TRACKS-3 subtitle labels | ⚠️ Media3's | ✅ | ✅ (Forced / SDH from the track's name: VLC has no flags) | ✅ | — mpv's | — | ⚠️ no forced flag; DVD bitmap tracks listed but not drawn |
+| TRACKS-3 subtitle labels | ⚠️ Media3's | ✅ | ✅ (Forced / SDH from the track's name: VLC has no flags) | ✅ | — mpv's | — | ⚠️ no forced flag; DVD bitmap tracks listed but not drawn; Blu-ray (PGS) tracks not listed at all (Jurassic World Rebirth) |
 | TRACKS-5 best audio | ✅ | ✅ | ✅ | ✅ | — mpv picks | — | ✅ |
 | TRACKS-6 subtitle language | ✅ (Media3's forced flag) | ✅ (the same) | ✅ (forced from the track's name) | ✅ (mpv's forced flag) | — mpv picks | — | ⚠️ the first track in the language (no forced flag) |
 | TRACKS-7 only the viewer's picks | ✅ | ✅ (own pickers) | ✅ | ✅ | — | — | ✅ |

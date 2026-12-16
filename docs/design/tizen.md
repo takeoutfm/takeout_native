@@ -315,7 +315,9 @@ the `globalThis` line (phase 2's build).
     the language as the `fourCC`) and draws nothing for them, and it gives no forced flag.
     The player takes the first track in the language picked last (the user's call, for now:
     no server change); Breaking Bad's first English track is a bitmap one, so it shows nothing
-    there. The menu numbers same-language tracks ("English 1", "English 2").
+    there. The menu numbers same-language tracks ("English 1", "English 2"). Blu-ray picture
+    subtitles (PGS, `hdmv_pgs_subtitle`) aren't listed at all: Jurassic World Rebirth's five
+    show no Subtitles button (2026-12-16).
 
 ### 4. Music, radio and podcasts (built 2026-12-15)
 
@@ -353,7 +355,26 @@ the `globalThis` line (phase 2's build).
   station in under a second, with its titles.
 - **Deferred** (the user's call): making and editing playlists (new, delete, add, remove), and
   Activity.
-- **Not done**: gapless (the gap is about 1.1 s); the compilation pages of LIB-18 (an album page lists all its tracks);
+- ~~A live station's page~~ (`screens/Station.tsx`, RADIO-14), as the Android TV's: what's on
+  across the top over its cover blurred (ON AIR, the station and show, the track, how far in,
+  Listen: Listening, Resume or Jump to Live while it's the station playing), then Up next as a
+  row of covers (a show's name where it starts, more as focus nears the end; Down from Listen
+  goes to the next song), then the shows coming up. A long press on a live station's card
+  opens it, as does the station's name on Now Playing; OK on a track plays it alone, a long
+  press plays, queues or ♥s it. What's on moves on as each track ends (checked against the
+  clock every 5 s while seen, at once when seen again), with a fresh schedule when the loaded
+  one runs short. The Radio tab's live cards show what's on (RADIO-1), fetched again as the
+  first of those tracks ends.
+- ~~Compilation albums~~ (LIB-18): an Albums row on a compilation's page (a card opens the
+  album's page, a long press plays, shuffles or queues it), disc headings naming the album, Play
+  Disc on a disc outside an album, a track playing on to the end of its album or disc; the
+  album's page (`CompilationAlbumPage`): cover, name, year, "From …", Play, Shuffle, Add to
+  Queue, the artist, its tracks.
+- On the Frame (takeout.fm, listens held back): a station's page in 0.5–2 s, moving on at a
+  track's end, 38 → 80 cards loaded as focus moved along; Anno Domini and Legacy as LIB-18 has
+  them, Tyr's page and a track there queueing Tyr's 9 tracks. Not seen: show markers and Coming
+  up (takeout.fm's stations have no shows), Play Disc (no unmatched disc there).
+- **Not done**: gapless (the gap is about 1.1 s);
   Art Mode with music playing (phase 0: the platform pauses it). Radio can't be tried on the
   dev server: its Takeout (0.29.6) predates the station schedule the core asks for.
 
@@ -398,7 +419,7 @@ Mode); never act on a timer without checking the clock.
 - ~~A **Samsung TV** column in every requirements status table~~ (the Android TV's stays
   "TV"), with the rules that don't apply marked — (downloads and the cache, picture-in-picture,
   the system's media controls: the remote's media keys go to the app); ~~the open cells in
-  `PLAN.md`'s gaps~~ (speed, a station's page, compilation pages, the Track Activity switch
+  `PLAN.md`'s gaps~~ (speed, a station's page and compilation pages (both since added), the Track Activity switch
   (since added to Profile, off by default as on the Android TV), connecting ListenBrainz, marking an episode played, forced and bitmap subtitles, tokens in
   IndexedDB).
 - ~~A row for the app in `PLAN.md` and `architecture.md`, `CLAUDE.md`'s commands and devices.~~

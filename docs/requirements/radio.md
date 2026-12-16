@@ -61,7 +61,7 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 
 | Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
 |---|---|---|---|---|---|---|---|
-| RADIO-1 live and streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| RADIO-1 live and streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (what's on, on each live card; seen) |
 | RADIO-2 streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | RADIO-2 a failed stream tries its next source | ⚠️ written (StreamFallback), not yet seen failing over | ⚠️ the same (shared service) | ⚠️ the same (shared service) | ✅ (seen failing over on the Mac, `-failFirstSource YES`) | ✅ (the shared player; `TAKEOUTFM_FAIL_FIRST_SOURCE=1`) | ✅ (seen failing over, `TAKEOUTFM_FAIL_FIRST_SOURCE=1`) | ⚠️ written (the shared calls), not yet seen failing over |
 | RADIO-3/4 streams | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -71,4 +71,4 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-10/11 live controls | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ | ✅ |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) | ✅ |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) | ❌ |
+| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) | ✅ (a long press on a live station, or its name in Now Playing; seen on the Frame; shows and Coming up not seen: takeout.fm has none) |

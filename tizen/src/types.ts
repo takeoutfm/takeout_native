@@ -168,6 +168,7 @@ export interface Album {
   year: string;
   coverUri: string;
   type: string;
+  compilation?: boolean;
 }
 
 export interface Track {
@@ -201,6 +202,99 @@ export interface AlbumDetails {
   tracks: Track[];
   discCount: number;
   similar: Album[];
+  /** A compilation's albums (LIB-18), in disc order; empty for anything else. */
+  albums: CompilationAlbum[];
+}
+
+/** An album within a compilation: its discs there, and the release they matched (not one to open). */
+export interface CompilationAlbum {
+  disc: number;
+  discCount: number;
+  album: Album;
+  /** Its discs whose heading already names it (untitled, or titled with its name). */
+  namedDiscs: number[];
+}
+
+/** The compilation album [disc] is part of, or null. */
+export function albumOf(d: AlbumDetails, disc: number): CompilationAlbum | null {
+  return d.albums.find((a) => disc >= a.disc && disc < a.disc + a.discCount) ?? null;
+}
+
+// ---- Live radio (RADIO-1, RADIO-14) ----
+
+/** A track scheduled on a live station; times are the server's, in epoch ms. */
+export interface RadioTrack {
+  startMs: number;
+  endMs: number;
+  title: string;
+  artist: string;
+  album: string;
+  imageUri: string;
+  uri: string;
+  etag: string;
+  /** "t-<id>", for queueing it alone and ♥. */
+  trackId: string;
+  show: string;
+}
+
+export interface RadioShow {
+  name: string;
+  imageUri: string;
+  description: string;
+}
+
+export interface RadioSchedule {
+  stationId: string;
+  name: string;
+  imageUri: string;
+  tracks: RadioTrack[];
+  shows: RadioShow[];
+  /** The server's clock minus the device's when fetched. */
+  skewMs: number;
+}
+
+/** One airing of a show (server times). */
+export interface ShowAiring {
+  name: string;
+  imageUri: string;
+  description: string;
+  startMs: number;
+  endMs: number;
+}
+
+export interface StationPageData {
+  station: Station;
+  schedule: RadioSchedule;
+  comingUp: ShowAiring[];
+}
+
+export interface ScheduleRow {
+  kind: "Hour" | "Show" | "Track";
+  startMs: number;
+  endMs: number;
+  track: RadioTrack | null;
+  show: ShowAiring | null;
+}
+
+/** What's on now and the rows after it (the core's `laterRows`). */
+export interface LaterRows {
+  on: RadioTrack | null;
+  show: ShowAiring | null;
+  rows: ScheduleRow[];
+}
+
+export interface OnNow {
+  stationId: string;
+  track: RadioTrack;
+  offsetMs: number;
+  next: RadioTrack | null;
+  show: RadioShow | null;
+}
+
+/** What's on every live station (by station id), and when the first of those tracks ends (device clock). */
+export interface RadioNow {
+  stations: Record<string, OnNow>;
+  refreshAtMs: number;
 }
 
 export interface Station {

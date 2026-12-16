@@ -4,6 +4,7 @@ import { focus } from "../focus";
 import { interceptKeys } from "../keys";
 import { setScreenSaver } from "../platform";
 import { music, useMusic } from "../player/music";
+import { open } from "../nav";
 import { Dialog } from "../ui/Dialog";
 
 const hideAfterMs = 6000;
@@ -109,6 +110,12 @@ export function NowPlaying() {
               {!liveRadio && !stream && !podcast && (
                 <button class="button focusable" tabIndex={-1} onClick={() => music.cycleRepeat()}>
                   {m.repeat === "off" ? "Repeat: Off" : m.repeat === "all" ? "Repeat: All" : "Repeat: One"}
+                </button>
+              )}
+              {liveRadio && item.live && (
+                // RADIO-14: the station's page, from its name here.
+                <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "station", id: item.live!.stationId })}>
+                  {item.live.stationName}
                 </button>
               )}
               {m.items.length > 1 && (

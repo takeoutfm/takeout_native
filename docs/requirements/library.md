@@ -69,8 +69,7 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
     compilation's), name and year; selecting one opens **the album's page** (below; until an
     app has it, selecting one plays the album). The matched release usually isn't in the library, so the
     page is made from the compilation's discs, not the release;
-  - **the album's page** (every app with the Albums row; built on Mac/iOS, planned for the
-    rest): its cover, name and year, the artist, "From *Anno Domini:
+  - **the album's page** (every app with the Albums row): its cover, name and year, the artist, "From *Anno Domini:
     1989–1995*", **Play**, **Shuffle**, **Add to queue** and **Download** (not on the TV, which has no downloads), and its tracks
     ("Disc 1 of 2" headings when it spans several discs). Its download is a group of its own
     on the Downloads page, named and covered as the album. The card's menu (right-click, long
@@ -128,8 +127,8 @@ and TV, search, favorites, playlists, activity, and browsing offline. Design:
 | LIB-3 recommendation lists | ✅ | ✅ tabs | — | ✅ rows on Watch (not yet seen: this server has none) | ✅ rows on Watch (not yet seen: the same) | ✅ a Recommended section (the same) | ✅ sections |
 | LIB-4–7 music browsing | ✅ | ✅ | ⚠️ albums, artists, playlists only | ✅ | ✅ | ✅ | ✅ |
 | LIB-7 disc names on multi-disc releases | ✅ | ✅ | — (no disc headings) | ✅ (seen on the iPhone simulator: Legacy) | ✅ | ✅ | ✅ |
-| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play disc on a disc outside an album (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy; the quieter headings in Legacy: no buttons on its albums' discs, Long Road Out of Eden's two included; the same on the Mac) | ✅ (seen) | ✅ Albums rows (Enter opens, `a` adds), Play disc on a disc outside an album (seen) | ❌ (an album page lists all its tracks) |
-| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download on the phone) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) | ❌ (no compilation pages) |
+| LIB-18 a compilation's albums | ✅ (seen: Anno Domini; an album plays its own tracks with its own cover) | ✅ Play disc on a disc outside an album (seen on the Chromecast) | — (no disc headings) | ✅ (seen on the iPhone simulator: Anno Domini, Legacy; the quieter headings in Legacy: no buttons on its albums' discs, Long Road Out of Eden's two included; the same on the Mac) | ✅ (seen) | ✅ Albums rows (Enter opens, `a` adds), Play disc on a disc outside an album (seen) | ✅ Albums row, headings (seen on the Frame: Anno Domini, Legacy); Play disc on a disc outside an album not yet seen (none on takeout.fm) |
+| LIB-18 the album's page, its download | ✅ (the emulator: Desperado, Long Road Out of Eden's two discs, the card's long-press menu; Download on the phone) | ✅ no Download; Play and Artist, as its other albums (seen on the Chromecast) | — | ✅ (the iPhone simulator: Tyr and Long Road Out of Eden's two discs, Tyr downloaded as its own group; the Mac built, not seen) | ✅ (seen) | ✅ Enter opens it, `a` adds it (seen) | ✅ no Download; the card's long press plays, shuffles or queues it (seen: Tyr) |
 | LIB-6 favorite artist | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | LIB-6 one action row, ⋯ for the rest; ♥ in the header; no Popular mix | ✅ | — | — | ✅ | ✅ (the toolbar's actions, ♥ on the header) | ✅ (rows: ♥, then the actions in order) | — |
 | LIB-6 action row: text only when that fits more; buttons fill the row | ✅ | — | — | ✅ (the iPhone 17 Pro: all four, text only; the Mac: icons, filling the row) | — (Kirigami's toolbar) | — | — |

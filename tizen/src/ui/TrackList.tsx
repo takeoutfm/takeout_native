@@ -1,4 +1,4 @@
-import { Fragment } from "preact";
+import { Fragment, type ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { core } from "../core";
 import { music, type MusicQueue, type QueueItem } from "../player/music";
@@ -29,7 +29,8 @@ export function trackItem(trackId: string): () => Promise<QueueItem | null> {
 export function TrackList({ rows, onPlay, headings, playingKey }: {
   rows: TrackRow[];
   onPlay: (index: number) => void;
-  headings?: Record<number, string>;
+  /** A string is drawn as a disc heading; anything else as it is. */
+  headings?: Record<number, ComponentChildren>;
   playingKey?: string | null;
 }) {
   const [menu, setMenu] = useState<TrackRow | null>(null);
@@ -37,7 +38,7 @@ export function TrackList({ rows, onPlay, headings, playingKey }: {
     <div class="tracks" data-group>
       {rows.map((row, i) => (
         <Fragment key={row.key}>
-          {headings?.[i] && <h3 class="disc">{headings[i]}</h3>}
+          {headings?.[i] != null && (typeof headings[i] === "string" ? <h3 class="disc">{headings[i]}</h3> : headings[i])}
           <Row row={row} playing={!!row.etag && row.etag === playingKey} onPlay={() => onPlay(i)} onMenu={() => setMenu(row)} />
         </Fragment>
       ))}

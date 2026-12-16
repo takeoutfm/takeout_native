@@ -1,9 +1,11 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { core, useCall, useWatch } from "../core";
 import { open } from "../nav";
 import { music, playQueue, useMusic, type MusicQueue } from "../player/music";
 import {
   albumCard,
+  albumOf,
   artistCard,
   stationCard,
   tile,
@@ -11,14 +13,18 @@ import {
   type AlbumDetails,
   type Artist,
   type ArtistDetails,
+  type CompilationAlbum,
   type HeardSong,
   type MusicFavorites,
   type MusicPlaylist,
   type PlayedQueue,
+  type RadioNow,
+  type Station,
   type StationGroup,
   type Track,
   type VideoCard,
 } from "../types";
+import { Dialog } from "../ui/Dialog";
 import { Grid } from "../ui/Grid";
 import { Row } from "../ui/Row";
 import { TrackList, trackItem, type TrackRow } from "../ui/TrackList";
@@ -157,16 +163,75 @@ function Playlists() {
   );
 }
 
+/**
+ * Radio (RADIO-1): Live Radio, then Stations. A live station's card is what's on: the track's
+ * cover, the station (and show) and "Artist – Title", fetched again as the first of those tracks
+ * ends; a long press opens its page (RADIO-14).
+ */
 function Radio() {
   const groups = useCall<StationGroup[]>("radio");
+  const onNow = useRadioNow(!!groups.value?.some((g) => g.kind === "Live" && g.stations.length > 0));
   if (groups.error && !groups.value) return <p class="error pad">Can't load radio: {groups.error.message || groups.error.kind}.</p>;
+  const card = (s: Station) => {
+    const on = onNow?.stations[s.id];
+    if (!on) return stationCard(s);
+    const line = on.track.artist ? `${on.track.artist} – ${on.track.title}` : on.track.title;
+    return tile(s.id, [s.name, on.show?.name].filter((x) => x).join(" · "), line, on.track.imageUri || on.show?.imageUri || s.imageUri);
+  };
   return (
     <>
       {groups.value?.map((g) => (
-        <Row key={g.kind} title={g.kind === "Live" ? "Live Radio" : "Stations"} square cards={g.stations.map(stationCard)} onOpen={playStation} />
+        <Row
+          key={g.kind}
+          title={g.kind === "Live" ? "Live Radio" : "Stations"}
+          square
+          cards={g.stations.map(card)}
+          onOpen={playStation}
+          onMenu={g.kind === "Live" ? openStation : undefined}
+        />
       ))}
     </>
   );
+}
+
+export const openStation = (card: VideoCard) => open({ kind: "station", id: card.id });
+
+/**
+ * What's on every live station, fetched again when the first of those tracks ends (a minute
+ * after a failure), only while the page is seen, and at once when it's seen again.
+ */
+function useRadioNow(wanted: boolean): RadioNow | null {
+  const [now, setNow] = useState<RadioNow | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let timer = 0;
+    let gone = false;
+    const fetch = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      core.call<RadioNow>("radioNow").then(
+        (r) => {
+          if (gone) return;
+          setNow(r);
+          const wait = r.refreshAtMs > 0 ? r.refreshAtMs - Date.now() : 60_000;
+          timer = window.setTimeout(fetch, Math.max(2000, Math.min(wait, 10 * 60_000)));
+        },
+        () => {
+          if (!gone) timer = window.setTimeout(fetch, 60_000);
+        },
+      );
+    };
+    fetch();
+    document.addEventListener("visibilitychange", fetch);
+    window.addEventListener("takeout:page-shown", fetch);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", fetch);
+      window.removeEventListener("takeout:page-shown", fetch);
+    };
+  }, [wanted]);
+  return now;
 }
 
 /** Rows for tracks; [numbered] shows the track number (an album), else the album. */
@@ -229,20 +294,38 @@ export function ArtistPage({ id }: { id: string }) {
   );
 }
 
-/** An album (tv.md, Album page): cover, facts, Play, Shuffle, Artist; tracks by disc; similar. */
+/**
+ * An album (tv.md, Album page): cover, facts, Play, Shuffle, Artist; tracks by disc; similar.
+ * A compilation (LIB-18) has an Albums row after the header: each card opens the album's page,
+ * a long press plays, shuffles or queues it. Its disc headings name the album a disc is part of
+ * ("Disc 2: Desperado · 1973"); a disc outside an album has Play Disc; a track plays on to the
+ * end of its album, or its disc, not into the next.
+ */
 export function AlbumPage({ id }: { id: string }) {
   const details = useCall<AlbumDetails>("albumDetails", { albumId: id }, [id]);
   const playing = useMusic().current?.etag ?? null;
+  const [menu, setMenu] = useState<CompilationAlbum | null>(null);
   const d = details.value;
   if (details.error && !d) return <div class="screen"><p class="error">Can't load this album: {details.error.message || details.error.kind}.</p></div>;
   if (!d) return <div class="screen" />;
   const a = d.album;
-  const headings: Record<number, string> = {};
+  const albums = d.albums ?? [];
+  const compilation = albums.length > 0;
+  const headings: Record<number, ComponentChildren> = {};
   if (d.discCount > 1) {
     d.tracks.forEach((t, i) => {
-      if (i === 0 || d.tracks[i - 1].discNum !== t.discNum) headings[i] = t.discTitle || `Disc ${t.discNum}`;
+      if (i > 0 && d.tracks[i - 1].discNum === t.discNum) return;
+      headings[i] = compilation ? <DiscHeading d={d} disc={t.discNum} title={t.discTitle} albumId={id} /> : t.discTitle || `Disc ${t.discNum}`;
     });
   }
+  const playTrack = (i: number) => {
+    if (!compilation) return playAndShow("albumQueue", { albumId: id, startIndex: i });
+    const disc = d.tracks[i].discNum;
+    const inAlbum = albumOf(d, disc);
+    const first = inAlbum ? inAlbum.disc : disc;
+    const last = inAlbum ? inAlbum.disc + inAlbum.discCount - 1 : disc;
+    playAndShow("discsQueue", { albumId: id, firstDisc: first, lastDisc: last, startIndex: i - Math.max(0, d.tracks.findIndex((t) => t.discNum === first)) });
+  };
   const facts = [a.artist, a.year, a.type, `${d.tracks.length} track${d.tracks.length === 1 ? "" : "s"}`].filter((x) => x);
   return (
     <div class="screen details music-page">
@@ -262,13 +345,129 @@ export function AlbumPage({ id }: { id: string }) {
             </div>
           </div>
         </div>
-        <TrackList
-          rows={trackRows(d.tracks, true, a.artist)}
-          headings={headings}
-          playingKey={playing}
-          onPlay={(i) => playAndShow("albumQueue", { albumId: id, startIndex: i })}
-        />
+        {compilation && (
+          <Row
+            title="Albums"
+            square
+            cards={albums.map((c) => tile(String(c.disc), c.album.name, c.album.year, c.album.coverUri || a.coverUri))}
+            onOpen={(card) => open({ kind: "compilationAlbum", id, disc: Number(card.id) })}
+            onMenu={(card) => setMenu(albums.find((c) => String(c.disc) === card.id) ?? null)}
+          />
+        )}
+        <TrackList rows={trackRows(d.tracks, true, a.artist)} headings={headings} playingKey={playing} onPlay={playTrack} />
         <Row title="Similar Albums" square cards={d.similar.map(albumCard)} onOpen={openAlbum} />
+      </div>
+      {menu && <DiscsMenu albumId={id} album={menu} onClose={() => setMenu(null)} />}
+    </div>
+  );
+}
+
+/**
+ * A compilation's disc heading (LIB-18): a disc whose title is its album's (or untitled) says the
+ * album in the heading ("Disc 2: Desperado · 1973", "Disc 4: Long Road Out of Eden · disc 2 of 2");
+ * a differently titled one keeps the album's line under it; a disc outside an album has Play Disc.
+ */
+function DiscHeading({ d, disc, title, albumId }: { d: AlbumDetails; disc: number; title: string; albumId: string }) {
+  const inAlbum = albumOf(d, disc);
+  const named = !!inAlbum && inAlbum.namedDiscs.indexOf(disc) >= 0;
+  const part = inAlbum && inAlbum.discCount > 1 ? `disc ${disc - inAlbum.disc + 1} of ${inAlbum.discCount}` : "";
+  let heading: string;
+  if (named && inAlbum) {
+    const base = `Disc ${disc}: ${title || inAlbum.album.name}`;
+    heading = part ? `${base} · ${part}` : inAlbum.album.year ? `${base} · ${inAlbum.album.year}` : base;
+  } else {
+    heading = title ? `Disc ${disc}: ${title}` : `Disc ${disc}`;
+  }
+  const line = inAlbum && !named ? [[inAlbum.album.name, inAlbum.album.year].filter((x) => x).join(" · "), part].filter((x) => x).join(" · ") : "";
+  return (
+    <div class="disc-head">
+      <h3 class="disc">
+        {heading}
+        {!inAlbum && (
+          <button
+            class="button small focusable"
+            tabIndex={-1}
+            onClick={() => playAndShow("discsQueue", { albumId, firstDisc: disc, lastDisc: disc, startIndex: 0 })}
+          >
+            Play Disc
+          </button>
+        )}
+      </h3>
+      {line && <p class="muted disc-line">{line}</p>}
+    </div>
+  );
+}
+
+/** A compilation album card's long press: Play, Shuffle, Add to Queue. */
+function DiscsMenu({ albumId, album, onClose }: { albumId: string; album: CompilationAlbum; onClose: () => void }) {
+  const args = { albumId, firstDisc: album.disc, lastDisc: album.disc + album.discCount - 1, startIndex: 0, title: album.album.name };
+  const go = (f: () => void) => {
+    onClose();
+    f();
+  };
+  return (
+    <Dialog title={album.album.name} onCancel={onClose}>
+      <p class="muted">{[album.album.artist, album.album.year].filter((x) => x).join(" · ")}</p>
+      <div class="buttons">
+        <button class="button primary focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args))}>Play</button>
+        <button class="button focusable" tabIndex={-1} onClick={() => go(() => playAndShow("discsQueue", args, true))}>Shuffle</button>
+        <button class="button focusable" tabIndex={-1} onClick={() => go(() => enqueueDiscs(args))}>Add to Queue</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function enqueueDiscs(args: object) {
+  void core.call<MusicQueue>("discsQueue", args).then((q) => q.items.length > 0 && music.enqueue(q.items, true), () => {});
+}
+
+/**
+ * One album within a compilation (LIB-18): its own cover, name and year, the artist, "From
+ * <compilation>", Play, Shuffle and Add to Queue for just its discs, and their tracks ("Disc 1
+ * of 2" headings when it spans several). Made from the compilation's details, as the matched
+ * release usually isn't in the library.
+ */
+export function CompilationAlbumPage({ id, disc }: { id: string; disc: number }) {
+  const details = useCall<AlbumDetails>("albumDetails", { albumId: id }, [id]);
+  const playing = useMusic().current?.etag ?? null;
+  const d = details.value;
+  if (details.error && !d) return <div class="screen"><p class="error">Can't load this album: {details.error.message || details.error.kind}.</p></div>;
+  if (!d) return <div class="screen" />;
+  const shown = (d.albums ?? []).find((c) => c.disc === disc);
+  if (!shown) return <div class="screen"><p class="error">This album isn't on the compilation any more.</p></div>;
+  const last = shown.disc + shown.discCount - 1;
+  const tracks = d.tracks.filter((t) => t.discNum >= disc && t.discNum <= last);
+  const args = (startIndex: number) => ({ albumId: id, firstDisc: disc, lastDisc: last, startIndex, title: shown.album.name });
+  const headings: Record<number, string> = {};
+  if (shown.discCount > 1) {
+    tracks.forEach((t, i) => {
+      if (i > 0 && tracks[i - 1].discNum === t.discNum) return;
+      const number = `Disc ${t.discNum - disc + 1} of ${shown.discCount}`;
+      headings[i] = shown.namedDiscs.indexOf(t.discNum) >= 0 || !t.discTitle ? number : `${number}: ${t.discTitle}`;
+    });
+  }
+  const artist = d.album.artist || shown.album.artist;
+  return (
+    <div class="screen details music-page">
+      {d.backgroundUri && <img class="backdrop" src={d.backgroundUri} alt="" />}
+      <div class="details-scroll">
+        <div class="album-head">
+          {(shown.album.coverUri || d.album.coverUri) && <img class="cover" src={shown.album.coverUri || d.album.coverUri} alt="" />}
+          <div>
+            <h1>{shown.album.name}</h1>
+            <p class="facts-line">{[artist, shown.album.year, `${tracks.length} track${tracks.length === 1 ? "" : "s"}`].filter((x) => x).join("  ·  ")}</p>
+            <p class="muted">From {d.album.name}</p>
+            <div class="buttons" data-group>
+              <button class="button primary focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0))}>Play</button>
+              <button class="button focusable" tabIndex={-1} onClick={() => playAndShow("discsQueue", args(0), true)}>Shuffle</button>
+              <button class="button focusable" tabIndex={-1} onClick={() => enqueueDiscs(args(0))}>Add to Queue</button>
+              {d.artistId && (
+                <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "artist", id: d.artistId })}>{artist}</button>
+              )}
+            </div>
+          </div>
+        </div>
+        <TrackList rows={trackRows(tracks, true, artist)} headings={headings} playingKey={playing} onPlay={(i) => playAndShow("discsQueue", args(i))} />
       </div>
     </div>
   );

@@ -14,7 +14,8 @@ const hideAfterMs = 6000;
 /**
  * Now Playing as a picture on the wall (docs/design/tizen.md): a large cover over the artist's
  * background, the titles and a thin progress line; the controls fade after a few seconds without
- * a key and come back with any. Music: previous, play, next, repeat, queue, favorite. A podcast:
+ * a key and come back with any, and what stays slides down over 1.2 s to sit centred beside the
+ * cover (PLAY-17). Music: previous, play, next, repeat, queue, favorite. A podcast:
  * back 10 s, play, ahead 30 s. A live station: play / pause only, and Jump to Live when behind.
  * Back leaves the music playing.
  */
@@ -22,6 +23,9 @@ export function NowPlaying() {
   const m = useMusic();
   const page = useRef<HTMLDivElement>(null);
   const [controls, setControls] = useState(true);
+  // How far what stays slides down as the controls fade, to sit centred beside the cover.
+  const [shift, setShift] = useState(0);
+  const text = useRef<HTMLDivElement>(null);
   const [queue, setQueue] = useState(false);
   const favorites = useWatch<string[]>("favoriteTracks");
   const hide = useRef(0);
@@ -55,6 +59,15 @@ export function NowPlaying() {
   }, [m.playing]);
   useEffect(() => {
     if (!controls) {
+      // Half of what fades: from the last line that stays to the bottom of the text.
+      // In layout pixels: the page is drawn at 1920×1080 and scaled to the window (on the TV, 1:1).
+      const box = text.current;
+      const kept = box?.querySelector(".np-controls")?.previousElementSibling?.getBoundingClientRect();
+      if (box && kept) {
+        const r = box.getBoundingClientRect();
+        const scale = box.offsetHeight > 0 ? r.height / box.offsetHeight : 1;
+        setShift(Math.max(0, r.bottom - kept.bottom) / scale / 2);
+      }
       // Hidden: focus waits on play, so the next OK pauses or plays.
       const play = page.current?.querySelector<HTMLElement>(".play-pause");
       if (play) focus(play);
@@ -77,7 +90,7 @@ export function NowPlaying() {
       <div class="np-shade" />
       <div class="np-main">
         {item.imageUri && <img class="np-cover" src={item.imageUri} alt="" />}
-        <div class="np-text">
+        <div class="np-text" ref={text} style={{ transform: controls ? "translateY(0)" : `translateY(${shift}px)` }}>
           <h1>{m.title}</h1>
           <p class="np-artist">{m.subtitle}</p>
           {!stream && item.album && <p class="muted">{item.album}</p>}

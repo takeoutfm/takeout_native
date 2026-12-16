@@ -149,7 +149,8 @@ goes up one level), with Samsung's navigation and a look for the Frame. Mockup (
 - **Now Playing as a picture on the wall**: a large cover on a background taken from the
   cover's colour; the controls (previous, back 10 s, play/pause, ahead 30 s, next, queue) and
   Up next fade after a few seconds without a key, leaving the cover, the titles and a thin
-  progress line. Radio and podcasts the same.
+  progress line, which slide down over 1.2 s (a CSS transform) to sit centred beside the cover.
+  Radio and podcasts the same.
 - **The look**: dark, one amber accent, Space Grotesk headings, Inter text; large type and
   darker greys than JetStream's for the Frame's matte screen (checked on the TV in phase 2).
   Focus is a white outline and a small scale. No large blurs or heavy animation: the TV's CPU
@@ -359,7 +360,7 @@ the `globalThis` line (phase 2's build).
   and progress, following the core's progress), playing from an episode resumes it; a long
   press on an episode adds Mark as Played or Unplayed to Play Next and Add to Queue.
 - ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
-  the controls fade after 6 s. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
+  the controls fade after 6 s and what stays slides to the middle. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
   −10 s, Play, +30 s; a live station: Play only, and Jump to Live when behind. The mini player
   sits at the bottom right of the sections.
 - On the Frame (takeout.fm, with listens, history and progress held back): an album played

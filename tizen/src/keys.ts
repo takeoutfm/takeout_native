@@ -1,4 +1,5 @@
-// The remote's keys for the whole app: the arrows move focus (focus.ts), Enter clicks, and
+// The remote's keys for the whole app: the arrows move focus (focus.ts), Enter clicks (a long
+// press sends `longpress` to the focused element instead: Samsung's remote has no menu key), and
 // Back and the media keys go to whoever registered last (a dialog over a page over the shell).
 
 import { current, move, type Direction } from "./focus";
@@ -28,12 +29,37 @@ export function onKey(handler: Handler): () => void {
   };
 }
 
+const interceptors: Handler[] = [];
+
+/**
+ * Every key goes first to the newest of these (the player: with its controls hidden, Left and
+ * Right seek); returning true keeps it from the rest.
+ */
+export function interceptKeys(handler: Handler): () => void {
+  interceptors.push(handler);
+  return () => {
+    const i = interceptors.lastIndexOf(handler);
+    if (i >= 0) interceptors.splice(i, 1);
+  };
+}
+
 /** What happens when an arrow finds nothing that way (Left opens the menu). */
 export function onEdge(handler: (direction: Direction) => void) {
   edge = handler;
 }
 
+/** How long Enter is held for a long press. */
+const longPressMs = 600;
+let enterDown: { target: HTMLElement | null; long: boolean; timer: number } | null = null;
+
 export function listen() {
+  document.addEventListener("keyup", (e) => {
+    if (keyOf(e) !== "enter" || !enterDown) return;
+    const { target, long, timer } = enterDown;
+    enterDown = null;
+    clearTimeout(timer);
+    if (!long && target && target === current()) target.click();
+  });
   document.addEventListener("keydown", (e) => {
     const key = keyOf(e);
     if (!key) return;
@@ -41,15 +67,37 @@ export function listen() {
     if (typing && (key === "left" || key === "right")) return; // moves the caret
     if (typing && key === "enter") return; // the input's own Enter
     e.preventDefault();
+    const top = interceptors[interceptors.length - 1];
+    if (top && !(e.repeat && key === "enter") && top(key)) return;
+    // A focused element with `data-arrows` (a seek bar) takes Left and Right itself.
+    const focused = current();
+    if (focused?.hasAttribute("data-arrows") && (key === "left" || key === "right")) {
+      focused.dispatchEvent(new CustomEvent("arrow", { detail: key }));
+      return;
+    }
+    if (key === "enter") {
+      // Held, the remote repeats keydown: only the first counts. Enter acts on release, so a
+      // long press can be told from a press.
+      if (enterDown) return;
+      const target = current();
+      const held = {
+        target,
+        long: false,
+        // A handler takes the long press by calling preventDefault; else release still clicks.
+        timer: window.setTimeout(() => {
+          const event = new CustomEvent("longpress", { bubbles: true, cancelable: true });
+          held.long = !!target && !target.dispatchEvent(event);
+        }, longPressMs),
+      };
+      enterDown = held;
+      return;
+    }
     switch (key) {
       case "up":
       case "down":
       case "left":
       case "right":
         if (!move(key)) edge(key);
-        return;
-      case "enter":
-        current()?.click();
         return;
       case "back":
         for (let i = backs.length - 1; i >= 0; i--) if (backs[i]()) return;

@@ -346,6 +346,14 @@ open class CoreCalls(private val core: BridgeCore) {
         call("videoDetails") { a -> core.video.details(a.get("id")) }
         call("person") { a -> core.video.person(a.get("personId")) }
         call("videoSearch") { a -> core.video.search(a.get("query")) }
+        /** The player's audio tracks (mpv's, AVPlay's): the shared labels and the best one to play. */
+        call("audioTracks") { a ->
+            audioTracks(a.get<List<PlayerAudioTrack>>("tracks"), a.get<String?>("preferredLanguage", null))
+        }
+        /** The subtitle track for a new title in the language picked last; null for none in it. */
+        call("subtitleTrack") { a ->
+            subtitleTrack(a.get<List<PlayerSubtitleTrack>>("tracks"), a.get("language"))
+        }
         action("setVideoFavorite") { a -> core.video.setFavorite(a.get("path"), a.get("favorite")) }
 
         // ---- Progress, Recently Played and listens ----

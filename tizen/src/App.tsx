@@ -3,11 +3,17 @@ import { core, useWatch } from "./core";
 import { current, focusFirst, topScope } from "./focus";
 import { onBack, onEdge } from "./keys";
 import { exitApp } from "./platform";
+import { usePages, type Page as PageInfo } from "./nav";
+import { Details } from "./screens/Details";
 import { Home } from "./screens/Home";
 import { Later } from "./screens/Later";
+import { Favorites, GenrePage, Movies, Recommendation, Search, Shows } from "./screens/Library";
+import { Person } from "./screens/Person";
+import { Player } from "./screens/Player";
 import { Profile } from "./screens/Profile";
 import { SignIn } from "./screens/SignIn";
 import type { LibraryIndex, SessionInfo } from "./types";
+import { Page } from "./ui/Page";
 import { SideMenu, type Section } from "./ui/SideMenu";
 
 const profile: Section = { id: "profile", label: "Profile", icon: "profile" };
@@ -23,6 +29,7 @@ function sectionsOf(library: LibraryIndex | null | undefined): Section[] {
   ];
   if (library?.hasMovies) s.push({ id: "movies", label: "Movies", icon: "movies" });
   if (library?.hasShows) s.push({ id: "shows", label: "Shows", icon: "shows" });
+  if (library?.hasMovies || library?.hasShows) s.push({ id: "favorites", label: "Favorites", icon: "star" });
   if (library?.hasMusic) s.push({ id: "music", label: "Music", icon: "music" });
   if (library?.hasPodcasts) s.push({ id: "podcasts", label: "Podcasts", icon: "podcasts" });
   if (library?.hasGuide) s.push({ id: "live", label: "Live", icon: "live" });
@@ -42,6 +49,7 @@ function Shell({ session }: { session: SessionInfo }) {
   const [section, setSection] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = sectionsOf(library);
+  const pages = usePages();
 
   // The library: saved, so the menu is right at once, then refreshed (tv.md: on launch, and on
   // coming back if older than 30 s).
@@ -83,13 +91,16 @@ function Shell({ session }: { session: SessionInfo }) {
     });
   }, []);
 
-  // A new section: its first focusable, once there is one (rows arrive after the page draws).
+  // A section's first focusable once there is one (rows arrive after the page draws), and
+  // again whenever what had focus goes (a row redrawn), while the section is what's in front.
   useEffect(() => {
     const page = document.getElementById("content");
-    if (menuOpen || !page || current() || focusFirst(page)) return;
-    const watcher = new MutationObserver(() => {
-      if (current() || focusFirst(page)) watcher.disconnect();
-    });
+    if (menuOpen || !page) return;
+    const refocus = () => {
+      if (!topScope() && !current()) focusFirst(page);
+    };
+    refocus();
+    const watcher = new MutationObserver(refocus);
     watcher.observe(page, { childList: true, subtree: true });
     return () => watcher.disconnect();
   }, [section, menuOpen]);
@@ -100,19 +111,47 @@ function Shell({ session }: { session: SessionInfo }) {
   }
 
   return (
-    <div class={menuOpen ? "shell menu-open" : "shell"}>
-      <SideMenu sections={sections} profile={profile} current={section} open={menuOpen} onPick={pick} />
-      <main id="content" key={section} data-remember>
-        {page(section, session, library, sections)}
-      </main>
-    </div>
+    <>
+      <div class={`shell${menuOpen ? " menu-open" : ""}${pages.length > 0 ? " covered" : ""}`}>
+        <SideMenu sections={sections} profile={profile} current={section} open={menuOpen} onPick={pick} />
+        <main id="content" key={section} data-remember>
+          {page(section, session, library, sections)}
+        </main>
+      </div>
+      {pages.map((p, i) => (
+        <Page key={i} top={i === pages.length - 1} class={p.kind}>
+          {opened(p)}
+        </Page>
+      ))}
+    </>
   );
 }
 
 function page(section: string, session: SessionInfo, library: LibraryIndex | null | undefined, sections: Section[]) {
   if (section === "profile") return <Profile session={session} />;
   if (section === "home") return library ? <Home library={library} /> : <div class="screen" />;
+  if (section === "search") return <Search />;
+  if (section === "movies") return <Movies />;
+  if (section === "shows") return <Shows />;
+  if (section === "favorites") return <Favorites />;
+  if (section.startsWith("recommend-")) {
+    const i = Number(section.slice("recommend-".length));
+    return <Recommendation index={i} name={library?.recommendations[i]?.Name ?? ""} />;
+  }
   const s = sections.find((x) => x.id === section);
-  const phase = section === "music" || section === "podcasts" ? 4 : section === "live" ? 5 : 3;
+  const phase = section === "music" || section === "podcasts" ? 4 : 5;
   return <Later title={s?.label ?? ""} phase={phase} />;
+}
+
+function opened(p: PageInfo) {
+  switch (p.kind) {
+    case "details":
+      return <Details key={p.id} id={p.id} />;
+    case "person":
+      return <Person key={p.id} id={p.id} />;
+    case "genre":
+      return <GenrePage id={p.id} name={p.name} />;
+    case "player":
+      return <Player key={p.id} id={p.id} startOver={p.startOver} />;
+  }
 }

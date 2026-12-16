@@ -1,4 +1,4 @@
-package com.takeoutfm.shared.linux
+package com.takeoutfm.shared.bridge
 
 import com.takeoutfm.shared.video.AudioCandidate
 import com.takeoutfm.shared.video.AudioCodec
@@ -8,9 +8,9 @@ import com.takeoutfm.shared.video.audioTrackLabel
 import com.takeoutfm.shared.video.bestAudioTrack
 import kotlinx.serialization.Serializable
 
-/** One of mpv's audio tracks as `VideoView` reports it (its track-list fields). */
+/** An audio track as the app's player reports it (Linux: mpv's track list; the TV: AVPlay's). */
 @Serializable
-internal data class MpvAudioTrack(
+internal data class PlayerAudioTrack(
     val codec: String = "",
     val profile: String = "",
     val channels: Int = 0,
@@ -27,7 +27,7 @@ internal data class MpvAudioTrack(
 @Serializable
 internal data class AudioTracks(val labels: List<AudioTrackLabel>, val best: Int)
 
-internal fun audioTracks(tracks: List<MpvAudioTrack>, preferredLanguage: String?): AudioTracks {
+internal fun audioTracks(tracks: List<PlayerAudioTrack>, preferredLanguage: String?): AudioTracks {
     val formats = tracks.map { audioFormat(it.codec, it.profile) }
     val commentary = tracks.map { it.title?.contains("commentary", ignoreCase = true) == true }
     val labels = tracks.mapIndexed { i, t ->

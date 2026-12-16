@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonElement
 
 /**
  * What the Linux app can ask of the shared core (through `takeout_call`): the bridge's calls,
- * plus downloads, the cache, and the shared choices among mpv's tracks.
+ * plus downloads and the cache.
  */
 class LinuxCalls(private val core: LinuxCore) : CoreCalls(core) {
     override fun watchable(name: String): Flow<JsonElement>? = when (name) {
@@ -25,14 +25,6 @@ class LinuxCalls(private val core: LinuxCore) : CoreCalls(core) {
     }
 
     init {
-        /** mpv's audio tracks: the shared labels and the best one to play. */
-        call("audioTracks") { a ->
-            audioTracks(a.get<List<MpvAudioTrack>>("tracks"), a.get<String?>("preferredLanguage", null))
-        }
-        /** The subtitle track for a new title in the language picked last; null for none in it. */
-        call("subtitleTrack") { a ->
-            subtitleTrack(a.get<List<MpvSubtitleTrack>>("tracks"), a.get("language"))
-        }
         // ---- Downloads ----
         /** A queue's items (all, or [only] some), grouped with the queue. */
         action("downloadQueue") { a ->

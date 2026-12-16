@@ -272,15 +272,50 @@ the `globalThis` line (phase 2's build).
   out (`tizen/README.md`).
 - **Still to see**: the look on the Frame's matte screen (the greys, the type size), by eye.
 
-### 3. Video
+### 3. Video (built 2026-12-15)
 
-The Android TV app's video screens ([tv.md](tv.md) §Screens): Home with Continue Watching,
-Movies, Shows, Genres, recommendation tabs, Search, Favorites, details (Resume / Start over /
-Favorite, seasons and episodes, cast), person pages. Poster grids lazy and quick on a TV CPU.
-
-The player on AVPlay: progress and resume (`TakeoutProgress`, saved on pause, every minute and
-when hidden), track choices by the shared rules (TRACKS; DTS ranked unplayable), subtitles drawn
-in HTML, the expired-URL reopen, next episode (VIDEO rules), errors said plainly.
+- ~~The Android TV app's video screens ([tv.md](tv.md) §Screens)~~: Home's rows open details,
+  and a long press of OK on a Continue Watching card offers "Remove from Continue Watching"
+  (VIDEO-12; Samsung's remote has no menu key, so Enter acts on release and a press held
+  600 ms is a long press). Movies (A–Z, its genres above as chips, each opening a genre page),
+  Shows, Favorites, one section per recommendation set, Search (results as the query is typed,
+  in rows of movies, shows and episodes).
+- ~~Details~~ (`Details.tsx`): backdrop and facts, one Play / "Resume · N min left" button and
+  Start over, Favorite, an episode's series, a series' seasons (chips; focus picks the season)
+  and episodes, Cast & Crew opening ~~person pages~~ (`Person.tsx`), More Like This.
+- Pages open over the sections as a stack (`nav.ts`): Back closes the top one and focus goes
+  back to the card that opened it. A page refocuses whenever what had focus goes (Play becomes
+  Resume when the offset arrives; Home's rows redraw when the library refreshes): both lost
+  focus on the Frame at first.
+- ~~Poster grids~~ (`Grid.tsx`): six a row, only the rows near focus drawn, space standing in
+  for the rest. On the Frame, Movies (about 1,100) opens in about 1 s with 30 cards in the
+  DOM; Down takes 55–90 ms from key to frame, as Home's row scrolls do.
+- ~~The player~~ (`Player.tsx`, `player/`): AVPlay behind an engine interface, with a
+  `<video>` stand-in for desktop Chrome. The stream URL is resolved as phase 0 found. Resume
+  by `resumePositionMs` (skipped for Start over); progress every 10 s while playing, on pause,
+  when hidden and on leaving (VIDEO-1, 2). Controls fade after 4 s; then Left and Right skip
+  back 10 s and ahead 30 s, any other key brings them back; the media keys play, pause, stop,
+  skip and change episode. An episode that ends goes on to the next from its start (VIDEO-6);
+  Previous and Next episode buttons; the screen saver stays off while playing.
+- ~~Tracks by the shared rules~~: Linux's `audioTracks` and `subtitleTrack` calls moved to the
+  bridge (`bridgeMain`, tests in `bridgeTest`), so both apps label and rank the same way.
+  AVPlay's AAC (`mpeg`) is named `aac` for them. Picks by hand are kept by language in
+  `localStorage` (TRACKS-7 to 10). Subtitles chosen only while playing; cues cleaned and
+  drawn in HTML, raised above the controls when they show.
+- On the Frame (progress calls held back in the test so the account's real progress stayed as
+  it was): Godzilla (1954) played 3.3 s after Play with English chosen over two Japanese
+  tracks by the TV's language; the Audio menu, Back closing it, then the player. Breaking Bad
+  S1E1 reported progress every 10 s; at its end it went on to S1E2 in 4.4 s.
+- **Not done**:
+  - Playback speed (VIDEO): AVPlay's `setSpeed` is trick play (2×, 4×, … without sound), not
+    0.5–2×.
+  - The expired-URL reopen is built as phase 0's recovery but not yet seen on the TV (it needs
+    a pause of over 15 minutes).
+  - Subtitles in a file with DVD bitmap tracks: AVPlay lists them like text tracks (type 0,
+    the language as the `fourCC`) and draws nothing for them, and it gives no forced flag.
+    The player takes the first track in the language picked last (the user's call, for now:
+    no server change); Breaking Bad's first English track is a bitmap one, so it shows nothing
+    there. The menu numbers same-language tracks ("English 1", "English 2").
 
 ### 4. Music, radio and podcasts
 

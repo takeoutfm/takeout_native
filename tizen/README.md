@@ -57,4 +57,6 @@ field, so a development build can sign in to a dev server on the LAN without typ
 | `src/core.ts` | The worker: calls and watches, `useCall`, `useWatch` |
 | `src/focus.ts`, `src/keys.ts`, `src/platform.ts` | The remote: focus by direction, Back and the media keys, Samsung's APIs |
 | `src/App.tsx` | The sign-in gate and the shell: the side menu and the sections |
-| `src/screens/`, `src/ui/` | Screens; cards, rows, the menu, dialogs, the QR code |
+| `src/nav.ts` | The pages opened over the sections (details, a person, a genre, the player): Back closes the top one |
+| `src/player/` | The player's engine (AVPlay; a `<video>` stand-in in desktop Chrome), the stream URL, track picks, subtitle cues |
+| `src/screens/`, `src/ui/` | Screens; cards, rows, the windowed grid, pages, the menu, dialogs, the QR code |

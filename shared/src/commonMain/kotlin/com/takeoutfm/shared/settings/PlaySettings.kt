@@ -23,13 +23,16 @@ interface RepeatSetting {
 
 /**
  * Per-device settings for the phone, watch, Mac/iOS and Linux apps (the TV keeps its own),
- * with the Flutter app's defaults.
+ * with the Flutter app's defaults; [reportPlaysByDefault] is false on a TV (LISTEN-4).
  */
-class PlaySettings(private val store: KeyValueStore) : RepeatSetting {
+class PlaySettings(
+    private val store: KeyValueStore,
+    reportPlaysByDefault: Boolean = true,
+) : RepeatSetting {
     private fun flag(key: String, default: Boolean) =
         MutableStateFlow(store.getString(key)?.toBooleanStrictOrNull() ?: default)
 
-    private val _reportPlays = flag(KEY_REPORT_PLAYS, true)
+    private val _reportPlays = flag(KEY_REPORT_PLAYS, reportPlaysByDefault)
 
     /** Track Activity: add what's played here to the Takeout server's listening history. */
     val reportPlays: StateFlow<Boolean> = _reportPlays.asStateFlow()

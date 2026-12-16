@@ -6,7 +6,7 @@ its own area; this is the list. Settings are kept on the device, per app.
 | Setting | Rule | Phone | TV | Watch | Mac/iOS | Linux | tofm | Samsung TV |
 |---|---|---|---|---|---|---|---|---|
 | Server, Connected as, Sign out | SIGN-9/10 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Track Activity | LISTEN-4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Track Activity | LISTEN-4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ off by default |
 | ListenBrainz: connect, submit, disconnect | LISTEN-5/7/8 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Playback Caching, Cache size, Clear cached | CACHE-16 | ✅ | — | ✅ | 🔨 | ✅ | ✅ | — |
 | Theme: System, Light, Dark | SET-1 | ✅ | — | — | ✅ | ✅ (Breeze) | — | — |

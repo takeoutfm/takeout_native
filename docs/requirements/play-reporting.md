@@ -16,7 +16,7 @@ What the apps tell the Takeout server and ListenBrainz about what's played. Desi
 
 - **LISTEN-4** **Track Activity** (a setting) reports listened tracks to the Takeout server
   for its Activity and stats. On by default, as in the Flutter app; **off by default on the
-  TV**.
+  TVs** (Android TV and Samsung).
 - **LISTEN-5** **ListenBrainz** (a setting, once an account is connected): listened tracks and
   stream songs are submitted, and "playing now" is sent as a track starts. Takeout can't
   record stream songs (no ETag), so those go to ListenBrainz only.
@@ -33,7 +33,7 @@ What the apps tell the Takeout server and ListenBrainz about what's played. Desi
 |---|---|---|---|---|---|---|---|
 | LISTEN-1/3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LISTEN-2 stream songs | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| LISTEN-4 Track Activity | ✅ on | ✅ off by default | ✅ on | ✅ on | ✅ on | ✅ on | ✅ on, no switch |
+| LISTEN-4 Track Activity | ✅ on | ✅ off by default | ✅ on | ✅ on | ✅ on | ✅ on | ✅ off by default (Profile) |
 | LISTEN-5 ListenBrainz | ✅ | ✅ | ⚠️ submits once connected, but no way to connect | ✅ | ✅ | ✅ | ⚠️ submits once connected, but no way to connect |
 | LISTEN-6 retry queue | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | LISTEN-8 token without typing | — | ✅ QR page | ❌ | — | — | — | ❌ |

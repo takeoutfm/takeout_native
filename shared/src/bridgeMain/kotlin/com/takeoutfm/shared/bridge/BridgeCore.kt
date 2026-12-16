@@ -34,12 +34,14 @@ open class BridgeCore(
     val db: TakeoutDb,
     userAgent: String,
     engine: HttpClientEngine,
+    /** Track Activity's default: off on the Samsung TV, as on the Android TV (LISTEN-4). */
+    reportPlaysByDefault: Boolean = true,
 ) {
     val session = TakeoutSession(secrets("takeout_session"))
     val api = TakeoutApi(session, userAgent, engine)
     val urls = TakeoutUrls(session)
     val library = TakeoutLibrary(api, session, stores("takeout_library"))
-    val settings = PlaySettings(stores("play_settings"))
+    val settings = PlaySettings(stores("play_settings"), reportPlaysByDefault)
     val progress = TakeoutProgress(api, session, db)
 
     /** The live player's program, for saving its place (LIVE-11). */

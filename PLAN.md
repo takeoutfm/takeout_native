@@ -42,7 +42,6 @@ would notice. Fixing one updates its status table in the same commit.
 | Playback speed | Samsung TV (AVPlay's speeds are trick play, without sound) | VIDEO-8 |
 | A station's page; what's on each live station | Samsung TV | RADIO-14, FRESH |
 | A compilation's albums and their pages | Samsung TV | LIB-18 |
-| Track Activity switch | Samsung TV (on, no switch) | LISTEN-4 |
 | Play next / add to queue | watch | PLAY-4 |
 | Back 10 s / ahead 30 s in Now Playing | watch (only previous, play, next) | PLAY-9 |
 | Favorite an artist; the favorite artists list | watch | LIB-6, LIB-8 |

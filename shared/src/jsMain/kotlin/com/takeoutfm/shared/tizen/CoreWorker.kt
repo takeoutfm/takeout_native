@@ -70,7 +70,7 @@ internal object CoreWorker {
             val secrets = JsStore(idb.get("secrets") as String?) { idb.put("secrets", it) }
             val (db, driver) = JsDatabase.open(loadSqlJs(wasm), idb.get("db").unsafeCast<Uint8Array?>(), ::dbChanged)
             this.driver = driver
-            val core = BridgeCore(secrets::named, stores::named, db, userAgent, httpEngine().create())
+            val core = BridgeCore(secrets::named, stores::named, db, userAgent, httpEngine().create(), reportPlaysByDefault = false)
             calls.complete(CoreCalls(core))
             post("ready", "version" to CoreCalls.BridgeVersion)
         } catch (e: Throwable) {

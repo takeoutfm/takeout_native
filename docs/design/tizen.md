@@ -398,8 +398,8 @@ Mode); never act on a timer without checking the clock.
 - ~~A **Samsung TV** column in every requirements status table~~ (the Android TV's stays
   "TV"), with the rules that don't apply marked — (downloads and the cache, picture-in-picture,
   the system's media controls: the remote's media keys go to the app); ~~the open cells in
-  `PLAN.md`'s gaps~~ (speed, a station's page, compilation pages, the Track Activity switch,
-  connecting ListenBrainz, marking an episode played, forced and bitmap subtitles, tokens in
+  `PLAN.md`'s gaps~~ (speed, a station's page, compilation pages, the Track Activity switch
+  (since added to Profile, off by default as on the Android TV), connecting ListenBrainz, marking an episode played, forced and bitmap subtitles, tokens in
   IndexedDB).
 - ~~A row for the app in `PLAN.md` and `architecture.md`, `CLAUDE.md`'s commands and devices.~~
 - Distribution: sideloaded with our certificate (Developer Mode): `npm run tv`, or

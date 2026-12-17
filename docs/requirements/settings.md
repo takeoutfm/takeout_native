@@ -8,7 +8,7 @@ its own area; this is the list. Settings are kept on the device, per app.
 | Server, Connected as, Sign out | SIGN-9/10 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Track Activity | LISTEN-4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ off by default |
 | ListenBrainz: connect, submit, disconnect | LISTEN-5/7/8 | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ (Profile; the token in IndexedDB, as SIGN-6) |
-| Playback Caching, Cache size, Clear cached | CACHE-16 | ✅ | — | ✅ | 🔨 | ✅ | ✅ | — |
+| Playback Caching, Cache size, Clear cached | CACHE-16 | ✅ | — | ✅ | ✅ | ✅ | ✅ | — |
 | Theme: System, Light, Dark | SET-1 | ✅ | — | — | ✅ | ✅ (Breeze) | — | — |
 | Version, About | SET-2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 

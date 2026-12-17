@@ -97,6 +97,10 @@ final class AudioPlayer: ObservableObject {
     private var retry: Task<Void, Never>?
     #if DEBUG
     private var seekedNearEnd = false
+    #if DEBUG
+    /// `-failTrack N` has failed the queue's Nth track once (PLAY-12): play then loads the real one.
+    private var failedTrackOnce = false
+    #endif
     #endif
 
     var current: QueueItem? { items.indices.contains(index) ? items[index] : nil }
@@ -194,6 +198,9 @@ final class AudioPlayer: ObservableObject {
         historyId = calls.recordPlayed(queue: queue)
         generation += 1
         failedSources = []
+        #if DEBUG
+        failedTrackOnce = false
+        #endif
         behindLive = false
         livePausedAt = nil
         liveFetching = false
@@ -348,7 +355,10 @@ final class AudioPlayer: ObservableObject {
         reloadAt = nil
         player.removeAllItems()
         index = start
-        for item in items[start...] {
+        for (offset, item) in items[start...].enumerated() {
+            #if DEBUG
+            let item = failingOnce(item, at: start + offset)
+            #endif
             guard let playerItem = playerItem(item) else { continue }
             player.insert(playerItem, after: nil)
         }
@@ -357,6 +367,24 @@ final class AudioPlayer: ObservableObject {
         trackChanged()
         liveStarted(at: seconds)
     }
+
+    #if DEBUG
+    /// `-failTrack 2`: the queue's second track (counting from 1; a streamed one, not a
+    /// download) gets an address the server answers 404 the first time it's queued, to see a
+    /// track that can't play stop there (PLAY-12); play then loads the real one.
+    private func failingOnce(_ item: QueueItem, at index: Int) -> QueueItem {
+        let n = UserDefaults.standard.integer(forKey: "failTrack")
+        guard n > 0, index == n - 1, !failedTrackOnce, !item.etag.isEmpty,
+              cache.localURL(item.etag) == nil, var url = URL(string: item.uri) else { return item }
+        failedTrackOnce = true
+        url.append(path: "missing")
+        NSLog("failTrack: \(item.title) plays from \(url.absoluteString), which isn't there")
+        return QueueItem(
+            title: item.title, artist: item.artist, album: item.album, imageUri: item.imageUri,
+            backgroundUri: item.backgroundUri, uri: url.absoluteString, etag: item.etag,
+            podcast: item.podcast, live: item.live, fallbackUris: [])
+    }
+    #endif
 
     private func playerItem(_ item: QueueItem) -> AVPlayerItem? {
         // Downloaded: play the file (offline too).

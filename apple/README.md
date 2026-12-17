@@ -123,9 +123,11 @@ files.
   Debug builds take `-downloadAlbum al-…`, `-playAlbum al-…` and `-seekNearEnd YES` (jump
   near the first track's end; with `-play_settings.playbackCaching true
   -play_settings.reportPlays false` it tests caching without changing settings or stats),
-  `-play_settings.cacheLimit 1073741824` (a 1 GB cache for this launch, to see the purge) and
-  `-fakeFreeBytes 1000000000` (a nearly full disk: the warnings, and asking before a movie)
-  and `-failFirstSource YES` (each stream starts on a dead address, to see it try the next).
+  `-play_settings.cacheLimit 1073741824` (a 1 GB cache for this launch, to see the purge),
+  `-fakeFreeBytes 1000000000` (a nearly full disk: the warnings, and asking before a movie),
+  `-failFirstSource YES` (each stream starts on a dead address, to see it try the next)
+  and `-failTrack 2` (the queue's second track, if not downloaded, gets an address the server
+  answers 404 the first time, to see playback stop there and play load it again: PLAY-12).
 - Audio assets ask for precise timing: without it AVFoundation seeks FLAC approximately and
   the clock drifts from what's heard.
 - Listens: `AudioPlayer` tells the shared `ListenSession` (`SwiftCalls.listenSession()`)

@@ -180,7 +180,7 @@ final class AppModel: ObservableObject {
         Task { try? await calls.loadFavoriteTracks() }
         // for the Add to Playlist menus (kept current by every edit)
         Task { _ = try? await calls.playlists() }
-        // A track that can't play says why (the player goes on with the next).
+        // A track that can't play says why (the player stops on it: PLAY-12).
         playerFailures = self.player.failures.receive(on: RunLoop.main).sink { [weak self] text in
             self?.show(text, for: .seconds(5))
         }

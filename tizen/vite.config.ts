@@ -39,6 +39,8 @@ export default defineConfig({
   },
   plugins: [classicScript],
   server: {
+    // 127.0.0.1, as the README gives it: "localhost" alone can listen on IPv6 only.
+    host: "127.0.0.1",
     port: 5173,
     proxy: Object.fromEntries(proxied.map((path) => [path, { target: server, changeOrigin: true }])),
   },

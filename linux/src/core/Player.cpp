@@ -201,6 +201,7 @@ void Player::play(const QVariantMap &queue, bool shuffled, int start)
 void Player::load(int start, double seconds)
 {
     command(m_mpv, {"stop"});
+    m_failed = -1;
     m_index = -1;
     for (int i = 0; i < m_items.size(); ++i)
         loadFile(m_items.at(i).toMap(), i == start ? "append-play" : "append", -1, i == start ? seconds : 0);
@@ -261,8 +262,9 @@ void Player::togglePlay()
 void Player::resume()
 {
     if (m_items.isEmpty()) return;
-    // Played to the end: start the last item again.
-    if (m_idle) load(std::clamp(m_index, 0, int(m_items.size()) - 1), 0);
+    // Played to the end: start the last item again; stopped at one that couldn't play: that
+    // one again, from where it stopped (PLAY-12).
+    if (m_idle) load(std::clamp(m_index, 0, int(m_items.size()) - 1), m_failed >= 0 ? m_failedAt : 0);
     else setFlag(m_mpv, "pause", false);
 }
 
@@ -414,7 +416,14 @@ void Player::onEvents()
                     : end->error == MPV_ERROR_NOTHING_TO_PLAY ? "empty"
                     : end->error == MPV_ERROR_AO_INIT_FAILED ? "audio"
                     : "other";
-                Q_EMIT couldNotPlay(text(current(), "title"), QString::fromLatin1(reason),
+                const int stopAt = failed >= 0 ? failed : m_index;
+                m_failedAt = stopAt == m_index ? m_position : 0;
+                m_failed = stopAt;
+                // Stops there (PLAY-12) rather than letting mpv go on with the next, which one
+                // cause usually fails the same way; it keeps the playlist for resume.
+                command(m_mpv, {"stop", "keep-playlist"});
+                indexChanged(stopAt);
+                Q_EMIT couldNotPlay(text(m_items.value(stopAt).toMap(), "title"), QString::fromLatin1(reason),
                                     QString::fromUtf8(mpv_error_string(end->error)));
             }
             break;
@@ -429,6 +438,8 @@ void Player::indexChanged(int index)
 {
     // Played to the end (mpv went idle): stay on the last item.
     if (index < 0 && !m_items.isEmpty()) return;
+    // Stopped at an item that couldn't play (PLAY-12): mpv's own move to the next is ignored.
+    if (m_failed >= 0 && index != m_failed) return;
     if (index == m_index) return;
     m_index = index;
     m_streamTitle.clear();

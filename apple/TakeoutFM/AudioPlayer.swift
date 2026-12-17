@@ -145,8 +145,8 @@ final class AudioPlayer: ObservableObject {
                 if !waitingForNetwork { pausedChanged(paused) }
             }
             .store(in: &bag)
-        // AVFoundation fails quietly: say why an item couldn't be opened or stopped short, and go
-        // on with the next (PLAY-12).
+        // AVFoundation fails quietly: say why an item couldn't be opened or stopped short, and
+        // stop there (PLAY-12).
         player.publisher(for: \.currentItem)
             .compactMap { $0 }
             .flatMap { item in item.publisher(for: \.status).filter { $0 == .failed }.map { _ in item } }
@@ -235,8 +235,13 @@ final class AudioPlayer: ObservableObject {
     }
 
     func resume() {
-        // Let go after a network error (paused while waiting, or given up): load it again.
+        // Let go after a network error (paused while waiting, or given up) or an item that
+        // couldn't play (PLAY-12): load it again; a live station tunes in to what's on now.
         if player.currentItem == nil, current != nil, let at = reloadAt {
+            if isLiveRadio {
+                jumpToLive()
+                return
+            }
             load(from: index, at: at, announce: false)
             player.play()
             return
@@ -339,7 +344,8 @@ final class AudioPlayer: ObservableObject {
     /// Queues the items from [start] on (AVQueuePlayer only plays forward). [announce]: a new
     /// item, as opposed to the same one loaded again after a network error (its listen goes on).
     private func load(from start: Int, at seconds: Double, announce: Bool = true) {
-        if announce { endWait() } else { reloadAt = nil }
+        if announce { endWait() }
+        reloadAt = nil
         player.removeAllItems()
         index = start
         for item in items[start...] {
@@ -383,8 +389,8 @@ final class AudioPlayer: ObservableObject {
     }
 
     /**
-     * The current item couldn't play: why, for the window's message (`failures`), then the next
-     * item, as on the phone. A live stream has no next to go to.
+     * The current item couldn't play: why, for the window's message (`failures`), and playback
+     * stops there (PLAY-12), as on the phone; play loads it again from where it stopped.
      */
     private func couldNotPlay(_ error: Error?, item failed: AVPlayerItem?) {
         // A source already swapped out can still report late (failed, then stopped short).
@@ -414,11 +420,17 @@ final class AudioPlayer: ObservableObject {
         }
         let title = current.map { "“\($0.title)”" } ?? "this"
         failures.send("Can't play \(title): \(Self.reason(error)).")
-        guard index + 1 < items.count else { return }
-        // A live station goes on to the next track too, where the station is by then.
+        // Not on with the next: one cause (a podcast's host, the server) usually fails the rest
+        // of the queue the same way. A track keeps its place; a stream starts again from now.
+        let time = player.currentTime().seconds
+        let streamed = current?.etag.isEmpty == true || isLive
+        reloadAt = !streamed && time.isFinite ? max(time, 0) : 0
         saveEpisode()
-        load(from: index + 1, at: 0)
-        player.play()
+        if let failed { failedSources.append(failed) }
+        player.pause()
+        player.removeAllItems()
+        isPaused = true
+        playingChanged(false)
     }
 
     /** Why AVFoundation couldn't play an item, in words the viewer can act on. */

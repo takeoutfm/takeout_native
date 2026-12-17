@@ -54,7 +54,7 @@ Tofm::Tofm(TakeoutCore *core, Player *player)
         }
         redraw();
     });
-    // A track that can't play says why (PLAY-12); mpv goes on with the next.
+    // A track that can't play says why (PLAY-12); playback stops there.
     QObject::connect(player, &Player::couldNotPlay, core, [this](const QString &title, const QString &reason, const QString &detail) {
         const QString why = reason == "load" ? QStringLiteral("it couldn't be loaded from the server")
             : reason == "format" ? QStringLiteral("its format isn't supported")

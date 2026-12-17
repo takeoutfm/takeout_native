@@ -347,8 +347,8 @@ the `globalThis` line (phase 2's build).
   A podcast episode plays from its feed's own address (the core's `episodeUrl`, from the
   server's episode): its location redirects to another site, whose answer a desktop browser's
   fetch can't read (no CORS; the Frame's `<access origin="*"/>` lets it through either way).
-  A track that can't play stops there, saying why; Play tries it again (the user's choice,
-  2026-12-16: going on ran a podcast's every episode into the same error).
+  A track that can't play stops there, saying why; Play tries it again (PLAY-12: going on ran
+  a podcast's every episode into the same error).
   A video pauses the music; signing out stops it; the media keys work from every section.
 - ~~ICY titles~~ (`player/icy.ts`): a second request with `Icy-MetaData: 1`, scanned for
   `StreamTitle='…'`; on the Frame the first title came 2.2 s after tuning in, shown as song over

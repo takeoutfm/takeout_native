@@ -175,7 +175,7 @@ Kirigami.ApplicationWindow {
         route()
     }
 
-    // A track that can't play says why (PLAY-12); mpv goes on with the next.
+    // A track that can't play says why (PLAY-12); playback stops there.
     Connections {
         target: Player
         function onCouldNotPlay(title, reason, detail) {

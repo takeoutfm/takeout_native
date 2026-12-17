@@ -3,6 +3,8 @@
 
 #include "CoverCells.h"
 #include "Player.h"
+#include <QEventLoop>
+#include <QTimer>
 #include "Requests.h"
 #include "TakeoutCore.h"
 #include "Text.h"
@@ -374,6 +376,28 @@ int main(int argc, char *argv[])
     CHECK(contains(lines(test.favoriteArtistRow("a1"), 60, 2), "♡ Add to favorites"));
     test.feed("favoriteArtists", QStringList{"a1"});
     CHECK(contains(lines(test.favoriteArtistRow("a1"), 60, 2), "♥ Favorite artist"));
+
+    // PLAY-12: an item that can't play stops playback there; mpv doesn't go on with the next.
+    {
+        int couldNot = 0;
+        QString failedTitle;
+        QObject::connect(&player, &Player::couldNotPlay, [&](const QString &title, const QString &, const QString &) {
+            ++couldNot;
+            failedTitle = title;
+        });
+        auto missing = [](const QString &n) {
+            return QVariantMap{{"title", n}, {"artist", "Test"}, {"uri", "file:///nonexistent/tofm-test-" + n + ".mp3"},
+                               {"etag", "missing-" + n}};
+        };
+        player.play(QVariantMap{{"title", "Missing"}, {"items", QVariantList{missing("one"), missing("two")}}});
+        QEventLoop wait;
+        QTimer::singleShot(3000, &wait, &QEventLoop::quit);
+        wait.exec();
+        CHECK(couldNot == 1);
+        CHECK(failedTitle == "one");
+        CHECK(player.index() == 0);
+        CHECK(!player.playing());
+    }
 
     if (failures) std::fprintf(stderr, "%d failed\n", failures);
     else std::printf("tofm_test: all passed\n");

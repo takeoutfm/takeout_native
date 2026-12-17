@@ -34,7 +34,10 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   notification (phone), Now Playing and remote commands (Mac/iOS), MPRIS (Linux, tofm),
   Android Auto (phone), the watch's tile and complication. A video or channel playing has them
   while it plays (VIDEO-13, LIVE-14).
-- **PLAY-12** A track that can't play says why; playback goes on with the next.
+- **PLAY-12** A track that can't play says why, and playback stops there (paused on it); play
+  tries it again. It doesn't go on with the next: one cause (a podcast's host, the network, the
+  server) usually fails the rest of the queue the same way, and skipping hides it. A stream
+  tries its other sources first (**RADIO-2**).
 - **PLAY-13** The track playing is marked wherever it shows in a track list (an album, search
   results, a playlist or the favorite tracks, an artist's popular tracks, a setlist, Recent
   Tracks and Activity): a speaker or equalizer in place of its number or over its cover, and its
@@ -52,7 +55,7 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
   (about a minute, out of audio or paused) does it stop and say why; play then tries again from
   where it was. A network error is any failure to load, however the dropped connection shows
   (a reset, a timeout, a stream cut short, an unknown host), unless the server answered (an
-  HTTP error: a few quick retries, then the next track or source) or the file itself is at
+  HTTP error: a few quick retries, then it stops, as **PLAY-12**, or tries the stream's next source) or the file itself is at
   fault (it can't be read or isn't there: no retries). Downloaded and kept tracks aren't
   affected, and a download (or Playback Caching's copy) cut off by the drop starts again when
   the network is back.
@@ -82,7 +85,7 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-9 Now Playing controls | ✅ | ✅ | ⚠️ previous, play/pause, next | ✅ | ✅ | ✅ (keys `[` `]`) | ✅ |
 | PLAY-10 small player | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (the bar) | ✅ |
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) | — (the remote's media keys) |
-| PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) | ⚠️ (says why, then stops there instead of going on: the user's choice for the Samsung TV, 2026-12-16; whether the rule changes for every app is open) |
+| PLAY-12 says why a track can't play, and stops there | ✅ (ExoPlayer stays on the failed item; play prepares it again) | ✅ (as the phone) | ❌ (stops, as the phone, but doesn't say why) | 🔨 (stops and keeps its place since 2026-12-16; not yet built on the Mac) | ✅ (mpv's error, as a notification; stops there, `tofm_test` checks it) | ✅ (the message line; the same player) | ✅ (says why and stops; Play tries it again) |
 | PLAY-13 the track playing marked in lists | ✅ | ✅ (the equalizer for the number in an album, over the cover in track tiles and list rows; the title tinted unless focused; seen in an album and search results, and on the Chromecast) | ✅ (album tracks and Downloads: the equalizer as the icon or over the cover, the title tinted) | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) | ✅ |
 | PLAY-15 gapless | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ `AVQueuePlayer` | ✅ mpv's playlist (`gapless-audio=weak`) | ✅ mpv's playlist (`gapless-audio=weak`) | — deferred (about 1.1 s between tracks) |
 | PLAY-16 one line is Artist – Title | ✅ (Next on air) | ✅ (Up next) | — (no one-line track) | ✅ (Next:) | ✅ (Next on air) | ✅ (the bar, its Next: and the queue; `tofm --status`) | ✅ (Up next) |

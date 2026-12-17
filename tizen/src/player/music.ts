@@ -430,8 +430,8 @@ class MusicPlayer {
       code === 4
         ? `Can't play “${item.title}”: the TV can't play its format.`
         : `Can't play “${item.title}”: it couldn't be fetched.`;
-    // Stops there, saying why (the user's choice: going on with the next ran a podcast's
-    // every episode into the same error); play tries it again.
+    // Stops there, saying why (PLAY-12: going on with the next ran a podcast's every episode
+    // into the same error); play tries it again.
     this.paused = true;
     this.updatePlaying();
     this.emit();

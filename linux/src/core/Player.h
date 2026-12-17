@@ -92,7 +92,7 @@ Q_SIGNALS:
     /** A jump (not playback moving on), for MPRIS's Seeked. */
     void seeked();
     /**
-     * Item [title] couldn't play (PLAY-12); mpv goes on with the next. [reason]: "load" (it
+     * Item [title] couldn't play (PLAY-12); playback stops there, and resume tries it again. [reason]: "load" (it
      * couldn't be fetched), "format", "empty", "audio" (no sound output) or "other", with mpv's
      * own words in [detail].
      */
@@ -137,6 +137,13 @@ private:
     /** "Authorization: Bearer …" for the signed-in server's streams. */
     QString m_authorization;
     QString m_historyId;
+
+    /**
+     * The item that couldn't play (PLAY-12), or -1: playback stopped there, so mpv moving on to
+     * the next is ignored; resume loads it again from [m_failedAt].
+     */
+    int m_failed = -1;
+    double m_failedAt = 0;
 
     bool m_paused = false;
     bool m_idle = true;

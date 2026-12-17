@@ -159,6 +159,18 @@ class TakeoutPodcastRepository(
     }
 
     /**
+     * Where an episode's audio is, for its queue item's [locationUri] (the server's
+     * `/api/episodes/{id}/location`): the feed's own address, which that location redirects to.
+     * For a player that can't send the token and follow the redirect (the Samsung TV's, whose
+     * fetch can't read a redirect to another site). Null when it isn't an episode's location or
+     * the server doesn't say.
+     */
+    suspend fun episodeUrl(locationUri: String): String? {
+        val id = Regex("/api/episodes/(\\d+)/location").find(locationUri)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+        return api.podcastEpisode(id).episode.url.ifEmpty { null }
+    }
+
+    /**
      * [episodes] from [startIndex] as a queue (newest first, as listed), starting where the
      * first one was left unless it's finished.
      */

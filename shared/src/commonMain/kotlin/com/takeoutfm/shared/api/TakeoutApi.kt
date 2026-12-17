@@ -23,6 +23,7 @@ import com.takeoutfm.shared.model.ApiOffsets
 import com.takeoutfm.shared.model.ApiPlaylist
 import com.takeoutfm.shared.model.ApiPlaylistSummary
 import com.takeoutfm.shared.model.ApiPlaylistsView
+import com.takeoutfm.shared.model.ApiPodcastEpisodeView
 import com.takeoutfm.shared.model.ApiPodcastSeriesView
 import com.takeoutfm.shared.model.ApiPodcastsView
 import com.takeoutfm.shared.model.ApiPopularView
@@ -512,6 +513,10 @@ class TakeoutApi internal constructor(
     /** A podcast and its latest episodes (as many as the server is configured to list). */
     suspend fun podcastSeries(id: Int): ApiPodcastSeriesView =
         decode(ApiPodcastSeriesView.serializer(), getText("/api/series/$id"))
+
+    /** One podcast episode, with its audio's own address ([ApiPodcastEpisode.url]). */
+    suspend fun podcastEpisode(id: Int): ApiPodcastEpisodeView =
+        decode(ApiPodcastEpisodeView.serializer(), getText("/api/episodes/$id"))
 
     suspend fun setSubscribed(seriesId: Int, subscribed: Boolean) {
         authed("/api/series/$seriesId/subscribed", if (subscribed) HttpMethod.Put else HttpMethod.Delete)

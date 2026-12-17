@@ -28,6 +28,13 @@ data class ApiPodcastEpisode(
     @SerialName("Size") val size: Long = 0,
     @SerialName("Date") val date: String = "",
     @SerialName("Image") val image: String = "",
+    /** Where the episode's audio is (the feed's enclosure); the server's location redirects here. */
+    @SerialName("URL") val url: String = "",
+)
+
+@Serializable
+data class ApiPodcastEpisodeView(
+    @SerialName("Episode") val episode: ApiPodcastEpisode = ApiPodcastEpisode(),
 )
 
 @Serializable

@@ -301,6 +301,7 @@ open class CoreCalls(private val core: BridgeCore) {
         call("podcasts") { a -> core.podcasts.series(a.get("subscribedOnly", false)) }
         call("podcastDetails") { a -> core.podcasts.details(a.get("seriesId")) }
         action("setSubscribed") { a -> core.podcasts.setSubscribed(a.get("seriesId"), a.get("subscribed")) }
+        call("episodeUrl") { a -> core.podcasts.episodeUrl(a.get("uri")) }
         call("episodesQueue") { a ->
             core.podcasts.episodesQueue(
                 a.get("title"), a.get("imageUri", ""), a.get<List<PodcastEpisode>>("episodes"), a.get("startIndex", 0),

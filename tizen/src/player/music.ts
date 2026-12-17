@@ -167,7 +167,7 @@ class MusicPlayer {
       playing: this.playing,
       position: this.position,
       duration: this.duration,
-      live: !!item && (item.etag === "" || this.duration <= 0) && !this.idle,
+      live: !!item && item.etag === "" && !this.idle,
       liveRadio: !!item?.live,
       behindLive: this.behindLive,
       streamTitle: this.streamTitle,
@@ -253,8 +253,10 @@ class MusicPlayer {
   private async urlFor(item: QueueItem): Promise<string> {
     const kept = this.resolved.get(item.uri);
     if (kept && Date.now() - kept.at < urlTtlMs) return kept.url;
-    // Radio streams and podcasts play from where they are.
-    const url = item.etag === "" ? item.uri : await streamUrl(item.uri);
+    // Radio streams play from where they are; a podcast episode from its feed's address, which
+    // the server's location redirects to (a fetch can't read a redirect to another site: no CORS).
+    const direct = item.podcast ? await core.call<string | null>("episodeUrl", { uri: item.uri }).catch(() => null) : null;
+    const url = item.etag === "" ? item.uri : direct || (await streamUrl(item.uri));
     this.resolved.set(item.uri, { url, at: Date.now() });
     return url;
   }
@@ -272,8 +274,8 @@ class MusicPlayer {
 
   resume() {
     if (this.items.length === 0) return;
-    // Played to the end: the last item again.
-    if (this.idle) this.load(Math.max(0, Math.min(this.index, this.items.length - 1)), 0);
+    // Played to the end: the last item again; stopped at an error: that one again.
+    if (this.idle || this.error) this.load(Math.max(0, Math.min(this.index, this.items.length - 1)), this.error && !this.current()?.live ? this.position / 1000 : 0);
     else void this.audio.play().catch(() => {});
   }
 
@@ -428,14 +430,11 @@ class MusicPlayer {
       code === 4
         ? `Can't play “${item.title}”: the TV can't play its format.`
         : `Can't play “${item.title}”: it couldn't be fetched.`;
-    // Goes on with the next, as the other apps' players do.
-    if (index + 1 < this.items.length) this.load(index + 1, 0);
-    else {
-      this.idle = true;
-      this.paused = true;
-      this.updatePlaying();
-      this.emit();
-    }
+    // Stops there, saying why (the user's choice: going on with the next ran a podcast's
+    // every episode into the same error); play tries it again.
+    this.paused = true;
+    this.updatePlaying();
+    this.emit();
   }
 
   private streamTitleChanged(title: string) {

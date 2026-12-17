@@ -82,7 +82,7 @@ Radio streams and podcasts: [radio.md](radio.md), [podcasts.md](podcasts.md).
 | PLAY-9 Now Playing controls | ✅ | ✅ | ⚠️ previous, play/pause, next | ✅ | ✅ | ✅ (keys `[` `]`) | ✅ |
 | PLAY-10 small player | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ (the bar) | ✅ |
 | PLAY-11 system controls | ✅ media session, Android Auto | ✅ media session | ✅ tile, complication | ✅ | ✅ MPRIS | ✅ MPRIS (`tofm`) | — (the remote's media keys) |
-| PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) | ✅ |
+| PLAY-12 says why a track can't play | ✅ | ✅ | ❌ | ✅ | ✅ (mpv's error, as a notification) | ✅ (the message line) | ⚠️ (says why, then stops there instead of going on: the user's choice for the Samsung TV, 2026-12-16; whether the rule changes for every app is open) |
 | PLAY-13 the track playing marked in lists | ✅ | ✅ (the equalizer for the number in an album, over the cover in track tiles and list rows; the title tinted unless focused; seen in an album and search results, and on the Chromecast) | ✅ (album tracks and Downloads: the equalizer as the icon or over the cover, the title tinted) | ✅ (a speaker for the number, else over the cover; the title tinted; seen on the Mac and iPhone) | ✅ | ✅ (♪ before the ♥, the title in green) | ✅ |
 | PLAY-15 gapless | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ ExoPlayer's playlist | ✅ `AVQueuePlayer` | ✅ mpv's playlist (`gapless-audio=weak`) | ✅ mpv's playlist (`gapless-audio=weak`) | — deferred (about 1.1 s between tracks) |
 | PLAY-16 one line is Artist – Title | ✅ (Next on air) | ✅ (Up next) | — (no one-line track) | ✅ (Next:) | ✅ (Next on air) | ✅ (the bar, its Next: and the queue; `tofm --status`) | ✅ (Up next) |

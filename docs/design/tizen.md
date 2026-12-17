@@ -405,7 +405,17 @@ the `globalThis` line (phase 2's build).
   up (takeout.fm's stations have no shows), Play Disc (no unmatched disc there).
 - **Not done**: gapless (the gap is about 1.1 s; deferred, the user's call: PLAY-15 and the ways
   to do it in `music-playback.md`);
-  Art Mode with music playing (phase 0: the platform pauses it). Radio can't be tried on the
+  Art Mode with music playing (phase 0: the platform pauses it);
+  **ICY titles on the stream itself** (open): `icy.ts`'s second request downloads a station
+  twice (a 128 kbps SomaFM stream comes to about 256 kbps), counts as a second listener, and
+  its titles can come a little before or after the song heard. One connection would do both:
+  fetch with `Icy-MetaData: 1`, take the interval from where the first `StreamTitle=` block
+  falls (the `icy-metaint` header can't be read, above), cut the title blocks out, and feed the
+  audio to the `<audio>` element through Media Source Extensions (`audio/mpeg`, `audio/aac`).
+  To try first: whether Chromium 69's MSE on the Frame plays SomaFM's MP3 and AAC (HE-AAC)
+  streams. Then it owns what `<audio>` does now: trimming the buffer of a stream that never
+  ends, pausing (keep reading, or reconnect and go back to live), and the errors behind RADIO-2's
+  other sources and PLAY-14's network wait. Radio can't be tried on the
   dev server: its Takeout (0.29.6) predates the station schedule the core asks for.
 
 ### 5. Live TV (built 2026-12-15)

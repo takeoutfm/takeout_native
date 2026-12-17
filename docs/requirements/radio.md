@@ -73,4 +73,4 @@ the server's side is `RADIO.md` in the Takeout server (0.32 on).
 | RADIO-10/11 live controls | ✅ | ✅ (the artist background: 🔨, needs the server change) | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ | ✅ (the artist background: 🔨, needs the server change) |
 | RADIO-12 behind live | ✅ | ✅ | ✅ | ✅ (checked on the iPhone) | ✅ | ✅ (L jumps to live) | ✅ |
 | RADIO-13 listens, ♥ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) | ✅ (a long press on a live station, or its name in Now Playing; seen on the Frame; shows and Coming up not seen: takeout.fm has none) |
+| RADIO-14 station page | ✅ | ✅ | — | ✅ | ✅ | ✅ (more on request) | ✅ (a long press on a live station; seen on the Frame; shows and Coming up not seen: takeout.fm has none) |

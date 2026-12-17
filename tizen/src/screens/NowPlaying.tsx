@@ -4,7 +4,6 @@ import { focus } from "../focus";
 import { interceptKeys } from "../keys";
 import { setScreenSaver } from "../platform";
 import { music, useMusic } from "../player/music";
-import { open } from "../nav";
 import { Dialog } from "../ui/Dialog";
 import { Icon } from "../ui/icons";
 import { IconButton } from "../ui/IconButton";
@@ -15,8 +14,9 @@ const hideAfterMs = 6000;
  * Now Playing as a picture on the wall (docs/design/tizen.md): a large cover over the artist's
  * background, the titles and a thin progress line; the controls fade after a few seconds without
  * a key and come back with any, and what stays slides down over 1.2 s to sit centred beside the
- * cover (PLAY-17). Music: previous, play, next, repeat, queue, favorite. A podcast:
- * back 10 s, play, ahead 30 s. A live station: play / pause only, and Jump to Live when behind.
+ * cover (PLAY-17). As on the Android TV: music: previous, play, next, repeat, favorite, queue. A
+ * podcast: back 10 s, play, ahead 30 s. A live station: play / pause, favorite, the schedule as
+ * the queue, and Jump to Live when behind.
  * Back leaves the music playing.
  */
 export function NowPlaying() {
@@ -93,7 +93,8 @@ export function NowPlaying() {
         <div class="np-text" ref={text} style={{ transform: controls ? "translateY(0)" : `translateY(${shift}px)` }}>
           <h1>{m.title}</h1>
           <p class="np-artist">{m.subtitle}</p>
-          {!stream && item.album && <p class="muted">{item.album}</p>}
+          {!stream && !(liveRadio && item.live) && item.album && <p class="muted">{item.album}</p>}
+          {/* A live station's track: the station (and show) where the album goes, as on the Android TV. */}
           {liveRadio && item.live && <p class="muted">{item.live.show ? `${item.live.stationName} · ${item.live.show}` : item.live.stationName}</p>}
           {m.error && <p class="error">{m.error}</p>}
           {!stream && (
@@ -133,13 +134,6 @@ export function NowPlaying() {
                   onClick={() => music.cycleRepeat()}
                 />
               )}
-              {liveRadio && item.live && (
-                // RADIO-14: the station's page, from its name here.
-                <button class="button focusable" tabIndex={-1} onClick={() => open({ kind: "station", id: item.live!.stationId })}>
-                  {item.live.stationName}
-                </button>
-              )}
-              {m.items.length > 1 && <IconButton icon="queue" label="Queue" onClick={() => setQueue(true)} />}
               {item.etag && !podcast && (
                 <IconButton
                   icon="favorite"
@@ -149,6 +143,7 @@ export function NowPlaying() {
                   onClick={() => void core.call("setTrackFavorite", { etag: item.etag, favorite: !favorite }).catch(() => {})}
                 />
               )}
+              {m.items.length > 1 && <IconButton icon="queue" label="Queue" onClick={() => setQueue(true)} />}
             </div>
             {upNext && <p class="muted up-next">Up next: {[upNext.artist, upNext.title].filter((x) => x).join(" – ")}</p>}
           </div>

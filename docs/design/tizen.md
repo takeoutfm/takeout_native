@@ -365,8 +365,9 @@ the `globalThis` line (phase 2's build).
   and progress, following the core's progress), playing from an episode resumes it; a long
   press on an episode adds Mark as Played or Unplayed to Play Next and Add to Queue.
 - ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
-  the controls fade after 6 s and what stays slides to the middle. Music: Previous, Play, Next, Repeat, Queue, Favorite; a podcast:
-  −10 s, Play, +30 s; a live station: Play only, and Jump to Live when behind. The mini player
+  the controls fade after 6 s and what stays slides to the middle. Music: Previous, Play, Next, Repeat, Favorite, Queue; a podcast:
+  −10 s, Play, +30 s; a live station: Play, Favorite, Queue (its schedule), and Jump to Live when
+  behind, with the station (and show) where the album goes; as on the Android TV (no station button: its page is a long press on its tile). The mini player
   sits at the bottom right of the sections, as the Android TV's: the cover, title and artist
   (OK opens Now Playing), Play/Pause and ✕ (stops the music and closes it), with no playing mark.
 - On the Frame (takeout.fm, with listens, history and progress held back): an album played

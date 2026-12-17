@@ -11,7 +11,7 @@ import { StationPage } from "./screens/Station";
 import { NowPlaying } from "./screens/NowPlaying";
 import { Live } from "./screens/Live";
 import { LivePlayer } from "./screens/LivePlayer";
-import { PodcastPage, PodcastsSection } from "./screens/Podcasts";
+import { EpisodePage, PodcastPage, PodcastsSection } from "./screens/Podcasts";
 import { music } from "./player/music";
 import { MiniPlayer, musicKey } from "./ui/MiniPlayer";
 import { Favorites, GenrePage, Movies, Recommendation, Search, Shows } from "./screens/Library";
@@ -182,6 +182,8 @@ function opened(p: PageInfo) {
       return <PlaylistPage key={p.id} id={p.id} name={p.name} />;
     case "podcast":
       return <PodcastPage key={p.id} id={p.id} />;
+    case "episode":
+      return <EpisodePage key={p.episodeId} seriesId={p.seriesId} episodeId={p.episodeId} />;
     case "nowPlaying":
       return <NowPlaying />;
     case "live":

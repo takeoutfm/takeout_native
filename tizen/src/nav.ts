@@ -16,6 +16,7 @@ export type Page =
   | { kind: "station"; id: string }
   | { kind: "playlist"; id: string; name: string }
   | { kind: "podcast"; id: string }
+  | { kind: "episode"; seriesId: string; episodeId: string }
   | { kind: "nowPlaying" }
   | { kind: "live"; channel: string };
 

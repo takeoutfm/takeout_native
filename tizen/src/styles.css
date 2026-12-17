@@ -389,3 +389,22 @@ video.av { background: #000; }
 .disc-line { margin: -4px 0 8px; font-size: 24px; }
 /* The track playing, over its cover in a row (PLAY-13). */
 .card .playing-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); color: var(--accent); }
+
+/* A podcast's episodes, as on the Android TV: title, then date · progress · summary, a bar when started, a check when played */
+.episodes { padding: 0 var(--gutter) 32px; }
+.episode { display: flex; align-items: center; padding: 16px 24px; margin: 4px 0; border-radius: 12px; }
+.episode-text { flex: 1; min-width: 0; }
+.episode-title { font-size: 30px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.episode-line { margin-top: 6px; font-size: 24px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.episode-mark { flex: none; width: 36px; height: 36px; margin-left: 32px; }
+.episode.playing .episode-title { color: var(--accent); }
+.episode:focus { background: var(--text); color: var(--bg); }
+.episode:focus.playing .episode-title { color: var(--bg); }
+.episode-progress { width: 360px; height: 6px; margin-top: 12px; border-radius: 3px; background: rgba(127, 127, 127, 0.4); overflow: hidden; }
+.episode-progress div { height: 100%; background: currentColor; }
+/* An episode's page: its notes a paragraph at a time */
+.episode-head h1.episode-heading { font-size: 48px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.episode-series { color: var(--text); }
+.show-notes { padding: 8px var(--gutter) 64px; width: 1400px; }
+.note { margin: 4px 0; padding: 12px 24px; border-radius: 12px; font-size: 26px; line-height: 1.5; }
+.note:focus { background: rgba(255, 255, 255, 0.08); }

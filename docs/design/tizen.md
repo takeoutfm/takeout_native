@@ -344,6 +344,11 @@ the `globalThis` line (phase 2's build).
   every 10 s and on pause (complete at the end), a stream's other sources (RADIO-2), live
   stations by the shared `LiveRadio` calls (`liveCheck`, `liveResume`, `liveMore`, Jump to
   Live). The server's streams play from their presigned address, the next one resolved ahead.
+  A podcast episode plays from its feed's own address (the core's `episodeUrl`, from the
+  server's episode): its location redirects to another site, whose answer a desktop browser's
+  fetch can't read (no CORS; the Frame's `<access origin="*"/>` lets it through either way).
+  A track that can't play stops there, saying why; Play tries it again (the user's choice,
+  2026-12-16: going on ran a podcast's every episode into the same error).
   A video pauses the music; signing out stops it; the media keys work from every section.
 - ~~ICY titles~~ (`player/icy.ts`): a second request with `Icy-MetaData: 1`, scanned for
   `StreamTitle='…'`; on the Frame the first title came 2.2 s after tuning in, shown as song over
@@ -361,9 +366,13 @@ the `globalThis` line (phase 2's build).
   album pages (Play, Shuffle, Artist with a person icon; tracks
   by disc, similar). Track lists and the Popular row: OK plays from that track, a long press
   offers Play Next and Add to Queue. Search shows artists, albums, tracks and stations under the video.
-- ~~Podcasts~~: Subscribed / All, the podcast page (Play Newest, Subscribe, episodes with date
-  and progress, following the core's progress), playing from an episode resumes it; a long
-  press on an episode adds Mark as Played or Unplayed to Play Next and Add to Queue.
+- ~~Podcasts~~: Subscribed / All, the podcast page (Play Newest, Subscribe, then the episodes as
+  on the Android TV: the title, then the date, progress and a summary on one line, a bar for a
+  started one, a check for a played one; following the core's progress). OK on an episode opens
+  its page, as on the Android TV: its art, title, podcast, date and progress; Play or Resume,
+  Start over, Mark as Played or Unplayed; then the show notes, each paragraph focusable so the
+  remote scrolls through them. A long press on an episode offers Play Next, Add to Queue and
+  Mark as Played or Unplayed.
 - ~~Now Playing~~: the cover over the artist's background, the titles and a thin progress line;
   the controls fade after 6 s and what stays slides to the middle. Music: Previous, Play, Next, Repeat, Favorite, Queue; a podcast:
   −10 s, Play, +30 s; a live station: Play, Favorite, Queue (its schedule), and Jump to Live when

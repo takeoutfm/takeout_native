@@ -291,7 +291,7 @@ export function ArtistPage({ id }: { id: string }) {
         <Row
           title="Popular"
           square
-          cards={d.popular.map((t) => ({ ...tile(t.id, t.title, t.album, t.coverUri), etag: t.etag }))}
+          cards={d.popular.map((t) => ({ ...tile(t.id, t.title, "", t.coverUri), etag: t.etag }))}
           playingKey={playing}
           onOpen={(card) => mix("Popular", Math.max(0, d.popular.findIndex((t) => t.id === card.id)))}
           onMenu={(card) => {
